@@ -29,6 +29,23 @@ const THEMES: Record<string,{primary:string,dark:string,glow:string,pale:string,
   slate:      { primary:'#607B8B', dark:'#1E2E38', glow:'#EBF1F5', pale:'#C8D8E0', light:'#8FA5B3', mid:'#405B6B' },
 }
 
+// ── Scroll-reveal wrapper: fades/slides a section in once it enters view ──
+function Reveal({ children, delay=0 }: { children: React.ReactNode; delay?: number }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [visible, setVisible] = useState(false)
+  useEffect(() => {
+    const el = ref.current; if (!el) return
+    const obs = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setVisible(true); obs.disconnect() } }, { threshold: 0.15 })
+    obs.observe(el)
+    return () => obs.disconnect()
+  }, [])
+  return (
+    <div ref={ref} style={{ opacity: visible?1:0, transform: visible?'translateY(0)':'translateY(28px)', transition: `opacity 0.7s ease ${delay}ms, transform 0.7s ease ${delay}ms` }}>
+      {children}
+    </div>
+  )
+}
+
 // ── Slot generator ─────────────────────────────────────────────────────────
 function genSlots(start:string, end:string, mins:number) {
   const slots: string[] = []
@@ -127,7 +144,7 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
     // `profiles` table now restricts SELECT to the owning row only, so a direct
     // anon query against `profiles` itself would return nothing).
     supabase.from('public_profiles').select(
-      'id, name, slug, profession, bio, photo_url, whatsapp, city, state, specialties, online, in_person, crm_cro_crp, instagram, online_platform, online_price, presential_price, clinic_name, clinic_address, clinic_maps_link, theme_color, gallery_urls, intro_video_url'
+      'id, name, slug, profession, bio, photo_url, whatsapp, city, state, specialties, online, in_person, crm_cro_crp, instagram, online_platform, online_price, presential_price, clinic_name, clinic_address, clinic_maps_link, theme_color, gallery_urls, intro_video_url, testimonials'
     ).eq('slug', slug).single().then(({ data: p }) => {
       if (!p) { setNotFound(true); setLoading(false); return }
       // `p` only has the public columns selected above, not every Profile
@@ -567,6 +584,7 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
 
       {/* ── DIFERENCIAIS ───────────────────────────────────────────────────── */}
       <section style={{ padding:'96px 24px', background:T.cream }}>
+        <Reveal>
         <div style={{ maxWidth:1080, margin:'0 auto' }}>
           <div style={{ textAlign:'center', marginBottom:56 }}>
             <div style={{ display:'inline-flex', alignItems:'center', gap:8, background:th.glow, border:`1px solid ${th.pale}`, borderRadius:T.r100, padding:'5px 14px', fontSize:12, fontWeight:700, color:th.primary, marginBottom:16 }}>
@@ -589,11 +607,13 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
             ))}
           </div>
         </div>
+        </Reveal>
       </section>
 
       {/* ── GALERIA E VÍDEO ──────────────────────────────────────────────── */}
       {((profile.gallery_urls && profile.gallery_urls.length > 0) || profile.intro_video_url) && (
         <section style={{ padding:'clamp(48px,8vw,96px) clamp(16px,5vw,24px)', background:T.off }}>
+          <Reveal>
           <div style={{ maxWidth:1080, margin:'0 auto' }}>
             <div style={{ textAlign:'center', marginBottom:40 }}>
               <div style={{ display:'inline-flex', alignItems:'center', gap:8, background:th.glow, border:`1px solid ${th.pale}`, borderRadius:T.r100, padding:'5px 14px', fontSize:12, fontWeight:700, color:th.primary, marginBottom:16 }}>
@@ -621,6 +641,34 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
               </div>
             )}
           </div>
+          </Reveal>
+        </section>
+      )}
+
+      {/* ── DEPOIMENTOS ──────────────────────────────────────────────────── */}
+      {profile.testimonials && profile.testimonials.length > 0 && (
+        <section style={{ padding:'clamp(48px,8vw,96px) clamp(16px,5vw,24px)', background:T.cream }}>
+          <Reveal>
+          <div style={{ maxWidth:1080, margin:'0 auto' }}>
+            <div style={{ textAlign:'center', marginBottom:40 }}>
+              <div style={{ display:'inline-flex', alignItems:'center', gap:8, background:th.glow, border:`1px solid ${th.pale}`, borderRadius:T.r100, padding:'5px 14px', fontSize:12, fontWeight:700, color:th.primary, marginBottom:16 }}>
+                💬 Quem já passou por aqui
+              </div>
+              <h2 style={{ fontFamily:T.fontSerif, fontSize:'clamp(24px,4vw,36px)', color:T.dark, margin:0 }}>
+                O que dizem sobre <em style={{ color:th.primary, fontStyle:'italic' }}>meu atendimento</em>
+              </h2>
+            </div>
+            <div style={{ display:'flex', gap:18, overflowX:'auto', paddingBottom:8, scrollSnapType:'x mandatory' }}>
+              {profile.testimonials.map((t, i) => (
+                <div key={i} style={{ scrollSnapAlign:'start', flex:'0 0 min(320px,85vw)', background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, padding:'24px 22px', border:`1px solid ${th.pale}` }}>
+                  <div style={{ fontSize:22, color:th.light, marginBottom:8, fontFamily:T.fontSerif }}>&ldquo;</div>
+                  <p style={{ fontSize:14, color:T.dark, lineHeight:1.6, margin:'0 0 16px', fontStyle:'italic' }}>{t.text}</p>
+                  <p style={{ fontSize:13, color:th.primary, fontWeight:700, margin:0 }}>— {t.name}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+          </Reveal>
         </section>
       )}
 

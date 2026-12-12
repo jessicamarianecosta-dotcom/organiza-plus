@@ -57,6 +57,12 @@ export type Profile = {
   created_at: string
   gallery_urls: string[]
   intro_video_url: string | null
+  testimonials: Testimonial[]
+}
+
+export type Testimonial = {
+  name: string
+  text: string
 }
 
 export type Availability = {

@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
-import { supabase, getUserSafe, withTimeout, Profile, Appointment } from '@/lib/supabase'
+import { supabase, getUserSafe, withTimeout, Profile, Appointment, Testimonial } from '@/lib/supabase'
 import { T, GlobalStyles, Btn, Badge, Input, Alert, ProgressBar } from '@/lib/ds'
 import DynamicSpecialties from '@/lib/DynamicSpecialties'
 import PhotoCropper from '@/lib/PhotoCropper'
@@ -1147,6 +1147,9 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
   const [uploadingGallery, setUploadingGallery] = useState(false)
   const [uploadingVideo, setUploadingVideo] = useState(false)
   const [mediaError, setMediaError] = useState('')
+  const [testimonials, setTestimonials] = useState<Testimonial[]>([])
+  const [newTesti, setNewTesti] = useState({ name:'', text:'' })
+  const [savingTesti, setSavingTesti] = useState(false)
   const [mod, setMod] = useState({
     online: false, in_person: false,
     online_platform: 'Google Meet',
@@ -1160,6 +1163,7 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
     setPhoto(profile.photo_url||'')
     setGalleryUrls(profile.gallery_urls||[])
     setIntroVideoUrl(profile.intro_video_url||null)
+    setTestimonials(profile.testimonials||[])
     setMod({
       online:           profile.online            ?? false,
       in_person:        profile.in_person         ?? false,
@@ -1248,6 +1252,28 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
     } catch (err: any) {
       setMediaError(err.message || 'Erro ao remover vídeo.')
     }
+  }
+
+  const MAX_TESTIMONIALS = 6
+
+  async function addTestimonial() {
+    if (!profile) return
+    const name = newTesti.name.trim(), text = newTesti.text.trim()
+    if (!name || !text || testimonials.length >= MAX_TESTIMONIALS) return
+    setSavingTesti(true)
+    const updated = [...testimonials, { name, text }]
+    const { error } = await supabase.from('profiles').update({ testimonials: updated }).eq('id', profile.id)
+    setSavingTesti(false)
+    if (error) { setMediaError('Não foi possível salvar o depoimento.'); return }
+    setTestimonials(updated); setNewTesti({ name:'', text:'' }); onSave()
+  }
+
+  async function removeTestimonial(i: number) {
+    if (!profile) return
+    const updated = testimonials.filter((_,idx)=>idx!==i)
+    const { error } = await supabase.from('profiles').update({ testimonials: updated }).eq('id', profile.id)
+    if (error) { setMediaError('Não foi possível remover o depoimento.'); return }
+    setTestimonials(updated); onSave()
   }
 
   async function save(e: React.FormEvent) {
@@ -1488,6 +1514,49 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
             )}
             <p style={{ fontSize:11, color:T.muted, margin:'10px 0 0' }}>MP4 ou WebM, até 20MB.</p>
           </>
+        )}
+      </div>
+
+      {/* ── DEPOIMENTOS ── */}
+      <div style={{ background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, padding:24, marginBottom:20 }}>
+        <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:4 }}>
+          <span style={{ fontSize:20 }}>💬</span>
+          <h2 style={{ fontFamily:T.fontSerif, fontSize:19, color:T.dark, margin:0 }}>Depoimentos</h2>
+        </div>
+        <p style={{ fontSize:13, color:T.muted, margin:'0 0 20px' }}>
+          Avaliações de pacientes/clientes aparecem na sua página pública. Se não houver nenhum, a seção fica oculta.
+        </p>
+
+        {testimonials.length > 0 && (
+          <div style={{ display:'flex', flexDirection:'column', gap:10, marginBottom:18 }}>
+            {testimonials.map((t,i) => (
+              <div key={i} style={{ position:'relative', background:T.off, border:`1px solid ${T.nude}`, borderRadius:T.r12, padding:'14px 16px' }}>
+                <button onClick={()=>removeTestimonial(i)} aria-label="Remover depoimento"
+                  style={{ position:'absolute', top:10, right:10, width:22, height:22, borderRadius:'50%', border:'none', background:'rgba(0,0,0,0.08)', color:T.muted, cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center' }}>
+                  <X size={12}/>
+                </button>
+                <p style={{ fontSize:13, color:T.dark, margin:'0 0 6px', paddingRight:24, fontStyle:'italic' }}>&ldquo;{t.text}&rdquo;</p>
+                <p style={{ fontSize:12, color:T.muted, margin:0, fontWeight:700 }}>— {t.name}</p>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {testimonials.length < MAX_TESTIMONIALS ? (
+          <div style={{ background:T.off, border:`1px dashed ${T.nude}`, borderRadius:T.r14, padding:16 }}>
+            <input value={newTesti.name} onChange={e=>setNewTesti(v=>({...v,name:e.target.value}))}
+              placeholder="Nome de quem avaliou" style={{ ...inputStyle, marginBottom:10 }}
+              onFocus={e=>e.currentTarget.style.borderColor=T.sage} onBlur={e=>e.currentTarget.style.borderColor=T.nude}/>
+            <textarea rows={2} value={newTesti.text} onChange={e=>setNewTesti(v=>({...v,text:e.target.value}))}
+              placeholder="O que essa pessoa disse sobre o atendimento" style={{ ...inputStyle, resize:'vertical', marginBottom:10 }}
+              onFocus={e=>e.currentTarget.style.borderColor=T.sage} onBlur={e=>e.currentTarget.style.borderColor=T.nude}/>
+            <button onClick={addTestimonial} disabled={savingTesti || !newTesti.name.trim() || !newTesti.text.trim()}
+              style={{ padding:'10px 18px', fontSize:13, fontWeight:700, color:T.cream, background:T.dark, border:'none', borderRadius:T.r12, cursor:'pointer', opacity:(savingTesti||!newTesti.name.trim()||!newTesti.text.trim())?0.5:1 }}>
+              {savingTesti ? 'Salvando...' : '+ Adicionar depoimento'}
+            </button>
+          </div>
+        ) : (
+          <p style={{ fontSize:12, color:T.muted, margin:0 }}>Limite de {MAX_TESTIMONIALS} depoimentos atingido.</p>
         )}
       </div>
 
