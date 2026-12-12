@@ -498,10 +498,16 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
               </div>
             </div>
             <div style={{ position:'relative' }}>
-              {profile.photo_url ? (
+              {(() => {
+                // Prefer a gallery photo here so the hero portrait isn't
+                // repeated right below it; fall back to it only if there's
+                // no other image at all.
+                const altPhoto = (profile.gallery_urls && profile.gallery_urls[0]) || profile.photo_url
+                return altPhoto
+              })() ? (
                 <div style={{ borderRadius:T.r24, overflow:'hidden', boxShadow:T.shadowXl, aspectRatio:'4/5' }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={profile.photo_url} alt={profile.name} loading="lazy" decoding="async"
+                  <img src={(profile.gallery_urls && profile.gallery_urls[0]) || profile.photo_url!} alt={profile.name} loading="lazy" decoding="async"
                     style={{ width:'100%', height:'100%', objectFit:'cover', display:'block' }}/>
                 </div>
               ) : (
@@ -537,19 +543,12 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
             {(() => {
               const list = (profile.specialties && profile.specialties.length > 0) ? profile.specialties : (tmpl?.defaultSpecs || [])
               return (
-                <div style={{ display:'flex', flexWrap:'wrap', gap:12, justifyContent:'center' }}>
-                  {list.map(s => (
-                    <span key={s} style={{
-                      display:'inline-flex', alignItems:'center', gap:9,
-                      padding:'12px 22px', borderRadius:T.r100,
-                      background:T.white, border:`1.5px solid ${th.pale}`,
-                      fontSize:15, fontWeight:600, color:T.dark,
-                      boxShadow:T.shadowCard, transition:'all 0.2s',
-                    }}
-                      onMouseEnter={e=>{e.currentTarget.style.background=th.glow;e.currentTarget.style.borderColor=th.primary}}
-                      onMouseLeave={e=>{e.currentTarget.style.background=T.white;e.currentTarget.style.borderColor=th.pale}}>
-                      <span style={{ fontSize:18 }}>{SPEC_ICONS[s]||'💚'}</span> {s}
-                    </span>
+                <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(260px,1fr))', columnGap:48 }}>
+                  {list.map((s,i) => (
+                    <div key={s} style={{ display:'flex', alignItems:'baseline', gap:18, padding:'18px 0', borderBottom:`1px solid ${th.pale}` }}>
+                      <span style={{ fontFamily:T.fontSerif, fontSize:15, color:th.primary, flexShrink:0, width:28 }}>{String(i+1).padStart(2,'0')}</span>
+                      <span style={{ fontSize:17, fontWeight:500, color:T.dark, letterSpacing:'-0.01em' }}>{s}</span>
+                    </div>
                   ))}
                 </div>
               )
@@ -560,21 +559,22 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
 
       {/* ── DIFERENCIAIS ───────────────────────────────────────────────────── */}
       {sectionOn('differentials') && (
-      <section style={{ padding:'96px 24px', background:T.cream }}>
+      <section style={{ padding:'clamp(56px,9vw,112px) clamp(20px,5vw,24px)', background:th.dark, position:'relative', overflow:'hidden' }}>
+        <div style={{ position:'absolute', top:-100, right:-100, width:320, height:320, borderRadius:'50%', background:`${th.primary}12`, pointerEvents:'none' }}/>
         <Reveal>
-        <div style={{ maxWidth:1080, margin:'0 auto' }}>
-          <div style={{ textAlign:'center', marginBottom:56 }}>
-            <div style={{ display:'inline-flex', alignItems:'center', gap:8, background:th.glow, border:`1px solid ${th.pale}`, borderRadius:T.r100, padding:'5px 14px', fontSize:12, fontWeight:700, color:th.primary, marginBottom:16 }}>
+        <div style={{ maxWidth:1080, margin:'0 auto', position:'relative' }}>
+          <div style={{ marginBottom:48 }}>
+            <div style={{ display:'inline-flex', alignItems:'center', gap:8, color:th.light, fontSize:12, fontWeight:700, letterSpacing:'0.06em', textTransform:'uppercase', marginBottom:16 }}>
               {tmpl?.icons.diff || '✨'} Diferenciais
             </div>
-            <h2 style={{ fontFamily:T.fontSerif, fontSize:'clamp(26px,4vw,40px)', color:T.dark, margin:'0 0 12px' }}>
+            <h2 style={{ fontFamily:T.fontSerif, fontSize:'clamp(26px,4vw,40px)', color:'#FAFAF7', margin:'0 0 12px', maxWidth:560 }}>
               {tmpl?.differentials.title || 'Por que me escolher'}
             </h2>
-            <p style={{ fontSize:16, color:T.muted, maxWidth:500, margin:'0 auto' }}>
+            <p style={{ fontSize:16, color:'rgba(255,255,255,0.55)', maxWidth:500 }}>
               {tmpl?.differentials.sub || 'Um espaço seguro para a sua evolução.'}
             </p>
           </div>
-          <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(280px,1fr))', gap:20 }}>
+          <div className="diff-grid" style={{ display:'grid', gridTemplateColumns:'1fr 1fr', columnGap:48 }}>
             {(tmpl?.differentials.items || [
               { icon:'🫶', title:'Atendimento acolhedor', desc:'Um espaço de escuta genuína, sem julgamentos, onde você pode ser você mesmo.' },
               { icon:'🔬', title:'Baseado em ciência', desc:'Técnicas validadas cientificamente para promover seu bem-estar e saúde mental.' },
@@ -582,8 +582,14 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
               { icon:'🔒', title:'Ambiente sigiloso', desc:'Total confidencialidade. Tudo que você compartilha fica entre nós.' },
               { icon:'📈', title:'Evolução contínua', desc:'Acompanhamento personalizado com foco no seu crescimento e desenvolvimento.' },
               { icon:'⏰', title:'Pontualidade e respeito', desc:'Seu tempo é valioso. Sessões pontuais e totalmente dedicadas a você.' },
-            ]).map(d => (
-              <DiffCard key={d.title} icon={d.icon} title={d.title} desc={d.desc} th={th}/>
+            ]).map((d,i) => (
+              <div key={d.title} style={{ display:'flex', gap:18, padding:'24px 0', borderBottom:'1px solid rgba(255,255,255,0.1)' }}>
+                <span style={{ fontSize:26, flexShrink:0 }}>{d.icon}</span>
+                <div>
+                  <h3 style={{ fontWeight:700, fontSize:16, color:'#FAFAF7', margin:'0 0 6px' }}>{d.title}</h3>
+                  <p style={{ fontSize:14, color:'rgba(255,255,255,0.5)', lineHeight:1.6, margin:0 }}>{d.desc}</p>
+                </div>
+              </div>
             ))}
           </div>
         </div>
@@ -625,15 +631,30 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
               </div>
             )}
 
-            {profile.gallery_urls && profile.gallery_urls.length > 0 && (
-              <Carousel itemWidth="min(220px,70vw)" primary={th.primary}>
-                {profile.gallery_urls.map((url, i) => (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img key={url} src={url} alt={`Foto ${i+1} de ${profile.name}`} loading="lazy" decoding="async"
-                    style={{ width:'100%', aspectRatio:'1', objectFit:'cover', borderRadius:T.r16, boxShadow:T.shadowCard, display:'block' }}/>
-                ))}
-              </Carousel>
-            )}
+            {(() => {
+              // The first gallery photo is already used in "Sobre mim";
+              // skip it here so the same image isn't shown twice.
+              const all = profile.gallery_urls || []
+              const rest = all.length > 1 ? all.slice(1) : all
+              if (rest.length === 0) return null
+              return (
+                <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))', gridAutoRows:150, gap:14 }}>
+                  {rest.map((url, i) => {
+                    const wide = i % 3 === 0
+                    return (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img key={url} src={url} alt={`Foto de ${profile.name}`} loading="lazy" decoding="async"
+                        style={{
+                          width:'100%', height:'100%', objectFit:'cover', display:'block',
+                          borderRadius:T.r16, boxShadow:T.shadowCard,
+                          gridColumn: wide ? 'span 2' : 'span 1',
+                          gridRow: wide ? 'span 2' : 'span 1',
+                        }}/>
+                    )
+                  })}
+                </div>
+              )
+            })()}
           </div>
           </Reveal>
         </section>
@@ -955,28 +976,7 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
 }
 
 // ── Sub-components ─────────────────────────────────────────────────────────
-function SpecCard({ label, icon, th }: { label:string, icon:string, th:any }) {
-  const [h,setH] = useState(false)
-  return (
-    <div onMouseEnter={()=>setH(true)} onMouseLeave={()=>setH(false)}
-      style={{ background:h?th.glow:T.white, borderRadius:T.r16, padding:'18px 14px', border:`2px solid ${h?th.pale:T.nude}`, boxShadow:h?T.shadowMd:T.shadowCard, transition:'all 0.2s', cursor:'default', transform:h?'translateY(-3px)':'none', minWidth:0, wordBreak:'break-word' }}>
-      <div style={{ fontSize:28, marginBottom:10 }}>{icon}</div>
-      <p style={{ fontWeight:700, fontSize:13, color:T.dark, margin:0, lineHeight:1.3 }}>{label}</p>
-    </div>
-  )
-}
 
-function DiffCard({ icon, title, desc, th }: { icon:string, title:string, desc:string, th:any }) {
-  const [h,setH] = useState(false)
-  return (
-    <div onMouseEnter={()=>setH(true)} onMouseLeave={()=>setH(false)}
-      style={{ background:h?th.glow:T.white, borderRadius:T.r20, padding:'28px', border:`1px solid ${h?th.pale:T.nude}`, boxShadow:h?T.shadowMd:T.shadowCard, transition:'all 0.2s', transform:h?'translateY(-3px)':'none' }}>
-      <div style={{ fontSize:30, marginBottom:16 }}>{icon}</div>
-      <h3 style={{ fontWeight:700, fontSize:16, color:T.dark, marginBottom:8 }}>{title}</h3>
-      <p style={{ fontSize:14, color:T.muted, lineHeight:1.65, margin:0 }}>{desc}</p>
-    </div>
-  )
-}
 
 function BookInput({ label, value, set, placeholder, required=false, type='text', rows, th }: { label:string, value:string, set:(v:string)=>void, placeholder?:string, required?:boolean, type?:string, rows?:number, th:any }) {
   const [f,setF] = useState(false)
