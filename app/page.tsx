@@ -1,9 +1,79 @@
 'use client'
 import Link from 'next/link'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { ArrowRight, Check, Star, Menu, X, Zap, Shield, Monitor, Smartphone } from 'lucide-react'
 import { T, GlobalStyles } from '@/lib/ds'
 import { InstallPwaButton } from './install-pwa-button'
+
+// Shared across every <Reveal> below so we only ever create one
+// matchMedia listener for the whole page instead of one per element.
+function usePrefersReducedMotion() {
+  const [reduced, setReduced] = useState(false)
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
+    setReduced(mq.matches)
+    const onChange = () => setReduced(mq.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+  return reduced
+}
+
+// Fades/slides children into place the first time they scroll into view.
+// Respects prefers-reduced-motion by skipping straight to the visible state.
+function Reveal({ children, delay=0, y=22, x=0 }: { children: React.ReactNode, delay?: number, y?: number, x?: number }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [visible, setVisible] = useState(false)
+  const reduced = usePrefersReducedMotion()
+
+  useEffect(() => {
+    if (reduced) { setVisible(true); return }
+    const el = ref.current
+    if (!el) return
+    const obs = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) { setVisible(true); obs.disconnect() }
+    }, { threshold: 0.15, rootMargin: '0px 0px -60px 0px' })
+    obs.observe(el)
+    return () => obs.disconnect()
+  }, [reduced])
+
+  return (
+    <div ref={ref} style={{
+      opacity: visible ? 1 : 0,
+      transform: visible ? 'translate(0,0)' : `translate(${x}px,${y}px)`,
+      transition: reduced ? 'none' : `opacity 0.7s cubic-bezier(.16,1,.3,1) ${delay}ms, transform 0.7s cubic-bezier(.16,1,.3,1) ${delay}ms`,
+      willChange: 'opacity, transform',
+    }}>
+      {children}
+    </div>
+  )
+}
+
+// Subtle cursor-driven tilt (depth effect) for the hero mockup — desktop only,
+// capped to a few degrees so it reads as "premium polish", not a gimmick.
+function HeroMockup({ children }: { children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [tilt, setTilt] = useState({ rx:0, ry:0 })
+  const reduced = usePrefersReducedMotion()
+
+  function onMove(e: React.MouseEvent<HTMLDivElement>) {
+    if (reduced) return
+    const rect = ref.current?.getBoundingClientRect()
+    if (!rect) return
+    const px = (e.clientX - rect.left) / rect.width - 0.5
+    const py = (e.clientY - rect.top) / rect.height - 0.5
+    setTilt({ rx: py * -5, ry: px * 5 })
+  }
+
+  return (
+    <div ref={ref} onMouseMove={onMove} onMouseLeave={()=>setTilt({ rx:0, ry:0 })}
+      style={{ width:'100%', maxWidth:940, position:'relative', perspective:1400 }}>
+      <div style={{ transform:`rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`, transition:'transform 0.2s ease-out', transformStyle:'preserve-3d' }}>
+        {children}
+      </div>
+    </div>
+  )
+}
 
 export default function Home() {
   const [scrolled, setScrolled]   = useState(false)
@@ -158,7 +228,7 @@ export default function Home() {
 
         {/* Dashboard mockup */}
         {!isMobile && (
-          <div style={{ width:'100%', maxWidth:940, position:'relative' }}>
+          <HeroMockup>
             {/* Floating cards */}
             <div style={{ position:'absolute', left:-20, bottom:80, background:T.white, borderRadius:T.r16, padding:'13px 18px', boxShadow:T.shadowLg, border:`1px solid ${T.nude}`, display:'flex', alignItems:'center', gap:12, zIndex:2, animation:'float1 3.5s ease-in-out infinite' }}>
               <div style={{ width:40, height:40, borderRadius:T.r12, background:T.sageG, display:'flex', alignItems:'center', justifyContent:'center', fontSize:20 }}>📅</div>
@@ -219,7 +289,7 @@ export default function Home() {
                 </div>
               </div>
             </div>
-          </div>
+          </HeroMockup>
         )}
 
         {/* Mobile: simple feature pills instead of dashboard */}
@@ -251,21 +321,23 @@ export default function Home() {
       {/* ══════════════════════════ COMO FUNCIONA ══════════════════════════ */}
       <section id="como-funciona" style={{ padding: isMobile ? '64px 20px' : '96px 24px', background:T.off }}>
         <div style={{ maxWidth:1080, margin:'0 auto' }}>
-          <SectionChip label="✦ Como funciona"/>
-          <h2 style={{ fontFamily:T.fontSerif, fontSize: isMobile ? 28 : 'clamp(28px,4vw,44px)', color:T.dark, marginBottom:12, lineHeight:1.12 }}>
-            Em minutos, sua página profissional está <em style={{ color:T.sage, fontStyle:'italic' }}>no ar.</em>
-          </h2>
-          <p style={{ fontSize: isMobile ? 15 : 17, color:T.muted, marginBottom: isMobile ? 40 : 56, maxWidth:480, lineHeight:1.65 }}>
-            Sem designer, sem site caro. O Organiza+ faz tudo automaticamente.
-          </p>
+          <Reveal>
+            <SectionChip label="✦ Como funciona"/>
+            <h2 style={{ fontFamily:T.fontSerif, fontSize: isMobile ? 28 : 'clamp(28px,4vw,44px)', color:T.dark, marginBottom:12, lineHeight:1.12 }}>
+              Em minutos, sua página profissional está <em style={{ color:T.sage, fontStyle:'italic' }}>no ar.</em>
+            </h2>
+            <p style={{ fontSize: isMobile ? 15 : 17, color:T.muted, marginBottom: isMobile ? 40 : 56, maxWidth:480, lineHeight:1.65 }}>
+              Sem designer, sem site caro. O Organiza+ faz tudo automaticamente.
+            </p>
+          </Reveal>
           <div style={{ display:'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(auto-fit,minmax(220px,1fr))', gap:16 }}>
             {[
               { n:'01', icon:'✍️', t:'Crie sua conta', d:'Cadastre-se em segundos, escolha sua profissão e preencha suas informações.' },
               { n:'02', icon:'🌐', t:'Página criada na hora', d:'Link único gerado automaticamente no instante que você confirmar o cadastro.' },
               { n:'03', icon:'📅', t:'Configure horários', d:'Defina os dias e horários que você atende com controle total e visual.' },
               { n:'04', icon:'🔔', t:'Receba agendamentos', d:'Clientes agendam online e você recebe notificação no painel e no WhatsApp.' },
-            ].map(s=>(
-              <StepCard key={s.n} {...s}/>
+            ].map((s,i)=>(
+              <Reveal key={s.n} delay={i*90}><StepCard {...s}/></Reveal>
             ))}
           </div>
         </div>
@@ -274,7 +346,7 @@ export default function Home() {
       {/* ══════════════════════════ PÁGINA PÚBLICA ══════════════════════════ */}
       <section style={{ padding: isMobile ? '64px 20px' : '96px 24px', background:`linear-gradient(140deg, ${T.sageG} 0%, ${T.begeP} 100%)` }}>
         <div style={{ maxWidth:1080, margin:'0 auto', display:'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: isMobile ? 32 : 64, alignItems:'center' }}>
-          <div>
+          <Reveal x={-20}>
             <SectionChip label="🌐 Sua página profissional"/>
             <h2 style={{ fontFamily:T.fontSerif, fontSize: isMobile ? 28 : 'clamp(28px,4vw,40px)', color:T.dark, marginBottom:16, lineHeight:1.12 }}>
               Uma página elegante que representa você com <em style={{ color:T.sage, fontStyle:'italic' }}>sofisticação.</em>
@@ -300,20 +372,22 @@ export default function Home() {
                 </div>
               ))}
             </div>
-          </div>
+          </Reveal>
 
           {/* Profile card mockup */}
-          <ProfileCardMockup/>
+          <Reveal x={20} delay={100}><ProfileCardMockup/></Reveal>
         </div>
       </section>
 
       {/* ══════════════════════════ FUNCIONALIDADES ══════════════════════════ */}
       <section id="funcionalidades" style={{ padding: isMobile ? '64px 20px' : '96px 24px', background:T.dark }}>
         <div style={{ maxWidth:1080, margin:'0 auto' }}>
-          <SectionChip label="✦ Funcionalidades" dark/>
-          <h2 style={{ fontFamily:T.fontSerif, fontSize: isMobile ? 28 : 'clamp(28px,4vw,44px)', color:T.cream, marginBottom: isMobile ? 40 : 56, lineHeight:1.12, maxWidth:580 }}>
-            Tudo que você precisa para <em style={{ color:T.sageL, fontStyle:'italic' }}>organizar e crescer.</em>
-          </h2>
+          <Reveal>
+            <SectionChip label="✦ Funcionalidades" dark/>
+            <h2 style={{ fontFamily:T.fontSerif, fontSize: isMobile ? 28 : 'clamp(28px,4vw,44px)', color:T.cream, marginBottom: isMobile ? 40 : 56, lineHeight:1.12, maxWidth:580 }}>
+              Tudo que você precisa para <em style={{ color:T.sageL, fontStyle:'italic' }}>organizar e crescer.</em>
+            </h2>
+          </Reveal>
           <div style={{ display:'grid', gridTemplateColumns: isMobile ? '1fr 1fr' : 'repeat(3,1fr)', gap: isMobile ? 12 : 16 }}>
             {[
               { icon:'📊', t:'Dashboard completo',      d:'Agendamentos, clientes e métricas em tempo real.' },
@@ -322,8 +396,8 @@ export default function Home() {
               { icon:'💬', t:'WhatsApp automático',      d:'Notificação instantânea com dados do cliente.' },
               { icon:'🎨', t:'8 temas de cores',         d:'Personalize as cores da sua página com um clique.' },
               { icon:'🔒', t:'Multi-usuário seguro',     d:'Cada conta é isolada e protegida.' },
-            ].map(f=>(
-              <FeatCard key={f.t} {...f} mobile={isMobile}/>
+            ].map((f,i)=>(
+              <Reveal key={f.t} delay={i*70}><FeatCard {...f} mobile={isMobile}/></Reveal>
             ))}
           </div>
         </div>
@@ -332,22 +406,24 @@ export default function Home() {
       {/* ══════════════════════════ PLANOS ══════════════════════════ */}
       <section id="planos" style={{ padding: isMobile ? '64px 20px' : '96px 24px', background:T.begeP }}>
         <div style={{ maxWidth:900, margin:'0 auto', textAlign:'center' }}>
-          <SectionChip label="💰 Planos"/>
-          <h2 style={{ fontFamily:T.fontSerif, fontSize: isMobile ? 28 : 'clamp(28px,4vw,44px)', color:T.dark, marginBottom:10, lineHeight:1.12 }}>
-            Simples, transparente e <em style={{ color:T.sage, fontStyle:'italic' }}>acessível.</em>
-          </h2>
-          <p style={{ fontSize: isMobile ? 14 : 16, color:T.muted, marginBottom: isMobile ? 36 : 52 }}>
-            Sem surpresas. Cancele quando quiser.
-          </p>
+          <Reveal>
+            <SectionChip label="💰 Planos"/>
+            <h2 style={{ fontFamily:T.fontSerif, fontSize: isMobile ? 28 : 'clamp(28px,4vw,44px)', color:T.dark, marginBottom:10, lineHeight:1.12 }}>
+              Simples, transparente e <em style={{ color:T.sage, fontStyle:'italic' }}>acessível.</em>
+            </h2>
+            <p style={{ fontSize: isMobile ? 14 : 16, color:T.muted, marginBottom: isMobile ? 36 : 52 }}>
+              Sem surpresas. Cancele quando quiser.
+            </p>
+          </Reveal>
           <div style={{ display:'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(2,1fr)', gap:20, maxWidth:720, margin:'0 auto' }}>
-            <PlanCard
+            <Reveal x={-16}><PlanCard
               name="🌿 Basic" price="17"
               features={['Página profissional','Link personalizado','Agendamento online','Integração WhatsApp','Responsivo mobile']}
-              cta="Começar Basic" href="/cadastro?plano=basic" featured={false}/>
-            <PlanCard
+              cta="Começar Basic" href="/cadastro?plano=basic" featured={false}/></Reveal>
+            <Reveal x={16} delay={90}><PlanCard
               name="💎 Premium" price="37"
               features={['Tudo do Basic','Painel administrativo','Gestão de horários','8 temas de cores','Upload de fotos','Analytics completo','SEO básico incluso']}
-              cta="Começar Premium →" href="/cadastro?plano=premium" featured={true} badge="Mais popular"/>
+              cta="Começar Premium →" href="/cadastro?plano=premium" featured={true} badge="Mais popular"/></Reveal>
           </div>
         </div>
       </section>
@@ -355,17 +431,19 @@ export default function Home() {
       {/* ══════════════════════════ POR QUE ORGANIZA+ ══════════════════════════ */}
       <section style={{ padding: isMobile ? '64px 20px' : '96px 24px', background:T.cream }}>
         <div style={{ maxWidth:1080, margin:'0 auto' }}>
-          <SectionChip label="✦ Por que escolher"/>
-          <h2 style={{ fontFamily:T.fontSerif, fontSize: isMobile ? 28 : 'clamp(28px,4vw,44px)', color:T.dark, marginBottom: isMobile ? 32 : 52, lineHeight:1.12 }}>
-            Construído para <em style={{ color:T.sage, fontStyle:'italic' }}>profissionais de verdade.</em>
-          </h2>
+          <Reveal>
+            <SectionChip label="✦ Por que escolher"/>
+            <h2 style={{ fontFamily:T.fontSerif, fontSize: isMobile ? 28 : 'clamp(28px,4vw,44px)', color:T.dark, marginBottom: isMobile ? 32 : 52, lineHeight:1.12 }}>
+              Construído para <em style={{ color:T.sage, fontStyle:'italic' }}>profissionais de verdade.</em>
+            </h2>
+          </Reveal>
           <div style={{ display:'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(3,1fr)', gap:18 }}>
             {[
               { e:'🎨', t:'Identidade só sua', d:'Página com copy e visual pensados para a sua profissão — não um perfil genérico dentro de um marketplace.' },
               { e:'⚡', t:'No ar em minutos', d:'Cadastre-se, configure horários e compartilhe seu link. Sem precisar contratar ninguém para criar um site.' },
               { e:'💬', t:'Aviso instantâneo', d:'Toda vez que alguém agenda, você recebe a notificação no WhatsApp com os dados do cliente.' },
-            ].map(t=>(
-              <BenefitCard key={t.t} {...t}/>
+            ].map((t,i)=>(
+              <Reveal key={t.t} delay={i*80}><BenefitCard {...t}/></Reveal>
             ))}
           </div>
         </div>
@@ -373,7 +451,7 @@ export default function Home() {
 
       {/* ══════════════════════════ APP INSTALÁVEL ══════════════════════════ */}
       <section style={{ padding: isMobile ? '56px 20px' : '80px 24px', background:`linear-gradient(140deg, ${T.sageG} 0%, ${T.begeP} 100%)` }}>
-        <div style={{ maxWidth:720, margin:'0 auto', textAlign:'center' }}>
+        <Reveal><div style={{ maxWidth:720, margin:'0 auto', textAlign:'center' }}>
           <div style={{ display:'inline-flex', alignItems:'center', gap:8, marginBottom:18, color:T.sage }}>
             <Monitor size={20}/><Smartphone size={20}/>
           </div>
@@ -384,22 +462,24 @@ export default function Home() {
             Instale no seu computador ou celular e acesse sua rotina de forma rápida e prática, direto da tela inicial.
           </p>
           <InstallPwaButton/>
-        </div>
+        </div></Reveal>
       </section>
 
       {/* ══════════════════════════ CTA FINAL ══════════════════════════ */}
       <section style={{ padding: isMobile ? '72px 20px' : '110px 24px', background:T.dark, textAlign:'center', backgroundImage:`radial-gradient(ellipse 70% 60% at 50% 50%, rgba(122,158,135,0.13) 0%, transparent 70%)` }}>
-        <h2 style={{ fontFamily:T.fontSerif, fontSize: isMobile ? 30 : 'clamp(32px,5vw,56px)', color:T.cream, lineHeight:1.12, maxWidth:600, margin:'0 auto 14px' }}>
-          Pronto para transformar sua <em style={{ color:T.sageL, fontStyle:'italic' }}>agenda profissional?</em>
-        </h2>
-        <p style={{ fontSize: isMobile ? 15 : 17, color:'rgba(255,255,255,0.48)', maxWidth:420, margin:'0 auto 36px' }}>
-          Sua página profissional no ar em menos de 5 minutos.
-        </p>
-        <Link href="/cadastro" style={{ display:'inline-flex', alignItems:'center', gap:10, background:T.sage, color:T.cream, padding: isMobile ? '14px 28px' : '17px 44px', borderRadius:T.r14, fontSize: isMobile ? 15 : 17, fontWeight:700, textDecoration:'none', boxShadow:`0 12px 36px rgba(122,158,135,0.35)`, transition:'all 0.2s' }}
-          onMouseEnter={e=>{e.currentTarget.style.background=T.sageL;e.currentTarget.style.transform='translateY(-2px)'}}
-          onMouseLeave={e=>{e.currentTarget.style.background=T.sage;e.currentTarget.style.transform='translateY(0)'}}>
-          ✦ Começar agora — é grátis <ArrowRight size={18}/>
-        </Link>
+        <Reveal y={16}>
+          <h2 style={{ fontFamily:T.fontSerif, fontSize: isMobile ? 30 : 'clamp(32px,5vw,56px)', color:T.cream, lineHeight:1.12, maxWidth:600, margin:'0 auto 14px' }}>
+            Pronto para transformar sua <em style={{ color:T.sageL, fontStyle:'italic' }}>agenda profissional?</em>
+          </h2>
+          <p style={{ fontSize: isMobile ? 15 : 17, color:'rgba(255,255,255,0.48)', maxWidth:420, margin:'0 auto 36px' }}>
+            Sua página profissional no ar em menos de 5 minutos.
+          </p>
+          <Link href="/cadastro" style={{ display:'inline-flex', alignItems:'center', gap:10, background:T.sage, color:T.cream, padding: isMobile ? '14px 28px' : '17px 44px', borderRadius:T.r14, fontSize: isMobile ? 15 : 17, fontWeight:700, textDecoration:'none', boxShadow:`0 12px 36px rgba(122,158,135,0.35)`, transition:'all 0.2s' }}
+            onMouseEnter={e=>{e.currentTarget.style.background=T.sageL;e.currentTarget.style.transform='translateY(-2px)'}}
+            onMouseLeave={e=>{e.currentTarget.style.background=T.sage;e.currentTarget.style.transform='translateY(0)'}}>
+            ✦ Começar agora — é grátis <ArrowRight size={18}/>
+          </Link>
+        </Reveal>
       </section>
 
       {/* ══════════════════════════ FOOTER ══════════════════════════ */}
