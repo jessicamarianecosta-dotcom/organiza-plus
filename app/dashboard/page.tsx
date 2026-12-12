@@ -903,6 +903,7 @@ function AvailabilityTab({ profile }: { profile: Profile|null }) {
   const [saved,     setSaved]     = useState(false)
   const [blocks,    setBlocks]    = useState<AgendaBlock[]>([])
   const [blockMsg,  setBlockMsg]  = useState('')
+  const [blockErr,  setBlockErr]  = useState('')
   // intervals: one per weekday — present key = enabled
   const [intervals, setIntervals] = useState<Record<number,{start:string,end:string}>>({})
   const [expDays,   setExpDays]   = useState<Set<number>>(new Set())
@@ -994,16 +995,23 @@ function AvailabilityTab({ profile }: { profile: Profile|null }) {
 
   async function addBlock(b: AgendaBlock) {
     if (!profile) return
+    setBlockErr('')
     const { data, error } = await supabase.from('agenda_blocks').insert({ ...b, professional_id: profile.id }).select().single()
     if (!error && data) {
       setBlocks(prev => [...prev, data as AgendaBlock].sort((a,b) => a.data_inicial.localeCompare(b.data_inicial)))
       setBlockMsg('Bloqueio adicionado!'); setTimeout(() => setBlockMsg(''), 2500)
+    } else {
+      setBlockErr('Não foi possível salvar o bloqueio. Verifique sua conexão e tente novamente.')
     }
   }
 
   async function removeBlock(id: string, index: number) {
     if (!profile) return
-    if (id) await supabase.from('agenda_blocks').delete().eq('id', id)
+    setBlockErr('')
+    if (id) {
+      const { error } = await supabase.from('agenda_blocks').delete().eq('id', id)
+      if (error) { setBlockErr('Não foi possível remover o bloqueio. Tente novamente.'); return }
+    }
     setBlocks(prev => prev.filter((_,i) => i !== index))
   }
 
@@ -1100,6 +1108,11 @@ function AvailabilityTab({ profile }: { profile: Profile|null }) {
         {blockMsg && (
           <div style={{ marginTop:12, padding:'10px 14px', background:T.sageG, border:`1px solid ${T.sageP}`, borderRadius:T.r10, fontSize:13, color:T.sage, fontWeight:600 }}>
             ✓ {blockMsg}
+          </div>
+        )}
+        {blockErr && (
+          <div style={{ marginTop:12, padding:'10px 14px', background:T.redL, border:`1px solid rgba(220,38,38,0.2)`, borderRadius:T.r10, fontSize:13, color:T.red, fontWeight:600 }}>
+            {blockErr}
           </div>
         )}
       </div>
