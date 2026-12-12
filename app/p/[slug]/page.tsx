@@ -122,13 +122,11 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
   }, [])
 
   useEffect(() => {
-    // Public, unauthenticated page: select only the columns this page actually
-    // renders — never '*'. Row-level security on `profiles` only restricts
-    // which rows an anon visitor can read, not which columns, so a wildcard
-    // select would hand every visitor the professional's email and any other
-    // internal field (Stripe ids, etc.) over the network even if the UI never
-    // displays them.
-    supabase.from('profiles').select(
+    // Public, unauthenticated page: read from the `public_profiles` view, which
+    // only exposes non-sensitive columns at the database level (RLS on the base
+    // `profiles` table now restricts SELECT to the owning row only, so a direct
+    // anon query against `profiles` itself would return nothing).
+    supabase.from('public_profiles').select(
       'id, name, slug, profession, bio, photo_url, whatsapp, city, state, specialties, online, in_person, crm_cro_crp, instagram, online_platform, online_price, presential_price, clinic_address, theme_color'
     ).eq('slug', slug).single().then(({ data: p }) => {
       if (!p) { setNotFound(true); setLoading(false); return }

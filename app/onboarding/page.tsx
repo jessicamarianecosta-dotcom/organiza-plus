@@ -213,7 +213,9 @@ export default function Onboarding() {
     if (!name.trim()) return
     setSaving(true)
     let finalSlug = slug || slugify(name)
-    const { data: ex } = await supabase.from('profiles').select('slug').eq('slug', finalSlug).neq('id', pid)
+    // profiles RLS restricts SELECT to the owner's own row; checking another
+    // professional's slug for collisions must go through the public_profiles view.
+    const { data: ex } = await supabase.from('public_profiles').select('slug').eq('slug', finalSlug).neq('id', pid)
     if (ex && ex.length > 0) finalSlug = `${finalSlug}-${Math.random().toString(36).slice(2,5)}`
     setSlug(finalSlug)
     await supabase.from('profiles').update({ name, slug:finalSlug, bio, whatsapp, city, state, crm_cro_crp:crm, instagram }).eq('id', pid)
