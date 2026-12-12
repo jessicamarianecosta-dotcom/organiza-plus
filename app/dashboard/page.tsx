@@ -1119,6 +1119,8 @@ function parsePrice(s: string): number | null {
   return isNaN(n) || n <= 0 ? null : n
 }
 
+const MAX_GALLERY_PHOTOS = 6
+
 function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>void }) {
   const [form, setForm] = useState({ name:'', bio:'', whatsapp:'', city:'', state:'', specialties:'', crm:'', instagram:'' })
   const [saving,  setSaving]  = useState(false)
@@ -1127,6 +1129,11 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
   const [savedM,  setSavedM]  = useState(false)
   const [photo,   setPhoto]   = useState('')
   const [waAutoPrefs, setWaAutoPrefs] = useState({ confirm: true, cancel: true, reschedule: true })
+  const [galleryUrls, setGalleryUrls] = useState<string[]>([])
+  const [introVideoUrl, setIntroVideoUrl] = useState<string|null>(null)
+  const [uploadingGallery, setUploadingGallery] = useState(false)
+  const [uploadingVideo, setUploadingVideo] = useState(false)
+  const [mediaError, setMediaError] = useState('')
   const [mod, setMod] = useState({
     online: false, in_person: false,
     online_platform: 'Google Meet',
@@ -1138,6 +1145,8 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
     if (!profile) return
     setForm({ name:profile.name||'', bio:profile.bio||'', whatsapp:profile.whatsapp||'', city:profile.city||'', state:profile.state||'', specialties:(profile.specialties||[]).join(', '), crm:profile.crm_cro_crp||'', instagram:profile.instagram||'' })
     setPhoto(profile.photo_url||'')
+    setGalleryUrls(profile.gallery_urls||[])
+    setIntroVideoUrl(profile.intro_video_url||null)
     setMod({
       online:           profile.online            ?? false,
       in_person:        profile.in_person         ?? false,
@@ -1168,6 +1177,64 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
     const { url } = await res.json()
     if (!url) throw new Error('Não foi possível enviar a foto. Tente novamente.')
     return url
+  }
+
+  async function onGalleryFile(file: File) {
+    setMediaError(''); setUploadingGallery(true)
+    try {
+      const fd = new FormData(); fd.append('file', file); fd.append('kind', 'gallery')
+      const res = await fetch('/api/upload-media', { method:'POST', body:fd })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Não foi possível enviar a foto.')
+      setGalleryUrls(data.gallery_urls)
+      onSave()
+    } catch (err: any) {
+      setMediaError(err.message || 'Erro ao enviar foto.')
+    } finally {
+      setUploadingGallery(false)
+    }
+  }
+
+  async function removeGalleryPhoto(url: string) {
+    setMediaError('')
+    try {
+      const res = await fetch('/api/upload-media', { method:'DELETE', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ kind:'gallery', url }) })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Não foi possível remover a foto.')
+      setGalleryUrls(data.gallery_urls)
+      onSave()
+    } catch (err: any) {
+      setMediaError(err.message || 'Erro ao remover foto.')
+    }
+  }
+
+  async function onVideoFile(file: File) {
+    setMediaError(''); setUploadingVideo(true)
+    try {
+      const fd = new FormData(); fd.append('file', file); fd.append('kind', 'video')
+      const res = await fetch('/api/upload-media', { method:'POST', body:fd })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Não foi possível enviar o vídeo.')
+      setIntroVideoUrl(data.url)
+      onSave()
+    } catch (err: any) {
+      setMediaError(err.message || 'Erro ao enviar vídeo.')
+    } finally {
+      setUploadingVideo(false)
+    }
+  }
+
+  async function removeVideo() {
+    setMediaError('')
+    try {
+      const res = await fetch('/api/upload-media', { method:'DELETE', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ kind:'video' }) })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Não foi possível remover o vídeo.')
+      setIntroVideoUrl(null)
+      onSave()
+    } catch (err: any) {
+      setMediaError(err.message || 'Erro ao remover vídeo.')
+    }
   }
 
   async function save(e: React.FormEvent) {
@@ -1337,6 +1404,79 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
           {savedM ? '✓ Modalidades salvas!' : savingM ? 'Salvando...' : 'Salvar modalidades'}
         </button>
       </form>
+
+      {/* ── GALERIA E VÍDEO ── */}
+      <div style={{ background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, padding:24, marginBottom:20 }}>
+        <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:4, flexWrap:'wrap', gap:10 }}>
+          <div style={{ display:'flex', alignItems:'center', gap:10 }}>
+            <span style={{ fontSize:20 }}>🖼️</span>
+            <h2 style={{ fontFamily:T.fontSerif, fontSize:19, color:T.dark, margin:0 }}>Galeria de Fotos e Vídeo</h2>
+          </div>
+          <span style={{ background:T.sageG, color:T.sage, border:`1px solid ${T.sageP}`, fontSize:11, fontWeight:700, padding:'4px 10px', borderRadius:T.r100 }}>💎 Premium</span>
+        </div>
+        <p style={{ fontSize:13, color:T.muted, margin:'0 0 20px' }}>
+          Mostre fotos do seu espaço e um vídeo de apresentação na sua página pública.
+        </p>
+
+        {profile?.plan !== 'premium' ? (
+          <div style={{ background:T.off, border:`1px dashed ${T.nude}`, borderRadius:T.r16, padding:'24px 20px', textAlign:'center' }}>
+            <p style={{ fontSize:14, color:T.dark, fontWeight:600, margin:'0 0 6px' }}>Recurso exclusivo do plano Premium</p>
+            <p style={{ fontSize:13, color:T.muted, margin:'0 0 16px' }}>Faça upgrade para adicionar fotos da galeria e um vídeo de apresentação na sua página.</p>
+            <Link href="/planos" style={{ display:'inline-block', padding:'10px 20px', fontSize:13, fontWeight:700, color:T.cream, background:T.dark, borderRadius:T.r12, textDecoration:'none' }}>
+              Ver planos
+            </Link>
+          </div>
+        ) : (
+          <>
+            {mediaError && (
+              <div style={{ marginBottom:16, padding:'10px 14px', background:T.redL, border:`1px solid rgba(220,38,38,0.2)`, borderRadius:T.r10, fontSize:13, color:T.red, fontWeight:600 }}>
+                {mediaError}
+              </div>
+            )}
+
+            {/* Gallery */}
+            <p style={{ fontSize:13, fontWeight:600, color:T.dark, margin:'0 0 10px' }}>Fotos ({galleryUrls.length}/{MAX_GALLERY_PHOTOS})</p>
+            <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill,minmax(100px,1fr))', gap:10, marginBottom:14 }}>
+              {galleryUrls.map(url => (
+                <div key={url} style={{ position:'relative', aspectRatio:'1', borderRadius:T.r12, overflow:'hidden', border:`1px solid ${T.nude}` }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={url} alt="" style={{ width:'100%', height:'100%', objectFit:'cover', display:'block' }}/>
+                  <button onClick={()=>removeGalleryPhoto(url)} aria-label="Remover foto"
+                    style={{ position:'absolute', top:6, right:6, width:24, height:24, borderRadius:'50%', border:'none', background:'rgba(0,0,0,0.6)', color:'#fff', cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center' }}>
+                    <X size={14}/>
+                  </button>
+                </div>
+              ))}
+              {galleryUrls.length < MAX_GALLERY_PHOTOS && (
+                <label style={{ aspectRatio:'1', borderRadius:T.r12, border:`2px dashed ${T.nude}`, display:'flex', alignItems:'center', justifyContent:'center', cursor:uploadingGallery?'wait':'pointer', color:T.muted, fontSize:12, textAlign:'center', padding:8 }}>
+                  {uploadingGallery ? 'Enviando...' : '+ Adicionar foto'}
+                  <input type="file" accept="image/jpeg,image/png,image/webp" style={{ display:'none' }} disabled={uploadingGallery}
+                    onChange={e => { const f = e.target.files?.[0]; if (f) onGalleryFile(f); e.target.value='' }}/>
+                </label>
+              )}
+            </div>
+            <p style={{ fontSize:11, color:T.muted, margin:'0 0 20px' }}>JPEG, PNG ou WebP, até 5MB por foto.</p>
+
+            {/* Video */}
+            <p style={{ fontSize:13, fontWeight:600, color:T.dark, margin:'0 0 10px' }}>Vídeo de apresentação</p>
+            {introVideoUrl ? (
+              <div style={{ position:'relative', maxWidth:320 }}>
+                <video src={introVideoUrl} controls muted style={{ width:'100%', borderRadius:T.r12, border:`1px solid ${T.nude}`, display:'block' }}/>
+                <button onClick={removeVideo} style={{ marginTop:10, padding:'8px 16px', fontSize:12, fontWeight:600, color:T.red, background:T.redL, border:'none', borderRadius:T.r10, cursor:'pointer' }}>
+                  Remover vídeo
+                </button>
+              </div>
+            ) : (
+              <label style={{ display:'inline-block', padding:'10px 18px', fontSize:13, fontWeight:600, color:T.dark, background:T.off, border:`2px dashed ${T.nude}`, borderRadius:T.r12, cursor:uploadingVideo?'wait':'pointer' }}>
+                {uploadingVideo ? 'Enviando...' : '+ Adicionar vídeo'}
+                <input type="file" accept="video/mp4,video/webm" style={{ display:'none' }} disabled={uploadingVideo}
+                  onChange={e => { const f = e.target.files?.[0]; if (f) onVideoFile(f); e.target.value='' }}/>
+              </label>
+            )}
+            <p style={{ fontSize:11, color:T.muted, margin:'10px 0 0' }}>MP4 ou WebM, até 20MB.</p>
+          </>
+        )}
+      </div>
 
       {/* ── WHATSAPP ── */}
       <div style={{ background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, padding:24, marginBottom:20 }}>

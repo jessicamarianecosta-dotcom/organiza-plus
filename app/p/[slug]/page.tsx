@@ -591,6 +591,39 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
         </div>
       </section>
 
+      {/* ── GALERIA E VÍDEO ──────────────────────────────────────────────── */}
+      {((profile.gallery_urls && profile.gallery_urls.length > 0) || profile.intro_video_url) && (
+        <section style={{ padding:'clamp(48px,8vw,96px) clamp(16px,5vw,24px)', background:T.off }}>
+          <div style={{ maxWidth:1080, margin:'0 auto' }}>
+            <div style={{ textAlign:'center', marginBottom:40 }}>
+              <div style={{ display:'inline-flex', alignItems:'center', gap:8, background:th.glow, border:`1px solid ${th.pale}`, borderRadius:T.r100, padding:'5px 14px', fontSize:12, fontWeight:700, color:th.primary, marginBottom:16 }}>
+                🖼️ Conheça o espaço
+              </div>
+              <h2 style={{ fontFamily:T.fontSerif, fontSize:'clamp(24px,4vw,36px)', color:T.dark, margin:0 }}>
+                Um pouco mais sobre <em style={{ color:th.primary, fontStyle:'italic' }}>meu trabalho</em>
+              </h2>
+            </div>
+
+            {profile.intro_video_url && (
+              <div style={{ maxWidth:640, margin:'0 auto 32px' }}>
+                <video src={profile.intro_video_url} controls playsInline preload="none"
+                  style={{ width:'100%', borderRadius:T.r20, boxShadow:T.shadowCard, display:'block', background:'#000' }}/>
+              </div>
+            )}
+
+            {profile.gallery_urls && profile.gallery_urls.length > 0 && (
+              <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(160px,1fr))', gap:14 }}>
+                {profile.gallery_urls.map((url, i) => (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img key={url} src={url} alt={`Foto ${i+1} de ${profile.name}`} loading="lazy" decoding="async"
+                    style={{ width:'100%', aspectRatio:'1', objectFit:'cover', borderRadius:T.r16, boxShadow:T.shadowCard }}/>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+      )}
+
       {/* ── EMOTIONAL QUOTE 2 ──────────────────────────────────────────────── */}
       <section style={{ padding:'72px 24px', background:`linear-gradient(135deg, ${th.dark} 0%, ${th.dark}f5 100%)`, textAlign:'center', position:'relative', overflow:'hidden' }}>
         <div style={{ position:'absolute', top:-60, right:-60, width:240, height:240, borderRadius:'50%', background:`${th.primary}15` }}/>

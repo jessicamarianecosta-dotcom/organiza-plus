@@ -55,6 +55,8 @@ export type Profile = {
   onboarding_done: boolean
   email: string | null
   created_at: string
+  gallery_urls: string[]
+  intro_video_url: string | null
 }
 
 export type Availability = {
