@@ -657,9 +657,22 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
             </div>
 
             {profile.intro_video_url && (
-              <div style={{ maxWidth:280, margin:'0 auto 32px' }}>
-                <video src={profile.intro_video_url} autoPlay muted loop playsInline preload="auto"
-                  style={{ width:'100%', aspectRatio:'9/16', objectFit:'cover', borderRadius:T.r20, boxShadow:T.shadowCard, display:'block', background:'#000' }}/>
+              <div style={{ display:'flex', flexWrap:'wrap', gap:32, alignItems:'center', justifyContent:'center', marginBottom:40 }}>
+                <div style={{ flex:'0 0 260px', maxWidth:260 }}>
+                  <video src={profile.intro_video_url} autoPlay muted loop playsInline preload="auto"
+                    style={{ width:'100%', aspectRatio:'9/16', objectFit:'cover', borderRadius:T.r20, boxShadow:T.shadowCard, display:'block', background:'#000' }}/>
+                </div>
+                <div style={{ flex:'1 1 320px', maxWidth:420 }}>
+                  <div style={{ fontSize:32, color:th.light, fontFamily:T.fontSerif, lineHeight:0.6, marginBottom:8 }}>&ldquo;</div>
+                  <p style={{ fontFamily:T.fontSerif, fontSize:'clamp(18px,2.4vw,24px)', color:T.dark, lineHeight:1.5, fontStyle:'italic', margin:0 }}>
+                    {(profile.bio ? profile.bio.slice(0,220) : tmpl?.about.intro) || 'Um espaço pensado para o seu bem-estar, com atenção aos detalhes em cada atendimento.'}
+                  </p>
+                  {profile.city && (
+                    <p style={{ fontSize:13, color:T.muted, marginTop:16, display:'flex', alignItems:'center', gap:6 }}>
+                      <MapPin size={14}/> {profile.city}{profile.state?`, ${profile.state}`:''}
+                    </p>
+                  )}
+                </div>
               </div>
             )}
 
