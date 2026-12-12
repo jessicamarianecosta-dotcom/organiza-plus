@@ -5,6 +5,7 @@ import type { AgendaBlock } from '@/lib/ScheduleConfig'
 import { T, GlobalStyles } from '@/lib/ds'
 import { getTemplate } from '@/lib/templates'
 import { THEMES } from '@/lib/palettes'
+import { getFont } from '@/lib/fonts'
 import { MapPin, Clock, Monitor, Heart, ArrowRight, Check, ChevronLeft, ChevronRight } from 'lucide-react'
 import { format, addDays, startOfDay } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
@@ -165,7 +166,7 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
     // `profiles` table now restricts SELECT to the owning row only, so a direct
     // anon query against `profiles` itself would return nothing).
     supabase.from('public_profiles').select(
-      'id, name, slug, profession, bio, photo_url, whatsapp, city, state, specialties, online, in_person, crm_cro_crp, instagram, online_platform, online_price, presential_price, clinic_name, clinic_address, clinic_maps_link, theme_color, gallery_urls, intro_video_url, testimonials'
+      'id, name, slug, profession, bio, photo_url, whatsapp, city, state, specialties, online, in_person, crm_cro_crp, instagram, online_platform, online_price, presential_price, clinic_name, clinic_address, clinic_maps_link, theme_color, gallery_urls, intro_video_url, testimonials, font_style, hidden_sections'
     ).eq('slug', slug).single().then(({ data: p }) => {
       if (!p) { setNotFound(true); setLoading(false); return }
       // `p` only has the public columns selected above, not every Profile
@@ -314,8 +315,10 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
 
   const wppLink = profile.whatsapp ? `https://wa.me/55${profile.whatsapp.replace(/\D/g,'')}` : null
 
+  const font = getFont(profile.font_style)
+  const sectionOn = (id:string) => !(profile.hidden_sections||[]).includes(id)
   return (
-    <div style={{ minHeight:'100vh', background:T.cream, fontFamily:T.fontSans, color:T.dark }}>
+    <div style={{ minHeight:'100vh', background:T.cream, fontFamily:T.fontSans, color:T.dark, ['--font-sans' as any]:font.sans, ['--font-serif' as any]:font.serif }}>
       <GlobalStyles/>
       <style>{`
         @keyframes spin  { to { transform: rotate(360deg); } }
@@ -467,7 +470,7 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
       </section>
 
       {/* ── SOBRE MIM ──────────────────────────────────────────────────────── */}
-      {profile.bio && (
+      {profile.bio && sectionOn('about') && (
         <section style={{ padding:'clamp(48px,8vw,96px) clamp(16px,5vw,24px)', background:T.cream }}>
           <div className="about-grid" style={{ maxWidth:1080, margin:'0 auto', display:'grid', gridTemplateColumns:'1fr 1fr', gap:72, alignItems:'center' }}>
             <div>
@@ -517,7 +520,7 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
       )}
 
       {/* ── ESPECIALIDADES ─────────────────────────────────────────────────── */}
-      {((profile.specialties && profile.specialties.length > 0) || (tmpl?.defaultSpecs && tmpl.defaultSpecs.length > 0)) && (
+      {((profile.specialties && profile.specialties.length > 0) || (tmpl?.defaultSpecs && tmpl.defaultSpecs.length > 0)) && sectionOn('specialties') && (
         <section style={{ padding:'clamp(48px,8vw,96px) clamp(16px,5vw,24px)', background:T.off }}>
           <div style={{ maxWidth:1080, margin:'0 auto' }}>
             <div style={{ textAlign:'center', marginBottom:56 }}>
@@ -556,6 +559,7 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
       )}
 
       {/* ── DIFERENCIAIS ───────────────────────────────────────────────────── */}
+      {sectionOn('differentials') && (
       <section style={{ padding:'96px 24px', background:T.cream }}>
         <Reveal>
         <div style={{ maxWidth:1080, margin:'0 auto' }}>
@@ -585,9 +589,10 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
         </div>
         </Reveal>
       </section>
+      )}
 
       {/* ── GALERIA E VÍDEO ──────────────────────────────────────────────── */}
-      {((profile.gallery_urls && profile.gallery_urls.length > 0) || profile.intro_video_url) && (
+      {((profile.gallery_urls && profile.gallery_urls.length > 0) || profile.intro_video_url) && sectionOn('gallery') && (
         <section style={{ padding:'clamp(48px,8vw,96px) clamp(16px,5vw,24px)', background:T.off }}>
           <Reveal>
           <div style={{ maxWidth:1080, margin:'0 auto' }}>
@@ -635,7 +640,7 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
       )}
 
       {/* ── DEPOIMENTOS ──────────────────────────────────────────────────── */}
-      {profile.testimonials && profile.testimonials.length > 0 && (
+      {profile.testimonials && profile.testimonials.length > 0 && sectionOn('testimonials') && (
         <section style={{ padding:'clamp(48px,8vw,96px) clamp(16px,5vw,24px)', background:T.cream }}>
           <Reveal>
           <div style={{ maxWidth:1080, margin:'0 auto' }}>

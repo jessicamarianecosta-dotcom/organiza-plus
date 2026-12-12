@@ -6,6 +6,7 @@ import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { supabase, getUserSafe, withTimeout, Profile, Appointment, Testimonial } from '@/lib/supabase'
 import { PALETTE_GROUPS } from '@/lib/palettes'
+import { FONT_OPTIONS } from '@/lib/fonts'
 import { T, GlobalStyles, Btn, Badge, Input, Alert, ProgressBar } from '@/lib/ds'
 import DynamicSpecialties from '@/lib/DynamicSpecialties'
 import PhotoCropper from '@/lib/PhotoCropper'
@@ -1135,6 +1136,14 @@ function parsePrice(s: string): number | null {
 
 const MAX_GALLERY_PHOTOS = 6
 
+const OPTIONAL_SECTIONS = [
+  { id:'about',         label:'Sobre mim' },
+  { id:'specialties',   label:'Especialidades' },
+  { id:'differentials', label:'Diferenciais' },
+  { id:'gallery',       label:'Galeria de fotos/vídeo' },
+  { id:'testimonials',  label:'Depoimentos' },
+]
+
 function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>void }) {
   const [form, setForm] = useState({ name:'', bio:'', whatsapp:'', city:'', state:'', specialties:'', crm:'', instagram:'' })
   const [saving,  setSaving]  = useState(false)
@@ -1153,6 +1162,10 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
   const [savingTesti, setSavingTesti] = useState(false)
   const [themeColor, setThemeColor] = useState('sage')
   const [savingTheme, setSavingTheme] = useState(false)
+  const [fontStyle, setFontStyle] = useState('default')
+  const [savingFont, setSavingFont] = useState(false)
+  const [hiddenSections, setHiddenSections] = useState<string[]>([])
+  const [savingSections, setSavingSections] = useState(false)
   const [mod, setMod] = useState({
     online: false, in_person: false,
     online_platform: 'Google Meet',
@@ -1168,6 +1181,8 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
     setIntroVideoUrl(profile.intro_video_url||null)
     setTestimonials(profile.testimonials||[])
     setThemeColor(profile.theme_color||'sage')
+    setFontStyle(profile.font_style||'default')
+    setHiddenSections(profile.hidden_sections||[])
     setMod({
       online:           profile.online            ?? false,
       in_person:        profile.in_person         ?? false,
@@ -1267,6 +1282,25 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
     onSave()
   }
 
+  async function chooseFont(id: string) {
+    if (!profile || id === fontStyle) return
+    setFontStyle(id); setSavingFont(true)
+    const { error } = await supabase.from('profiles').update({ font_style: id }).eq('id', profile.id)
+    setSavingFont(false)
+    if (error) { setMediaError('Não foi possível salvar a fonte.'); return }
+    onSave()
+  }
+
+  async function toggleSection(id: string) {
+    if (!profile) return
+    const updated = hiddenSections.includes(id) ? hiddenSections.filter(s=>s!==id) : [...hiddenSections, id]
+    setHiddenSections(updated); setSavingSections(true)
+    const { error } = await supabase.from('profiles').update({ hidden_sections: updated }).eq('id', profile.id)
+    setSavingSections(false)
+    if (error) { setMediaError('Não foi possível salvar as seções.'); return }
+    onSave()
+  }
+
   const MAX_TESTIMONIALS = 6
 
   async function addTestimonial() {
@@ -1361,6 +1395,48 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
               </div>
             </div>
           ))}
+        </div>
+
+        <div style={{ height:1, background:T.nude, margin:'22px 0 18px' }}/>
+        <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:14 }}>
+          <p style={{ fontSize:12, fontWeight:700, color:T.muted, textTransform:'uppercase', letterSpacing:'0.05em', margin:0 }}>Fonte</p>
+          {savingFont && <span style={{ fontSize:12, color:T.muted }}>Salvando...</span>}
+        </div>
+        <div style={{ display:'flex', flexWrap:'wrap', gap:12 }}>
+          {FONT_OPTIONS.map(f => (
+            <button key={f.id} type="button" onClick={()=>chooseFont(f.id)}
+              style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:6, padding:'14px 20px', borderRadius:T.r14, cursor:'pointer', background: fontStyle===f.id ? T.off : 'transparent', border: fontStyle===f.id ? `2px solid ${T.sage}` : `2px solid ${T.nude}` }}>
+              <span style={{ fontFamily:f.serif, fontSize:22, color:T.dark }}>Aa</span>
+              <span style={{ fontSize:11, color: fontStyle===f.id ? T.dark : T.muted, fontWeight: fontStyle===f.id ? 700 : 500 }}>{f.name}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* ── SEÇÕES VISÍVEIS ── */}
+      <div style={{ background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, padding:24, marginBottom:20 }}>
+        <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:4 }}>
+          <div style={{ display:'flex', alignItems:'center', gap:10 }}>
+            <span style={{ fontSize:20 }}>👁️</span>
+            <h2 style={{ fontFamily:T.fontSerif, fontSize:19, color:T.dark, margin:0 }}>Seções da página</h2>
+          </div>
+          {savingSections && <span style={{ fontSize:12, color:T.muted }}>Salvando...</span>}
+        </div>
+        <p style={{ fontSize:13, color:T.muted, margin:'0 0 18px' }}>
+          Desative seções que não quer mostrar na sua página pública (uma seção só aparece se, além de ativa, tiver conteúdo preenchido).
+        </p>
+        <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
+          {OPTIONAL_SECTIONS.map(s => {
+            const on = !hiddenSections.includes(s.id)
+            return (
+              <label key={s.id} style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'12px 14px', background:T.off, borderRadius:T.r12, border:`1px solid ${T.nude}`, cursor:'pointer' }}>
+                <span style={{ fontSize:14, fontWeight:600, color:T.dark }}>{s.label}</span>
+                <span onClick={()=>toggleSection(s.id)} style={{ width:42, height:24, borderRadius:T.r100, background: on ? T.sage : T.nude, position:'relative', transition:'background 0.2s', flexShrink:0 }}>
+                  <span style={{ position:'absolute', top:2, left: on?20:2, width:20, height:20, borderRadius:'50%', background:'#fff', boxShadow:'0 1px 3px rgba(0,0,0,0.25)', transition:'left 0.2s' }}/>
+                </span>
+              </label>
+            )
+          })}
         </div>
       </div>
 
