@@ -135,6 +135,14 @@ export default function Onboarding() {
 
   // Step 2 — theme
   const [theme, setTheme] = useState(THEMES[0])
+  // Plan chosen at signup (app/cadastro). Gated by the declared `plan`, not
+  // `plan_active` — at this point in the flow the user has just signed up
+  // and almost certainly hasn't completed Stripe checkout yet, so gating by
+  // `plan_active` would lock every single new user out of every theme.
+  const [plan, setPlan] = useState<'basic'|'premium'>('basic')
+  const isPremium = plan === 'premium'
+  const FREE_THEME_IDS = ['sage', 'ocean']
+  const [themeLockMsg, setThemeLockMsg] = useState(false)
 
   // Step 3 — profile
   const [name, setName] = useState('')
@@ -166,6 +174,7 @@ export default function Onboarding() {
         setState(p.state || ''); setCrm(p.crm_cro_crp || '')
         setInstagram(p.instagram || ''); setPhotoUrl(p.photo_url || '')
         setProfession(p.profession || ''); setSpecs(p.specialties || [])
+        if (p.plan === 'premium') setPlan('premium')
         const saved = THEMES.find(t => t.id === p.theme_color)
         if (saved) setTheme(saved)
       } catch {
@@ -192,8 +201,11 @@ export default function Onboarding() {
   }
 
   async function saveStep2() {
+    // Re-check on save, not just on click — a tampered client-side state
+    // shouldn't be able to persist a Premium-only theme for a Basic plan.
+    const finalTheme = (!isPremium && !FREE_THEME_IDS.includes(theme.id)) ? THEMES[0] : theme
     setSaving(true)
-    await supabase.from('profiles').update({ theme_color: theme.id }).eq('id', pid)
+    await supabase.from('profiles').update({ theme_color: finalTheme.id }).eq('id', pid)
     setSaving(false); setStep(3)
   }
 
@@ -367,12 +379,21 @@ export default function Onboarding() {
             <h1 style={{ fontFamily:T.fontSerif, fontSize:'clamp(28px,5vw,42px)', color:T.dark, margin:'0 0 8px' }}>
               Escolha as cores 🎨
             </h1>
-            <p style={{ fontSize:15, color:T.muted, marginBottom:28 }}>Sua identidade visual. Pode mudar quando quiser.</p>
+            <p style={{ fontSize:15, color:T.muted, marginBottom:4 }}>Sua identidade visual.</p>
+            {!isPremium && (
+              <p style={{ fontSize:12.5, color:T.muted, marginBottom:24 }}>
+                No plano Basic você tem 2 cores disponíveis. <a href="/planos" target="_blank" style={{ color:T.sage, fontWeight:700, textDecoration:'underline' }}>Assine o Premium</a> para desbloquear as 8.
+              </p>
+            )}
+            {isPremium && <p style={{ fontSize:12.5, color:T.muted, marginBottom:24 }}>8 cores disponíveis no seu plano Premium.</p>}
 
             <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill,minmax(160px,1fr))', gap:12, marginBottom:24 }}>
-              {THEMES.map(t => (
-                <button key={t.id} type="button" onClick={()=>setTheme(t)}
-                  style={{ padding:'16px', borderRadius:T.r16, border:`2px solid ${theme.id===t.id?t.primary:T.nude}`, background:theme.id===t.id?t.glow:T.white, cursor:'pointer', textAlign:'left', transition:'all 0.15s', position:'relative', boxShadow:theme.id===t.id?`0 0 0 3px ${t.pale}`:'none', fontFamily:T.fontSans }}>
+              {THEMES.map(t => {
+                const locked = !isPremium && !FREE_THEME_IDS.includes(t.id)
+                return (
+                <button key={t.id} type="button"
+                  onClick={()=> locked ? setThemeLockMsg(true) : setTheme(t)}
+                  style={{ padding:'16px', borderRadius:T.r16, border:`2px solid ${theme.id===t.id?t.primary:T.nude}`, background:theme.id===t.id?t.glow:T.white, cursor:'pointer', textAlign:'left', transition:'all 0.15s', position:'relative', boxShadow:theme.id===t.id?`0 0 0 3px ${t.pale}`:'none', fontFamily:T.fontSans, opacity:locked?0.5:1 }}>
                   {/* Color swatches */}
                   <div style={{ display:'flex', gap:6, marginBottom:10 }}>
                     {[t.primary, t.dark, t.glow].map((c,i) => (
@@ -386,9 +407,17 @@ export default function Onboarding() {
                       <span style={{ color:'white', fontSize:11, fontWeight:700 }}>✓</span>
                     </div>
                   )}
+                  {locked && (
+                    <div style={{ position:'absolute', top:10, right:10, fontSize:13 }}>🔒</div>
+                  )}
                 </button>
-              ))}
+              )})}
             </div>
+            {themeLockMsg && (
+              <p style={{ fontSize:12.5, color:T.red, marginTop:-14, marginBottom:20 }}>
+                Essa cor é exclusiva do plano Premium. <a href="/planos" target="_blank" style={{ color:T.red, fontWeight:700, textDecoration:'underline' }}>Ver planos →</a>
+              </p>
+            )}
 
             {/* Live preview */}
             <div style={{ background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, overflow:'hidden', marginBottom:28 }}>

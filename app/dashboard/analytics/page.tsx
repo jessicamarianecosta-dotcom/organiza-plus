@@ -18,23 +18,35 @@ export default function Analytics() {
   const [daily, setDaily] = useState<DayStat[]>([])
   const [topTimes, setTopTimes] = useState<TopTime[]>([])
   const [profileName, setProfileName] = useState('')
+  // Analytics is marketed as a Premium-only feature (app/planos/page.tsx).
+  // This check is client-side only — it stops the page from rendering data
+  // and avoids the extra queries, but it isn't a hard security boundary: a
+  // user could still read appointments/analytics_events directly via
+  // Supabase if RLS itself doesn't also restrict those tables by plan. That
+  // would need a DB-level policy change, which this session can't verify or
+  // apply (no working Supabase connection here).
+  const [gated, setGated] = useState(false)
 
   const load = useCallback(async () => {
     const { user } = await getUserSafe()
     if (!user) { router.push('/login'); return }
 
+    const { data: profile } = await supabase.from('profiles').select('name,plan,plan_active').eq('id', user.id).single()
+    setProfileName(profile?.name || '')
+    if (!(profile?.plan === 'premium' && profile?.plan_active)) {
+      setGated(true); setLoading(false); return
+    }
+
     const now = new Date()
     const m0   = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0]
     const d30  = subDays(now, 30).toISOString().split('T')[0]
 
-    const [{ data: appts }, { data: events }, { data: profile }] = await Promise.all([
+    const [{ data: appts }, { data: events }] = await Promise.all([
       supabase.from('appointments').select('id,status,appt_date,appt_time,client_phone').eq('professional_id', user.id),
       supabase.from('analytics_events').select('event_type,created_at').eq('professional_id', user.id),
-      supabase.from('profiles').select('name').eq('id', user.id).single(),
     ])
 
     const a = appts || [], e = events || []
-    setProfileName(profile?.name || '')
 
     // Daily last 30 days
     const dayMap: Record<string, number> = {}
@@ -69,6 +81,29 @@ export default function Analytics() {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/brand/logo-square-dark.png" alt="Organiza+" style={{ height:52, width:'auto', marginBottom:12 }}/>
         <div style={{ width:28, height:28, border:`3px solid ${T.sageP}`, borderTopColor:T.sage, borderRadius:'50%', animation:'spin 0.8s linear infinite', margin:'0 auto' }}/>
+      </div>
+    </div>
+  )
+
+  if (gated) return (
+    <div style={{ minHeight:'100vh', background:T.off, fontFamily:T.fontSans }}>
+      <GlobalStyles/>
+      <div style={{ background:T.white, borderBottom:`1px solid ${T.nude}`, padding:'0 24px' }}>
+        <div style={{ maxWidth:1080, margin:'0 auto', height:60, display:'flex', alignItems:'center', gap:16 }}>
+          <Link href="/dashboard" style={{ display:'flex', alignItems:'center', gap:6, fontSize:13, color:T.muted, textDecoration:'none', fontWeight:500 }}>
+            <ArrowLeft size={15}/> Dashboard
+          </Link>
+        </div>
+      </div>
+      <div style={{ maxWidth:480, margin:'80px auto', padding:'0 24px', textAlign:'center' }}>
+        <div style={{ fontSize:40, marginBottom:16 }}>💎</div>
+        <h1 style={{ fontFamily:T.fontSerif, fontSize:26, color:T.dark, margin:'0 0 10px' }}>Analytics é um recurso Premium</h1>
+        <p style={{ fontSize:14, color:T.muted, marginBottom:24, lineHeight:1.6 }}>
+          Assine o plano Premium para ver métricas de agendamentos, visualizações da sua página e horários mais procurados.
+        </p>
+        <Link href="/planos" style={{ display:'inline-block', padding:'13px 28px', background:T.dark, color:T.cream, borderRadius:T.r12, fontSize:14, fontWeight:700, textDecoration:'none' }}>
+          Ver planos →
+        </Link>
       </div>
     </div>
   )
