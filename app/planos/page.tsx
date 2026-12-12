@@ -7,21 +7,23 @@ import { T, GlobalStyles } from '@/lib/ds'
 import { Check, ArrowLeft, Zap, Shield, Star } from 'lucide-react'
 
 const BASIC_FEATURES = [
-  'Página profissional pública',
-  'Link personalizado único',
-  'Agendamento online 24/7',
-  'Integração WhatsApp automático',
-  'Responsivo para celular',
-  '1 profissional por conta',
+  'Página profissional personalizada',
+  'Link público para agendamento',
+  'Cadastro de serviços e horários',
+  'Gerenciamento de agendamentos',
+  'Integração com WhatsApp',
+  'Até 200 agendamentos por mês',
 ]
 const PREMIUM_FEATURES = [
   'Tudo do Basic',
-  'Painel administrativo completo',
-  'Gestão avançada de horários',
-  '8 temas de cores personalizáveis',
-  'Upload de foto profissional',
+  'Agendamentos ilimitados',
+  'Controle financeiro completo',
+  'Receitas e despesas',
+  'Acompanhamento de pagamentos',
+  'Faturamento mensal',
+  'Histórico financeiro',
+  '8 temas de cores + galeria de fotos/vídeo',
   'Analytics e métricas',
-  'SEO básico configurado',
   'Suporte prioritário',
 ]
 
@@ -56,7 +58,7 @@ export default function Planos() {
   }
 
   const basicPrice  = annual ? 14 : 17
-  const premiumPrice = annual ? 30 : 37
+  const premiumPrice = annual ? 22 : 27
 
   if (!mounted) return <div style={{ minHeight:'100vh', background:T.off }}><GlobalStyles/></div>
 
@@ -138,6 +140,47 @@ export default function Planos() {
             badge="Mais popular"
             onSubscribe={()=>subscribe('premium')}
           />
+        </div>
+
+        {/* Como funciona o pagamento antecipado */}
+        <div style={{ background:T.white, borderRadius:T.r24, border:`1px solid ${T.nude}`, padding:'32px', marginBottom:40 }}>
+          <h2 style={{ fontFamily:T.fontSerif, fontSize:24, color:T.dark, margin:'0 0 8px', textAlign:'center' }}>Como funciona o pagamento antecipado</h2>
+          <p style={{ fontSize:13, color:T.muted, textAlign:'center', margin:'0 auto 24px', maxWidth:560 }}>
+            No plano Premium, cada profissional define sua própria política de cobrança — sem adiantamento, valor fixo, percentual ou pagamento integral antecipado.
+          </p>
+          <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(200px,1fr))', gap:16 }}>
+            {[
+              ['1️⃣','Você configura','Escolha sua política: fixo, percentual ou integral.'],
+              ['2️⃣','Cliente agenda','O cliente escolhe o horário na sua página pública.'],
+              ['3️⃣','Você aprova','Ao confirmar, o sistema calcula o valor e monta a cobrança pronta para o WhatsApp.'],
+              ['4️⃣','Você confirma o recebimento','Depois de verificar o pagamento, você marca como recebido — nunca é automático.'],
+            ].map(([n,t,d]) => (
+              <div key={t} style={{ textAlign:'center' }}>
+                <div style={{ fontSize:22, marginBottom:8 }}>{n}</div>
+                <p style={{ fontSize:13, fontWeight:700, color:T.dark, margin:'0 0 4px' }}>{t}</p>
+                <p style={{ fontSize:12, color:T.muted, margin:0, lineHeight:1.5 }}>{d}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* FAQ */}
+        <div style={{ marginBottom:40 }}>
+          <h2 style={{ fontFamily:T.fontSerif, fontSize:24, color:T.dark, margin:'0 0 20px', textAlign:'center' }}>Perguntas frequentes</h2>
+          <div style={{ display:'flex', flexDirection:'column', gap:10, maxWidth:680, margin:'0 auto' }}>
+            {[
+              ['O limite de 200 agendamentos do Basic conta cancelamentos?', 'Não. Apenas agendamentos válidos (confirmados, pendentes ou concluídos) contam para o limite mensal. Cancelamentos não são considerados.'],
+              ['Posso mudar de plano depois?', 'Sim, a qualquer momento. O upgrade libera os recursos do Premium imediatamente; o downgrade mantém todo o histórico salvo.'],
+              ['Como funciona a confirmação de pagamento?', 'É sempre manual: você revisa o recebimento e marca como confirmado. O sistema nunca marca um pagamento como recebido automaticamente.'],
+              ['Quais formas de pagamento posso usar?', 'Pix, dinheiro, transferência bancária, cartão, link externo de pagamento ou outras — você registra qual foi usada em cada cobrança.'],
+              ['Tem teste grátis?', 'Sim, 7 dias de teste grátis em qualquer plano, sem necessidade de cartão para começar a testar.'],
+            ].map(([q,a]) => (
+              <details key={q} style={{ background:T.white, border:`1px solid ${T.nude}`, borderRadius:T.r14, padding:'14px 18px' }}>
+                <summary style={{ fontSize:14, fontWeight:600, color:T.dark, cursor:'pointer' }}>{q}</summary>
+                <p style={{ fontSize:13, color:T.muted, margin:'10px 0 0', lineHeight:1.6 }}>{a}</p>
+              </details>
+            ))}
+          </div>
         </div>
 
         {/* Trust section */}

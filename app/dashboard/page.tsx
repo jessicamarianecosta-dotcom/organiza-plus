@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
-import { supabase, getUserSafe, withTimeout, Profile, Appointment, Testimonial } from '@/lib/supabase'
+import { supabase, getUserSafe, withTimeout, Profile, Appointment, Testimonial, computeAdvanceAmount, PAYMENT_METHOD_LABELS } from '@/lib/supabase'
 import { PALETTE_GROUPS } from '@/lib/palettes'
 import { FONT_OPTIONS } from '@/lib/fonts'
 import { T, GlobalStyles, Btn, Badge, Input, Alert, ProgressBar } from '@/lib/ds'
@@ -13,7 +13,7 @@ import PhotoCropper from '@/lib/PhotoCropper'
 import { AgendaBlocksSection, AgendaBlock } from '@/lib/ScheduleConfig'
 import { buildWaLink } from '@/lib/whatsapp'
 import type { WaMessageType, WaData } from '@/lib/whatsapp'
-import { LayoutDashboard, Calendar, Users, Clock, Settings, Globe, LogOut, TrendingUp, CreditCard, ExternalLink, CheckCircle, XCircle, X, Menu, ChevronRight, ChevronDown, Bell, MessageCircle } from 'lucide-react'
+import { LayoutDashboard, Calendar, Users, Clock, Settings, Globe, LogOut, TrendingUp, CreditCard, ExternalLink, CheckCircle, XCircle, X, Menu, ChevronRight, ChevronDown, Bell, MessageCircle, Wallet } from 'lucide-react'
 
 const DAYS = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb']
 
@@ -65,6 +65,8 @@ function DashboardContent() {
   const [mlError, setMlError] = useState('')
   const [cancelModal, setCancelModal] = useState<Appointment|null>(null)
   const [editingLink, setEditingLink] = useState<{id:string,value:string}|null>(null)
+  const [paymentModal, setPaymentModal] = useState<{appt:Appointment, kind:'advance'|'balance'}|null>(null)
+  const [paymentSaving, setPaymentSaving] = useState(false)
 
   const load = useCallback(async () => {
     try {
@@ -148,7 +150,26 @@ function DashboardContent() {
         setToast('✅ Consulta confirmada! Paciente notificado por e-mail.')
       }
 
-      if (sendWa && profile.whatsapp && appt.client_phone) {
+      // Premium + billing policy configured: ask for advance/full payment instead of sending the
+      // definitive confirmation message right away — that goes out only once payment is confirmed.
+      const billing = profile.plan === 'premium' && appt.payment_status === 'none'
+        ? computeAdvanceAmount(profile.advance_policy, profile.advance_fixed_value, profile.advance_percent, appt.appointment_price || 0)
+        : null
+
+      if (billing) {
+        await supabase.from('appointments').update({ advance_requested: billing.amount, payment_status: 'pending_advance' }).eq('id', id)
+        setAppointments(prev => prev.map(a => a.id===id ? {...a, advance_requested: billing.amount, payment_status:'pending_advance'} : a))
+        if (sendWa && profile.whatsapp && appt.client_phone) {
+          openWa(appt.client_phone, billing.isFull ? 'payment_request_full' : 'payment_request_advance', {
+            client_name: appt.client_name,
+            professional_name: profile.name,
+            appt_date: format(new Date(appt.appt_date+'T12:00'), "dd/MM/yyyy", {locale:ptBR}),
+            appt_time: appt.appt_time.slice(0,5),
+            price: fmtApptPrice,
+            advance_value: `R$ ${billing.amount.toLocaleString('pt-BR',{minimumFractionDigits:2})}`,
+          })
+        }
+      } else if (sendWa && profile.whatsapp && appt.client_phone) {
         openWa(appt.client_phone, 'confirmed', {
           client_name: appt.client_name,
           professional_name: profile.name,
@@ -206,6 +227,40 @@ function DashboardContent() {
       })
     }
     setToast('🔗 Link atualizado! WhatsApp aberto para notificar o paciente.')
+  }
+
+  async function confirmPayment(method: string) {
+    if (!paymentModal || !profile) return
+    setPaymentSaving(true)
+    const { appt, kind } = paymentModal
+    const { data, error } = await supabase.rpc('confirm_appointment_payment', {
+      p_appointment_id: appt.id, p_kind: kind, p_method: method, p_amount: null,
+    })
+    setPaymentSaving(false)
+    if (error) { setToast(`❌ ${error.message || 'Não foi possível registrar o pagamento.'}`); return }
+    setPaymentModal(null)
+    setAppointments(prev => prev.map(a => a.id===appt.id ? { ...a, ...data } : a))
+    setToast('💰 Pagamento registrado no financeiro!')
+    if (profile.whatsapp && appt.client_phone) {
+      const paidNow = (data?.advance_paid ?? 0) - (appt.advance_paid ?? 0)
+      const balance = data?.payment_status === 'paid_full' ? undefined : `R$ ${((appt.appointment_price||0) - (data?.advance_paid ?? 0)).toLocaleString('pt-BR',{minimumFractionDigits:2})}`
+      openWa(appt.client_phone, 'payment_received', {
+        client_name: appt.client_name, professional_name: profile.name,
+        advance_value: `R$ ${paidNow.toLocaleString('pt-BR',{minimumFractionDigits:2})}`,
+        balance_value: balance,
+      })
+      if (data?.payment_status === 'paid_full') {
+        openWa(appt.client_phone, 'confirmed', {
+          client_name: appt.client_name, professional_name: profile.name,
+          appt_date: format(new Date(appt.appt_date+'T12:00'), "dd/MM/yyyy", {locale:ptBR}),
+          appt_time: appt.appt_time.slice(0,5),
+          meeting_link: appt.meeting_link || undefined,
+          clinic_name: profile.clinic_name || undefined,
+          address: profile.clinic_address || undefined,
+          maps_link: profile.clinic_maps_link || undefined,
+        })
+      }
+    }
   }
 
   function onClickConfirm(a: Appointment) {
@@ -412,6 +467,41 @@ function DashboardContent() {
         </div>
       )}
 
+      {/* ── Payment confirmation modal ── */}
+      {paymentModal && (
+        <div style={{ position:'fixed', inset:0, zIndex:300, background:'rgba(0,0,0,0.55)', display:'flex', alignItems:'center', justifyContent:'center', padding:16, backdropFilter:'blur(4px)' }}>
+          <div style={{ background:T.white, borderRadius:T.r20, padding:28, width:'100%', maxWidth:420, boxShadow:T.shadowXl }}>
+            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:16 }}>
+              <div>
+                <h2 style={{ fontFamily:T.fontSerif, fontSize:20, color:T.dark, margin:0 }}>Marcar pagamento recebido</h2>
+                <p style={{ fontSize:13, color:T.muted, margin:'4px 0 0' }}>{paymentModal.appt.client_name}</p>
+              </div>
+              <button onClick={()=>setPaymentModal(null)} style={{ background:'none', border:'none', cursor:'pointer', color:T.muted, padding:4 }}><X size={18}/></button>
+            </div>
+            <div style={{ background:T.sageG, borderRadius:T.r12, padding:'12px 14px', marginBottom:18, border:`1px solid ${T.sageP}` }}>
+              <p style={{ fontSize:13, color:T.dark, margin:0, fontWeight:600 }}>
+                Confirmar recebimento de {paymentModal.kind==='advance'
+                  ? `R$ ${(paymentModal.appt.advance_requested||0).toLocaleString('pt-BR',{minimumFractionDigits:2})} (adiantamento)`
+                  : `R$ ${((paymentModal.appt.appointment_price||0)-(paymentModal.appt.advance_paid||0)).toLocaleString('pt-BR',{minimumFractionDigits:2})} (saldo restante)`}?
+              </p>
+              <p style={{ fontSize:12, color:T.sage, margin:'4px 0 0' }}>Isso lança o valor no Financeiro automaticamente.</p>
+            </div>
+            <p style={{ fontSize:12, fontWeight:700, color:T.muted, margin:'0 0 8px', textTransform:'uppercase', letterSpacing:'0.06em' }}>Forma de pagamento</p>
+            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8, marginBottom:8 }}>
+              {Object.entries(PAYMENT_METHOD_LABELS).map(([k,label]) => (
+                <button key={k} disabled={paymentSaving} onClick={()=>confirmPayment(k)}
+                  style={{ padding:'11px 10px', fontSize:13, fontWeight:600, color:T.dark, background:T.off, border:`1.5px solid ${T.nude}`, borderRadius:T.r12, cursor:paymentSaving?'wait':'pointer', fontFamily:T.fontSans }}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            <button onClick={()=>setPaymentModal(null)} style={{ width:'100%', padding:10, fontSize:13, fontWeight:500, color:T.muted, background:'none', border:'none', borderRadius:T.r12, cursor:'pointer', fontFamily:T.fontSans }}>
+              Cancelar
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Toast */}
       {toast && (
         <div style={{ position:'fixed', top:20, right:20, zIndex:200, background:T.sage, color:T.cream, padding:'12px 18px', borderRadius:T.r14, boxShadow:T.shadowLg, display:'flex', alignItems:'center', gap:10, fontSize:13, fontWeight:600 }}>
@@ -460,6 +550,11 @@ function DashboardContent() {
             onMouseEnter={e=>{e.currentTarget.style.background='rgba(255,255,255,0.05)';e.currentTarget.style.color=T.sageL}}
             onMouseLeave={e=>{e.currentTarget.style.background='transparent';e.currentTarget.style.color='rgba(255,255,255,0.32)'}}>
             <TrendingUp size={14}/> Analytics
+          </Link>
+          <Link href="/dashboard/financeiro" style={{ display:'flex', alignItems:'center', gap:10, padding:'9px 12px', borderRadius:T.r12, fontSize:12, fontWeight:500, color:'rgba(255,255,255,0.32)', textDecoration:'none', transition:'all 0.15s' }}
+            onMouseEnter={e=>{e.currentTarget.style.background='rgba(255,255,255,0.05)';e.currentTarget.style.color=T.sageL}}
+            onMouseLeave={e=>{e.currentTarget.style.background='transparent';e.currentTarget.style.color='rgba(255,255,255,0.32)'}}>
+            <Wallet size={14}/> Financeiro
           </Link>
           <Link href="/planos" style={{ display:'flex', alignItems:'center', gap:10, padding:'9px 12px', borderRadius:T.r12, fontSize:12, fontWeight:500, color:'rgba(255,255,255,0.32)', textDecoration:'none', transition:'all 0.15s' }}
             onMouseEnter={e=>{e.currentTarget.style.background='rgba(255,255,255,0.05)';e.currentTarget.style.color=T.sageL}}
@@ -819,6 +914,13 @@ function DashboardContent() {
                   </div>
                   <div style={{ display:'flex', alignItems:'center', gap:8, flexWrap:'wrap', justifyContent:'flex-end' }}>
                     <StatusBadge status={a.status}/>
+                    {profile?.plan==='premium' && a.payment_status && a.payment_status !== 'none' && (
+                      <span style={{ fontSize:10, fontWeight:700, padding:'3px 9px', borderRadius:T.r100, whiteSpace:'nowrap',
+                        background: a.payment_status==='paid_full' ? T.sageG : T.amberL,
+                        color: a.payment_status==='paid_full' ? T.sage : T.amber }}>
+                        {a.payment_status==='pending_advance' ? '💸 Adiantam. pendente' : a.payment_status==='advance_paid' ? '💸 Saldo pendente' : '✅ Pago'}
+                      </span>
+                    )}
                     {a.status==='pending' && <>
                       <button onClick={()=>onClickConfirm(a)} style={{ background:T.sage, color:T.cream, border:'none', borderRadius:T.r10, padding:'6px 11px', cursor:'pointer', fontSize:12, fontWeight:600 }}>✓</button>
                       <button onClick={()=>onClickCancel(a)} style={{ background:T.redL, color:T.red, border:'none', borderRadius:T.r10, padding:'6px 11px', cursor:'pointer', fontSize:12, fontWeight:600 }}>✗</button>
@@ -829,7 +931,23 @@ function DashboardContent() {
                       )}
                       <button onClick={()=>updateStatus(a.id,'completed')} style={{ background:T.blueL, color:T.blue, border:'none', borderRadius:T.r10, padding:'6px 11px', cursor:'pointer', fontSize:12, fontWeight:600 }}>Concluir</button>
                     </>}
-                    {profile?.whatsapp && a.client_phone && a.status !== 'cancelled' && (
+                    {profile?.plan==='premium' && a.payment_status==='pending_advance' && (
+                      <button onClick={()=>setPaymentModal({appt:a, kind:'advance'})} style={{ background:T.sage, color:T.cream, border:'none', borderRadius:T.r10, padding:'6px 11px', cursor:'pointer', fontSize:11, fontWeight:600 }}>💰 Marcar pago</button>
+                    )}
+                    {profile?.plan==='premium' && a.payment_status==='advance_paid' && (
+                      <button onClick={()=>setPaymentModal({appt:a, kind:'balance'})} style={{ background:T.sage, color:T.cream, border:'none', borderRadius:T.r10, padding:'6px 11px', cursor:'pointer', fontSize:11, fontWeight:600 }}>💰 Marcar saldo pago</button>
+                    )}
+                    {profile?.whatsapp && a.client_phone && a.status !== 'cancelled' && (profile?.plan==='premium' && (a.payment_status==='pending_advance' || a.payment_status==='advance_paid') ? (
+                      <button title="Lembrete de pagamento" onClick={()=>openWa(a.client_phone, 'payment_reminder', {
+                        client_name:a.client_name, professional_name:profile.name,
+                        appt_date:format(new Date(a.appt_date+'T12:00'),"dd/MM/yyyy",{locale:ptBR}),
+                        appt_time:a.appt_time.slice(0,5),
+                        price: a.appointment_price ? `R$ ${a.appointment_price.toLocaleString('pt-BR',{minimumFractionDigits:2})}` : undefined,
+                        balance_value: `R$ ${((a.payment_status==='pending_advance' ? (a.advance_requested||0) : (a.appointment_price||0)-(a.advance_paid||0))).toLocaleString('pt-BR',{minimumFractionDigits:2})}`,
+                      })} style={{ background:T.amberL, color:T.amber, border:`1px solid ${T.amber}`, borderRadius:T.r10, padding:'6px 8px', cursor:'pointer', fontSize:12, display:'flex', alignItems:'center', gap:4, fontFamily:T.fontSans, fontWeight:600 }}>
+                        <MessageCircle size={13}/> Cobrar
+                      </button>
+                    ) : (
                       <button title="Lembrete WhatsApp" onClick={()=>openWa(a.client_phone, 'reminder_24h', {
                         client_name:a.client_name, professional_name:profile.name,
                         appt_date:format(new Date(a.appt_date+'T12:00'),"dd/MM/yyyy",{locale:ptBR}),
@@ -840,7 +958,7 @@ function DashboardContent() {
                       })} style={{ background:T.sageG, color:T.sage, border:`1px solid ${T.sageP}`, borderRadius:T.r10, padding:'6px 8px', cursor:'pointer', fontSize:12, display:'flex', alignItems:'center', gap:4, fontFamily:T.fontSans, fontWeight:600 }}>
                         <MessageCircle size={13}/> Lembrete
                       </button>
-                    )}
+                    ))}
                   </div>
                 </div>
               ))}
@@ -1167,6 +1285,9 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
   const [savingFont, setSavingFont] = useState(false)
   const [hiddenSections, setHiddenSections] = useState<string[]>([])
   const [savingSections, setSavingSections] = useState(false)
+  const [billing, setBilling] = useState({ advance_policy: 'none', advance_fixed_value: '', advance_percent: '' })
+  const [savingBilling, setSavingBilling] = useState(false)
+  const [savedBilling, setSavedBilling] = useState(false)
   const [mod, setMod] = useState({
     online: false, in_person: false,
     online_platform: 'Google Meet',
@@ -1184,6 +1305,11 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
     setThemeColor(profile.theme_color||'sage')
     setFontStyle(profile.font_style||'default')
     setHiddenSections(profile.hidden_sections||[])
+    setBilling({
+      advance_policy: profile.advance_policy || 'none',
+      advance_fixed_value: profile.advance_fixed_value ? String(profile.advance_fixed_value).replace('.',',') : '',
+      advance_percent: profile.advance_percent ? String(profile.advance_percent) : '',
+    })
     setMod({
       online:           profile.online            ?? false,
       in_person:        profile.in_person         ?? false,
@@ -1299,6 +1425,20 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
     const { error } = await supabase.from('profiles').update({ hidden_sections: updated }).eq('id', profile.id)
     setSavingSections(false)
     if (error) { setMediaError('Não foi possível salvar as seções.'); return }
+    onSave()
+  }
+
+  async function saveBilling() {
+    if (!profile) return
+    setSavingBilling(true)
+    const { error } = await supabase.from('profiles').update({
+      advance_policy: billing.advance_policy,
+      advance_fixed_value: billing.advance_fixed_value ? parseFloat(billing.advance_fixed_value.replace(',','.')) : null,
+      advance_percent: billing.advance_percent ? parseFloat(billing.advance_percent) : null,
+    }).eq('id', profile.id)
+    setSavingBilling(false)
+    if (error) { setMediaError('Não foi possível salvar a política de cobrança.'); return }
+    setSavedBilling(true); setTimeout(()=>setSavedBilling(false), 2000)
     onSave()
   }
 
@@ -1595,6 +1735,60 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
           {savedM ? '✓ Modalidades salvas!' : savingM ? 'Salvando...' : 'Salvar modalidades'}
         </button>
       </form>
+
+      {/* ── POLÍTICA DE COBRANÇA (Financeiro) ── */}
+      <div style={{ background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, padding:24, marginBottom:20 }}>
+        <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:4, flexWrap:'wrap', gap:10 }}>
+          <div style={{ display:'flex', alignItems:'center', gap:10 }}>
+            <span style={{ fontSize:20 }}>💸</span>
+            <h2 style={{ fontFamily:T.fontSerif, fontSize:19, color:T.dark, margin:0 }}>Política de Cobrança</h2>
+          </div>
+          <span style={{ background:T.sageG, color:T.sage, border:`1px solid ${T.sageP}`, fontSize:11, fontWeight:700, padding:'4px 10px', borderRadius:T.r100 }}>💎 Premium</span>
+        </div>
+        <p style={{ fontSize:13, color:T.muted, margin:'0 0 20px' }}>
+          Defina se você cobra adiantamento antes de confirmar um agendamento. Você revisa e envia a cobrança pelo WhatsApp — nada é marcado como pago automaticamente.
+        </p>
+
+        {profile?.plan !== 'premium' ? (
+          <div style={{ background:T.off, border:`1px dashed ${T.nude}`, borderRadius:T.r16, padding:'24px 20px', textAlign:'center' }}>
+            <p style={{ fontSize:14, color:T.dark, fontWeight:600, margin:'0 0 6px' }}>Recurso exclusivo do plano Premium</p>
+            <p style={{ fontSize:13, color:T.muted, margin:'0 0 16px' }}>Faça upgrade para controlar cobrança de adiantamento e ter acesso ao módulo financeiro.</p>
+            <Link href="/planos" style={{ display:'inline-block', padding:'10px 20px', fontSize:13, fontWeight:700, color:T.cream, background:T.dark, borderRadius:T.r12, textDecoration:'none' }}>
+              Ver planos
+            </Link>
+          </div>
+        ) : (
+          <>
+            <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))', gap:10, marginBottom:16 }}>
+              {([
+                ['none','Sem adiantamento'],['fixed','Valor fixo'],['percent','Percentual'],['full','Integral antecipado'],
+              ] as const).map(([id,label]) => (
+                <button key={id} type="button" onClick={()=>setBilling(b=>({...b, advance_policy:id}))}
+                  style={{ padding:'11px 10px', borderRadius:T.r12, border:`2px solid ${billing.advance_policy===id?T.sage:T.nude}`, background:billing.advance_policy===id?T.sageG:T.white, color:billing.advance_policy===id?T.sage:T.muted, fontSize:12, fontWeight:600, cursor:'pointer', fontFamily:T.fontSans }}>
+                  {label}
+                </button>
+              ))}
+            </div>
+            {billing.advance_policy === 'fixed' && (
+              <div style={{ marginBottom:16 }}>
+                <label style={{ display:'block', fontSize:13, fontWeight:700, color:T.dark, marginBottom:8 }}>Valor fixo do adiantamento (R$)</label>
+                <input value={billing.advance_fixed_value} onChange={e=>setBilling(b=>({...b, advance_fixed_value:e.target.value}))} placeholder="100,00"
+                  style={{ width:'100%', maxWidth:220, padding:'12px 16px', fontSize:14, color:T.dark, background:T.off, border:`2px solid ${T.nude}`, borderRadius:T.r12, outline:'none', fontFamily:T.fontSans, boxSizing:'border-box' }}/>
+              </div>
+            )}
+            {billing.advance_policy === 'percent' && (
+              <div style={{ marginBottom:16 }}>
+                <label style={{ display:'block', fontSize:13, fontWeight:700, color:T.dark, marginBottom:8 }}>Percentual de adiantamento (%)</label>
+                <input value={billing.advance_percent} onChange={e=>setBilling(b=>({...b, advance_percent:e.target.value}))} placeholder="50"
+                  style={{ width:'100%', maxWidth:220, padding:'12px 16px', fontSize:14, color:T.dark, background:T.off, border:`2px solid ${T.nude}`, borderRadius:T.r12, outline:'none', fontFamily:T.fontSans, boxSizing:'border-box' }}/>
+              </div>
+            )}
+            <button type="button" onClick={saveBilling} disabled={savingBilling} style={{ width:'100%', padding:'14px', fontSize:15, fontWeight:700, color:T.cream, background:savedBilling?T.sage:T.dark, border:'none', borderRadius:T.r14, cursor:'pointer', fontFamily:T.fontSans, transition:'background 0.2s' }}>
+              {savedBilling ? '✓ Política salva!' : savingBilling ? 'Salvando...' : 'Salvar política de cobrança'}
+            </button>
+          </>
+        )}
+      </div>
 
       {/* ── GALERIA E VÍDEO ── */}
       <div style={{ background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, padding:24, marginBottom:20 }}>

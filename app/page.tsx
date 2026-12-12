@@ -423,12 +423,63 @@ export default function Home() {
           <div style={{ display:'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(2,1fr)', gap:20, maxWidth:720, margin:'0 auto' }}>
             <Reveal x={-16}><PlanCard
               name="🌿 Basic" price="17"
-              features={['Página profissional','Link personalizado','Agendamento online','Integração WhatsApp','Responsivo mobile']}
+              features={['Página profissional personalizada','Link público para agendamento','Cadastro de serviços e horários','Integração com WhatsApp','Até 200 agendamentos por mês']}
               cta="Começar Basic" href="/cadastro?plano=basic" featured={false}/></Reveal>
             <Reveal x={16} delay={90}><PlanCard
-              name="💎 Premium" price="37"
-              features={['Tudo do Basic','Painel administrativo','Gestão de horários','8 temas de cores','Upload de fotos','Analytics completo','SEO básico incluso']}
+              name="💎 Premium" price="27"
+              features={['Tudo do Basic','Agendamentos ilimitados','Controle financeiro completo','Receitas e despesas','Acompanhamento de pagamentos','Faturamento mensal','Histórico financeiro']}
               cta="Começar Premium →" href="/cadastro?plano=premium" featured={true} badge="Mais popular"/></Reveal>
+          </div>
+
+          {/* Como funciona o pagamento antecipado */}
+          <Reveal delay={120}>
+            <div style={{ marginTop: isMobile ? 40 : 64, background:T.white, borderRadius:T.r24, border:`1px solid ${T.nude}`, padding: isMobile ? '24px 20px' : '32px', textAlign:'left' }}>
+              <h3 style={{ fontFamily:T.fontSerif, fontSize: isMobile ? 19 : 22, color:T.dark, margin:'0 0 8px', textAlign:'center' }}>Como funciona o pagamento antecipado (Premium)</h3>
+              <p style={{ fontSize:13, color:T.muted, textAlign:'center', margin:'0 auto 22px', maxWidth:580 }}>
+                Cada profissional controla sua própria política de cobrança — sem adiantamento, valor fixo, percentual ou pagamento integral antecipado.
+              </p>
+              <div style={{ display:'grid', gridTemplateColumns: isMobile ? '1fr 1fr' : 'repeat(4,1fr)', gap:16 }}>
+                {[
+                  ['1️⃣','Você configura sua política de cobrança'],
+                  ['2️⃣','Cliente agenda pela sua página'],
+                  ['3️⃣','WhatsApp de cobrança pronto para enviar'],
+                  ['4️⃣','Você confirma o recebimento manualmente'],
+                ].map(([n,t]) => (
+                  <div key={t} style={{ textAlign:'center' }}>
+                    <div style={{ fontSize:20, marginBottom:6 }}>{n}</div>
+                    <p style={{ fontSize:12, color:T.dark, fontWeight:600, margin:0, lineHeight:1.5 }}>{t}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* ══════════════════════════ FAQ ══════════════════════════ */}
+      <section id="faq" style={{ padding: isMobile ? '64px 20px' : '96px 24px', background:T.cream }}>
+        <div style={{ maxWidth:680, margin:'0 auto' }}>
+          <Reveal>
+            <SectionChip label="❓ FAQ"/>
+            <h2 style={{ fontFamily:T.fontSerif, fontSize: isMobile ? 28 : 'clamp(28px,4vw,44px)', color:T.dark, marginBottom: isMobile ? 28 : 40, lineHeight:1.12, textAlign:'center' }}>
+              Perguntas <em style={{ color:T.sage, fontStyle:'italic' }}>frequentes.</em>
+            </h2>
+          </Reveal>
+          <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
+            {[
+              ['O limite de 200 agendamentos do Basic conta cancelamentos?', 'Não. Apenas agendamentos válidos (confirmados, pendentes ou concluídos) contam. Cancelamentos não entram no limite.'],
+              ['Posso mudar de plano quando quiser?', 'Sim. O upgrade libera os recursos do Premium na hora; o downgrade preserva todo o seu histórico.'],
+              ['O pagamento é confirmado automaticamente?', 'Não. Você sempre revisa o recebimento e marca manualmente como confirmado — nunca é automático.'],
+              ['Quais formas de pagamento são aceitas?', 'Pix, dinheiro, transferência bancária, cartão, link externo de pagamento ou outras.'],
+              ['Tem teste grátis?', 'Sim, 7 dias grátis em qualquer plano.'],
+            ].map(([q,a]) => (
+              <Reveal key={q as string}>
+                <details style={{ background:T.white, border:`1px solid ${T.nude}`, borderRadius:T.r14, padding:'14px 18px' }}>
+                  <summary style={{ fontSize:14, fontWeight:600, color:T.dark, cursor:'pointer' }}>{q}</summary>
+                  <p style={{ fontSize:13, color:T.muted, margin:'10px 0 0', lineHeight:1.6 }}>{a}</p>
+                </details>
+              </Reveal>
+            ))}
           </div>
         </div>
       </section>

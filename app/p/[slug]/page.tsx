@@ -341,6 +341,8 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
       }
 
       setStep('done')
+    } else if (error.message?.includes('LIMITE_BASIC_200')) {
+      setBookError('Esse profissional atingiu o limite de agendamentos deste mês. Entre em contato diretamente pelo WhatsApp para verificar disponibilidade.')
     } else {
       setBookError('Não foi possível confirmar o agendamento. Tente novamente ou entre em contato pelo WhatsApp.')
     }

@@ -60,6 +60,9 @@ export type Profile = {
   testimonials: Testimonial[]
   font_style: string | null
   hidden_sections: string[]
+  advance_policy: 'none' | 'fixed' | 'percent' | 'full'
+  advance_fixed_value: number | null
+  advance_percent: number | null
 }
 
 export type Testimonial = {
@@ -93,6 +96,49 @@ export type Appointment = {
   appointment_price: number | null
   meeting_link: string | null
   created_at: string
+  advance_requested: number | null
+  advance_paid: number
+  payment_status: 'none' | 'pending_advance' | 'advance_paid' | 'paid_full'
+  payment_method: 'pix' | 'dinheiro' | 'transferencia' | 'cartao' | 'link' | 'outro' | null
+  payment_date: string | null
+}
+
+export type FinancialTransaction = {
+  id: string
+  professional_id: string
+  appointment_id: string | null
+  type: 'receita' | 'despesa'
+  amount: number
+  description: string | null
+  category: string | null
+  payment_method: string | null
+  occurred_at: string
+  created_at: string
+}
+
+export const PAYMENT_METHOD_LABELS: Record<string, string> = {
+  pix: 'Pix',
+  dinheiro: 'Dinheiro',
+  transferencia: 'Transferência',
+  cartao: 'Cartão',
+  link: 'Link de pagamento',
+  outro: 'Outro',
+}
+
+export function computeAdvanceAmount(
+  policy: Profile['advance_policy'] | undefined | null,
+  fixedValue: number | null | undefined,
+  percent: number | null | undefined,
+  price: number,
+): { amount: number; isFull: boolean } | null {
+  if (!policy || policy === 'none' || !price) return null
+  if (policy === 'full') return { amount: price, isFull: true }
+  if (policy === 'fixed' && fixedValue) return { amount: Math.min(fixedValue, price), isFull: fixedValue >= price }
+  if (policy === 'percent' && percent) {
+    const amount = Math.round(price * (percent / 100) * 100) / 100
+    return { amount, isFull: amount >= price }
+  }
+  return null
 }
 
 export type NotificationLog = {

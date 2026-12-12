@@ -22,6 +22,8 @@ const EMOJI = {
   money:       String.fromCodePoint(0x1f4b0), // 💰
   house:       String.fromCodePoint(0x1f3e0), // 🏠
   map:         String.fromCodePoint(0x1f5fa, 0xfe0f), // 🗺️
+  pix:         String.fromCodePoint(0x1f4b8), // 💸
+  receipt:     String.fromCodePoint(0x1f9fe), // 🧾
 }
 
 export type WaMessageType =
@@ -34,6 +36,10 @@ export type WaMessageType =
   | 'reminder_24h'
   | 'reminder_2h'
   | 'post_appointment'
+  | 'payment_request_advance'
+  | 'payment_request_full'
+  | 'payment_received'
+  | 'payment_reminder'
 
 export interface WaData {
   client_name?: string
@@ -51,6 +57,8 @@ export interface WaData {
   new_date?: string
   new_time?: string
   appointment_label?: string
+  advance_value?: string
+  balance_value?: string
 }
 
 const SEP = '─'.repeat(24)
@@ -252,6 +260,69 @@ export function buildWaMessage(type: WaMessageType, d: WaData): string {
         SEP,
         '',
         'Se precisar remarcar ou tiver alguma duvida, estamos a disposicao.'
+      )
+
+    case 'payment_request_advance':
+      return L(
+        `${EMOJI.pix} Ola, *${d.client_name}*.`,
+        '',
+        `Para confirmar seu ${lbl}, pedimos um adiantamento.`,
+        '',
+        SEP,
+        '',
+        `*Data:* ${d.appt_date}`,
+        `*Horario:* ${d.appt_time}`,
+        `*Valor do servico:* ${d.price}`,
+        `${EMOJI.money} *Adiantamento a pagar:* ${d.advance_value}`,
+        '',
+        SEP,
+        '',
+        'Assim que o pagamento for identificado, seu agendamento sera confirmado.'
+      )
+
+    case 'payment_request_full':
+      return L(
+        `${EMOJI.pix} Ola, *${d.client_name}*.`,
+        '',
+        `Para confirmar seu ${lbl}, pedimos o pagamento integral antecipado.`,
+        '',
+        SEP,
+        '',
+        `*Data:* ${d.appt_date}`,
+        `*Horario:* ${d.appt_time}`,
+        `${EMOJI.money} *Valor a pagar:* ${d.price}`,
+        '',
+        SEP,
+        '',
+        'Assim que o pagamento for identificado, seu agendamento sera confirmado.'
+      )
+
+    case 'payment_received':
+      return L(
+        `${EMOJI.check} Ola, *${d.client_name}*.`,
+        '',
+        `Recebemos seu pagamento de *${d.advance_value}*. ${EMOJI.receipt}`,
+        '',
+        d.balance_value ? `Saldo restante do ${lbl}: *${d.balance_value}*, a ser pago no dia do atendimento.` : `Seu ${lbl} esta com o pagamento em dia.`,
+        '',
+        'Obrigado!'
+      )
+
+    case 'payment_reminder':
+      return L(
+        `${EMOJI.clock} Ola, *${d.client_name}*.`,
+        '',
+        `Notamos que o pagamento do seu ${lbl} ainda esta pendente.`,
+        '',
+        SEP,
+        '',
+        `*Data:* ${d.appt_date}`,
+        `*Horario:* ${d.appt_time}`,
+        `${EMOJI.money} *Valor pendente:* ${d.balance_value ?? d.price}`,
+        '',
+        SEP,
+        '',
+        'Qualquer duvida, estamos a disposicao.'
       )
 
     default:
