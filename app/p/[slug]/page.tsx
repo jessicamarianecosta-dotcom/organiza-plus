@@ -127,7 +127,7 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
     // `profiles` table now restricts SELECT to the owning row only, so a direct
     // anon query against `profiles` itself would return nothing).
     supabase.from('public_profiles').select(
-      'id, name, slug, profession, bio, photo_url, whatsapp, city, state, specialties, online, in_person, crm_cro_crp, instagram, online_platform, online_price, presential_price, clinic_address, theme_color'
+      'id, name, slug, profession, bio, photo_url, whatsapp, city, state, specialties, online, in_person, crm_cro_crp, instagram, online_platform, online_price, presential_price, clinic_name, clinic_address, clinic_maps_link, theme_color, gallery_urls, intro_video_url'
     ).eq('slug', slug).single().then(({ data: p }) => {
       if (!p) { setNotFound(true); setLoading(false); return }
       // `p` only has the public columns selected above, not every Profile
