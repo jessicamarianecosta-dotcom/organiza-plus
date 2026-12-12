@@ -519,7 +519,7 @@ function DashboardContent() {
             {/* Greeting */}
             <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:24, flexWrap:'wrap', gap:12 }}>
               <div>
-                <h1 style={{ fontFamily:T.fontSerif, fontSize:28, color:T.dark, margin:'0 0 4px' }}>
+                <h1 style={{ fontFamily:T.fontSerif, fontSize:'clamp(19px,5.5vw,28px)', color:T.dark, margin:'0 0 4px', lineHeight:1.25 }}>
                   {greeting(profile?.name)}
                 </h1>
                 <p style={{ fontSize:14, color:T.muted, margin:0 }}>
@@ -1546,13 +1546,16 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
                 </label>
               )}
             </div>
-            <p style={{ fontSize:11, color:T.muted, margin:'0 0 20px' }}>JPEG, PNG ou WebP, até 5MB por foto.</p>
+            <p style={{ fontSize:11, color:T.muted, margin:'0 0 20px' }}>JPEG, PNG ou WebP, até 5MB por foto. Use fotos quadradas (1:1) para não cortar partes importantes da imagem.</p>
 
             {/* Video */}
             <p style={{ fontSize:13, fontWeight:600, color:T.dark, margin:'0 0 10px' }}>Vídeo de apresentação</p>
+            <p style={{ fontSize:12, color:T.muted, margin:'0 0 12px', background:T.off, border:`1px solid ${T.nude}`, borderRadius:T.r10, padding:'10px 12px' }}>
+              📹 Grave na <strong>vertical</strong>, proporção <strong>9:16</strong> (igual Stories/Reels). Ele toca em loop, sem som, como um GIF na sua página pública — então não precisa de áudio nem de narração.
+            </p>
             {introVideoUrl ? (
-              <div style={{ position:'relative', maxWidth:320 }}>
-                <video src={introVideoUrl} controls muted style={{ width:'100%', borderRadius:T.r12, border:`1px solid ${T.nude}`, display:'block' }}/>
+              <div style={{ position:'relative', maxWidth:180 }}>
+                <video src={introVideoUrl} autoPlay muted loop playsInline style={{ width:'100%', aspectRatio:'9/16', objectFit:'cover', borderRadius:T.r12, border:`1px solid ${T.nude}`, display:'block' }}/>
                 <button onClick={removeVideo} style={{ marginTop:10, padding:'8px 16px', fontSize:12, fontWeight:600, color:T.red, background:T.redL, border:'none', borderRadius:T.r10, cursor:'pointer' }}>
                   Remover vídeo
                 </button>

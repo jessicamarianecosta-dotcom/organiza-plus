@@ -657,9 +657,9 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
             </div>
 
             {profile.intro_video_url && (
-              <div style={{ maxWidth:640, margin:'0 auto 32px' }}>
-                <video src={profile.intro_video_url} controls playsInline preload="none"
-                  style={{ width:'100%', borderRadius:T.r20, boxShadow:T.shadowCard, display:'block', background:'#000' }}/>
+              <div style={{ maxWidth:280, margin:'0 auto 32px' }}>
+                <video src={profile.intro_video_url} autoPlay muted loop playsInline preload="auto"
+                  style={{ width:'100%', aspectRatio:'9/16', objectFit:'cover', borderRadius:T.r20, boxShadow:T.shadowCard, display:'block', background:'#000' }}/>
               </div>
             )}
 
