@@ -308,13 +308,13 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
     const fmtPrice = apptPrice ? `R$ ${apptPrice.toLocaleString('pt-BR',{minimumFractionDigits:2})}` : undefined
     const modalityLabel = selModality === 'online' ? 'Online' : selModality === 'presencial' ? 'Presencial' : undefined
 
-    const { data: inserted, error } = await supabase.from('appointments').insert({
-      professional_id:profile.id, client_name:clientName, client_phone:clientPhone,
-      client_email:clientEmail||null, notes:notes||null,
-      appt_date:selDate, appt_time:selTime+':00',
-      appointment_type: selModality,
-      appointment_price: apptPrice,
-    }).select('id').single()
+    const { data: apptId, error } = await supabase.rpc('book_appointment', {
+      p_professional_id: profile.id, p_client_name: clientName, p_client_phone: clientPhone,
+      p_client_email: clientEmail || null, p_notes: notes || null,
+      p_appt_date: selDate, p_appt_time: selTime + ':00',
+      p_appointment_type: selModality,
+      p_appointment_price: apptPrice,
+    })
     if (error?.code === '23505') {
       // Someone else booked this exact slot first (DB-level conflict guard)
       setTaken(prev => [...prev, selTime])
@@ -330,7 +330,6 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
       // Notify professional + client about the new booking. The recipient
       // address is resolved server-side from appointment_id/professional_id
       // (never trusted from this request) — see app/api/email/route.ts.
-      const apptId = inserted?.id
       if (apptId) {
         fetch('/api/email', { method:'POST', headers:{'Content-Type':'application/json'},
           body:JSON.stringify({ type:'new_booking', appointment_id:apptId, professional_id:profile.id, client:clientName, phone:clientPhone, date:selDate, time:selTime, notes:notes||undefined, modality:modalityLabel, price:fmtPrice }) })
