@@ -13,7 +13,7 @@ import PhotoCropper from '@/lib/PhotoCropper'
 import { AgendaBlocksSection, AgendaBlock } from '@/lib/ScheduleConfig'
 import { buildWaLink } from '@/lib/whatsapp'
 import type { WaMessageType, WaData } from '@/lib/whatsapp'
-import { LayoutDashboard, Calendar, Users, Clock, Settings, Globe, LogOut, TrendingUp, CreditCard, ExternalLink, CheckCircle, XCircle, X, Menu, ChevronRight, Bell, MessageCircle } from 'lucide-react'
+import { LayoutDashboard, Calendar, Users, Clock, Settings, Globe, LogOut, TrendingUp, CreditCard, ExternalLink, CheckCircle, XCircle, X, Menu, ChevronRight, ChevronDown, Bell, MessageCircle } from 'lucide-react'
 
 const DAYS = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb']
 
@@ -1162,6 +1162,7 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
   const [savingTesti, setSavingTesti] = useState(false)
   const [themeColor, setThemeColor] = useState('sage')
   const [savingTheme, setSavingTheme] = useState(false)
+  const [paletteOpen, setPaletteOpen] = useState(false)
   const [fontStyle, setFontStyle] = useState('default')
   const [savingFont, setSavingFont] = useState(false)
   const [hiddenSections, setHiddenSections] = useState<string[]>([])
@@ -1368,34 +1369,57 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
           </div>
           {savingTheme && <span style={{ fontSize:12, color:T.muted }}>Salvando...</span>}
         </div>
-        <p style={{ fontSize:13, color:T.muted, margin:'0 0 20px' }}>
+        <p style={{ fontSize:13, color:T.muted, margin:'0 0 16px' }}>
           Escolha a combinação de cores da sua página pública. A mudança é aplicada na hora.
         </p>
-        <div style={{ display:'flex', flexDirection:'column', gap:18 }}>
-          {PALETTE_GROUPS.map(group => (
-            <div key={group.id}>
-              <p style={{ fontSize:12, fontWeight:700, color:T.muted, textTransform:'uppercase', letterSpacing:'0.05em', margin:'0 0 10px' }}>{group.label}</p>
-              <div style={{ display:'flex', flexWrap:'wrap', gap:12 }}>
-                {group.swatches.map(p => (
-                  <button key={p.id} type="button" onClick={()=>chooseTheme(p.id)} title={p.name}
-                    style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:6, background:'none', border:'none', cursor:'pointer', padding:4, fontFamily:T.fontSans }}>
-                    <span style={{
-                      display:'flex', width:64, height:36, borderRadius:T.r10, overflow:'hidden',
-                      border: themeColor===p.id ? `2.5px solid ${T.dark}` : '1px solid rgba(0,0,0,0.08)',
-                      boxShadow: themeColor===p.id ? `0 0 0 3px ${p.primary}33` : '0 1px 3px rgba(0,0,0,0.1)',
-                      transition:'all 0.15s',
-                    }}>
-                      <span style={{ flex:1, background:p.light }}/>
-                      <span style={{ flex:1, background:p.primary }}/>
-                      <span style={{ flex:1, background:p.dark }}/>
-                    </span>
-                    <span style={{ fontSize:10.5, color: themeColor===p.id ? T.dark : T.muted, fontWeight: themeColor===p.id ? 700 : 500 }}>{p.name}</span>
-                  </button>
-                ))}
+
+        {(() => {
+          const current = PALETTE_GROUPS.flatMap(g=>g.swatches).find(p=>p.id===themeColor)
+          return (
+            <button type="button" onClick={()=>setPaletteOpen(o=>!o)}
+              style={{ display:'flex', alignItems:'center', justifyContent:'space-between', width:'100%', background:T.off, border:`1px solid ${T.nude}`, borderRadius:T.r14, padding:'12px 16px', cursor:'pointer', fontFamily:T.fontSans, marginBottom: paletteOpen?18:0 }}>
+              <span style={{ display:'flex', alignItems:'center', gap:12 }}>
+                {current && (
+                  <span style={{ display:'flex', width:44, height:26, borderRadius:T.r8, overflow:'hidden', border:'1px solid rgba(0,0,0,0.08)', flexShrink:0 }}>
+                    <span style={{ flex:1, background:current.light }}/>
+                    <span style={{ flex:1, background:current.primary }}/>
+                    <span style={{ flex:1, background:current.dark }}/>
+                  </span>
+                )}
+                <span style={{ fontSize:14, fontWeight:600, color:T.dark }}>{current?.name || 'Escolher cor'}</span>
+              </span>
+              <ChevronDown size={18} color={T.muted} style={{ transform: paletteOpen?'rotate(180deg)':'none', transition:'transform 0.2s' }}/>
+            </button>
+          )
+        })()}
+
+        {paletteOpen && (
+          <div style={{ display:'flex', flexDirection:'column', gap:18 }}>
+            {PALETTE_GROUPS.map(group => (
+              <div key={group.id}>
+                <p style={{ fontSize:12, fontWeight:700, color:T.muted, textTransform:'uppercase', letterSpacing:'0.05em', margin:'0 0 10px' }}>{group.label}</p>
+                <div style={{ display:'flex', flexWrap:'wrap', gap:12 }}>
+                  {group.swatches.map(p => (
+                    <button key={p.id} type="button" onClick={()=>chooseTheme(p.id)} title={p.name}
+                      style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:6, background:'none', border:'none', cursor:'pointer', padding:4, fontFamily:T.fontSans }}>
+                      <span style={{
+                        display:'flex', width:64, height:36, borderRadius:T.r10, overflow:'hidden',
+                        border: themeColor===p.id ? `2.5px solid ${T.dark}` : '1px solid rgba(0,0,0,0.08)',
+                        boxShadow: themeColor===p.id ? `0 0 0 3px ${p.primary}33` : '0 1px 3px rgba(0,0,0,0.1)',
+                        transition:'all 0.15s',
+                      }}>
+                        <span style={{ flex:1, background:p.light }}/>
+                        <span style={{ flex:1, background:p.primary }}/>
+                        <span style={{ flex:1, background:p.dark }}/>
+                      </span>
+                      <span style={{ fontSize:10.5, color: themeColor===p.id ? T.dark : T.muted, fontWeight: themeColor===p.id ? 700 : 500 }}>{p.name}</span>
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        )}
 
         <div style={{ height:1, background:T.nude, margin:'22px 0 18px' }}/>
         <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:14 }}>
