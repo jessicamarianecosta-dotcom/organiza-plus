@@ -4,14 +4,16 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
-import { supabase, getUserSafe, withTimeout, Profile, Appointment } from '@/lib/supabase'
+import { supabase, getUserSafe, withTimeout, Profile, Appointment, Testimonial } from '@/lib/supabase'
+import { PALETTE_GROUPS } from '@/lib/palettes'
+import { FONT_OPTIONS } from '@/lib/fonts'
 import { T, GlobalStyles, Btn, Badge, Input, Alert, ProgressBar } from '@/lib/ds'
 import DynamicSpecialties from '@/lib/DynamicSpecialties'
 import PhotoCropper from '@/lib/PhotoCropper'
 import { AgendaBlocksSection, AgendaBlock } from '@/lib/ScheduleConfig'
 import { buildWaLink } from '@/lib/whatsapp'
 import type { WaMessageType, WaData } from '@/lib/whatsapp'
-import { LayoutDashboard, Calendar, Users, Clock, Settings, Globe, LogOut, TrendingUp, CreditCard, ExternalLink, CheckCircle, XCircle, X, Menu, ChevronRight, Bell, MessageCircle } from 'lucide-react'
+import { LayoutDashboard, Calendar, Users, Clock, Settings, Globe, LogOut, TrendingUp, CreditCard, ExternalLink, CheckCircle, XCircle, X, Menu, ChevronRight, ChevronDown, Bell, MessageCircle } from 'lucide-react'
 
 const DAYS = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb']
 
@@ -519,7 +521,7 @@ function DashboardContent() {
             {/* Greeting */}
             <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:24, flexWrap:'wrap', gap:12 }}>
               <div>
-                <h1 style={{ fontFamily:T.fontSerif, fontSize:28, color:T.dark, margin:'0 0 4px' }}>
+                <h1 style={{ fontFamily:T.fontSerif, fontSize:'clamp(19px,5.5vw,28px)', color:T.dark, margin:'0 0 4px', lineHeight:1.25 }}>
                   {greeting(profile?.name)}
                 </h1>
                 <p style={{ fontSize:14, color:T.muted, margin:0 }}>
@@ -1134,6 +1136,14 @@ function parsePrice(s: string): number | null {
 
 const MAX_GALLERY_PHOTOS = 6
 
+const OPTIONAL_SECTIONS = [
+  { id:'about',         label:'Sobre mim' },
+  { id:'specialties',   label:'Especialidades' },
+  { id:'differentials', label:'Diferenciais' },
+  { id:'gallery',       label:'Galeria de fotos/vídeo' },
+  { id:'testimonials',  label:'Depoimentos' },
+]
+
 function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>void }) {
   const [form, setForm] = useState({ name:'', bio:'', whatsapp:'', city:'', state:'', specialties:'', crm:'', instagram:'' })
   const [saving,  setSaving]  = useState(false)
@@ -1147,6 +1157,16 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
   const [uploadingGallery, setUploadingGallery] = useState(false)
   const [uploadingVideo, setUploadingVideo] = useState(false)
   const [mediaError, setMediaError] = useState('')
+  const [testimonials, setTestimonials] = useState<Testimonial[]>([])
+  const [newTesti, setNewTesti] = useState({ name:'', text:'' })
+  const [savingTesti, setSavingTesti] = useState(false)
+  const [themeColor, setThemeColor] = useState('sage')
+  const [savingTheme, setSavingTheme] = useState(false)
+  const [paletteOpen, setPaletteOpen] = useState(false)
+  const [fontStyle, setFontStyle] = useState('default')
+  const [savingFont, setSavingFont] = useState(false)
+  const [hiddenSections, setHiddenSections] = useState<string[]>([])
+  const [savingSections, setSavingSections] = useState(false)
   const [mod, setMod] = useState({
     online: false, in_person: false,
     online_platform: 'Google Meet',
@@ -1160,6 +1180,10 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
     setPhoto(profile.photo_url||'')
     setGalleryUrls(profile.gallery_urls||[])
     setIntroVideoUrl(profile.intro_video_url||null)
+    setTestimonials(profile.testimonials||[])
+    setThemeColor(profile.theme_color||'sage')
+    setFontStyle(profile.font_style||'default')
+    setHiddenSections(profile.hidden_sections||[])
     setMod({
       online:           profile.online            ?? false,
       in_person:        profile.in_person         ?? false,
@@ -1250,6 +1274,56 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
     }
   }
 
+  async function chooseTheme(id: string) {
+    if (!profile || id === themeColor) return
+    setThemeColor(id); setSavingTheme(true)
+    const { error } = await supabase.from('profiles').update({ theme_color: id }).eq('id', profile.id)
+    setSavingTheme(false)
+    if (error) { setMediaError('Não foi possível salvar a cor.'); return }
+    onSave()
+  }
+
+  async function chooseFont(id: string) {
+    if (!profile || id === fontStyle) return
+    setFontStyle(id); setSavingFont(true)
+    const { error } = await supabase.from('profiles').update({ font_style: id }).eq('id', profile.id)
+    setSavingFont(false)
+    if (error) { setMediaError('Não foi possível salvar a fonte.'); return }
+    onSave()
+  }
+
+  async function toggleSection(id: string) {
+    if (!profile) return
+    const updated = hiddenSections.includes(id) ? hiddenSections.filter(s=>s!==id) : [...hiddenSections, id]
+    setHiddenSections(updated); setSavingSections(true)
+    const { error } = await supabase.from('profiles').update({ hidden_sections: updated }).eq('id', profile.id)
+    setSavingSections(false)
+    if (error) { setMediaError('Não foi possível salvar as seções.'); return }
+    onSave()
+  }
+
+  const MAX_TESTIMONIALS = 6
+
+  async function addTestimonial() {
+    if (!profile) return
+    const name = newTesti.name.trim(), text = newTesti.text.trim()
+    if (!name || !text || testimonials.length >= MAX_TESTIMONIALS) return
+    setSavingTesti(true)
+    const updated = [...testimonials, { name, text }]
+    const { error } = await supabase.from('profiles').update({ testimonials: updated }).eq('id', profile.id)
+    setSavingTesti(false)
+    if (error) { setMediaError('Não foi possível salvar o depoimento.'); return }
+    setTestimonials(updated); setNewTesti({ name:'', text:'' }); onSave()
+  }
+
+  async function removeTestimonial(i: number) {
+    if (!profile) return
+    const updated = testimonials.filter((_,idx)=>idx!==i)
+    const { error } = await supabase.from('profiles').update({ testimonials: updated }).eq('id', profile.id)
+    if (error) { setMediaError('Não foi possível remover o depoimento.'); return }
+    setTestimonials(updated); onSave()
+  }
+
   async function save(e: React.FormEvent) {
     e.preventDefault(); if (!profile) return; setSaving(true)
     await supabase.from('profiles').update({
@@ -1285,6 +1359,110 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
     <div className="anim-fade">
       <h1 style={{ fontFamily:T.fontSerif, fontSize:28, color:T.dark, marginBottom:6 }}>Meu perfil</h1>
       <p style={{ fontSize:14, color:T.muted, marginBottom:24 }}>Essas informações aparecem na sua página pública.</p>
+
+      {/* ── IDENTIDADE VISUAL ── */}
+      <div style={{ background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, padding:24, marginBottom:20 }}>
+        <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:4 }}>
+          <div style={{ display:'flex', alignItems:'center', gap:10 }}>
+            <span style={{ fontSize:20 }}>🎨</span>
+            <h2 style={{ fontFamily:T.fontSerif, fontSize:19, color:T.dark, margin:0 }}>Identidade visual</h2>
+          </div>
+          {savingTheme && <span style={{ fontSize:12, color:T.muted }}>Salvando...</span>}
+        </div>
+        <p style={{ fontSize:13, color:T.muted, margin:'0 0 16px' }}>
+          Escolha a combinação de cores da sua página pública. A mudança é aplicada na hora.
+        </p>
+
+        {(() => {
+          const current = PALETTE_GROUPS.flatMap(g=>g.swatches).find(p=>p.id===themeColor)
+          return (
+            <button type="button" onClick={()=>setPaletteOpen(o=>!o)}
+              style={{ display:'flex', alignItems:'center', justifyContent:'space-between', width:'100%', background:T.off, border:`1px solid ${T.nude}`, borderRadius:T.r14, padding:'12px 16px', cursor:'pointer', fontFamily:T.fontSans, marginBottom: paletteOpen?18:0 }}>
+              <span style={{ display:'flex', alignItems:'center', gap:12 }}>
+                {current && (
+                  <span style={{ display:'flex', width:44, height:26, borderRadius:T.r8, overflow:'hidden', border:'1px solid rgba(0,0,0,0.08)', flexShrink:0 }}>
+                    <span style={{ flex:1, background:current.light }}/>
+                    <span style={{ flex:1, background:current.primary }}/>
+                    <span style={{ flex:1, background:current.dark }}/>
+                  </span>
+                )}
+                <span style={{ fontSize:14, fontWeight:600, color:T.dark }}>{current?.name || 'Escolher cor'}</span>
+              </span>
+              <ChevronDown size={18} color={T.muted} style={{ transform: paletteOpen?'rotate(180deg)':'none', transition:'transform 0.2s' }}/>
+            </button>
+          )
+        })()}
+
+        {paletteOpen && (
+          <div style={{ display:'flex', flexDirection:'column', gap:18 }}>
+            {PALETTE_GROUPS.map(group => (
+              <div key={group.id}>
+                <p style={{ fontSize:12, fontWeight:700, color:T.muted, textTransform:'uppercase', letterSpacing:'0.05em', margin:'0 0 10px' }}>{group.label}</p>
+                <div style={{ display:'flex', flexWrap:'wrap', gap:12 }}>
+                  {group.swatches.map(p => (
+                    <button key={p.id} type="button" onClick={()=>chooseTheme(p.id)} title={p.name}
+                      style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:6, background:'none', border:'none', cursor:'pointer', padding:4, fontFamily:T.fontSans }}>
+                      <span style={{
+                        display:'flex', width:64, height:36, borderRadius:T.r10, overflow:'hidden',
+                        border: themeColor===p.id ? `2.5px solid ${T.dark}` : '1px solid rgba(0,0,0,0.08)',
+                        boxShadow: themeColor===p.id ? `0 0 0 3px ${p.primary}33` : '0 1px 3px rgba(0,0,0,0.1)',
+                        transition:'all 0.15s',
+                      }}>
+                        <span style={{ flex:1, background:p.light }}/>
+                        <span style={{ flex:1, background:p.primary }}/>
+                        <span style={{ flex:1, background:p.dark }}/>
+                      </span>
+                      <span style={{ fontSize:10.5, color: themeColor===p.id ? T.dark : T.muted, fontWeight: themeColor===p.id ? 700 : 500 }}>{p.name}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div style={{ height:1, background:T.nude, margin:'22px 0 18px' }}/>
+        <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:14 }}>
+          <p style={{ fontSize:12, fontWeight:700, color:T.muted, textTransform:'uppercase', letterSpacing:'0.05em', margin:0 }}>Fonte</p>
+          {savingFont && <span style={{ fontSize:12, color:T.muted }}>Salvando...</span>}
+        </div>
+        <div style={{ display:'flex', flexWrap:'wrap', gap:12 }}>
+          {FONT_OPTIONS.map(f => (
+            <button key={f.id} type="button" onClick={()=>chooseFont(f.id)}
+              style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:6, padding:'14px 20px', borderRadius:T.r14, cursor:'pointer', background: fontStyle===f.id ? T.off : 'transparent', border: fontStyle===f.id ? `2px solid ${T.sage}` : `2px solid ${T.nude}` }}>
+              <span style={{ fontFamily:f.serif, fontSize:22, color:T.dark }}>Aa</span>
+              <span style={{ fontSize:11, color: fontStyle===f.id ? T.dark : T.muted, fontWeight: fontStyle===f.id ? 700 : 500 }}>{f.name}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* ── SEÇÕES VISÍVEIS ── */}
+      <div style={{ background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, padding:24, marginBottom:20 }}>
+        <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:4 }}>
+          <div style={{ display:'flex', alignItems:'center', gap:10 }}>
+            <span style={{ fontSize:20 }}>👁️</span>
+            <h2 style={{ fontFamily:T.fontSerif, fontSize:19, color:T.dark, margin:0 }}>Seções da página</h2>
+          </div>
+          {savingSections && <span style={{ fontSize:12, color:T.muted }}>Salvando...</span>}
+        </div>
+        <p style={{ fontSize:13, color:T.muted, margin:'0 0 18px' }}>
+          Desative seções que não quer mostrar na sua página pública (uma seção só aparece se, além de ativa, tiver conteúdo preenchido).
+        </p>
+        <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
+          {OPTIONAL_SECTIONS.map(s => {
+            const on = !hiddenSections.includes(s.id)
+            return (
+              <label key={s.id} style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'12px 14px', background:T.off, borderRadius:T.r12, border:`1px solid ${T.nude}`, cursor:'pointer' }}>
+                <span style={{ fontSize:14, fontWeight:600, color:T.dark }}>{s.label}</span>
+                <span onClick={()=>toggleSection(s.id)} style={{ width:42, height:24, borderRadius:T.r100, background: on ? T.sage : T.nude, position:'relative', transition:'background 0.2s', flexShrink:0 }}>
+                  <span style={{ position:'absolute', top:2, left: on?20:2, width:20, height:20, borderRadius:'50%', background:'#fff', boxShadow:'0 1px 3px rgba(0,0,0,0.25)', transition:'left 0.2s' }}/>
+                </span>
+              </label>
+            )
+          })}
+        </div>
+      </div>
 
       {/* Photo */}
       <div style={{ background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, padding:24, marginBottom:20 }}>
@@ -1468,13 +1646,16 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
                 </label>
               )}
             </div>
-            <p style={{ fontSize:11, color:T.muted, margin:'0 0 20px' }}>JPEG, PNG ou WebP, até 5MB por foto.</p>
+            <p style={{ fontSize:11, color:T.muted, margin:'0 0 20px' }}>JPEG, PNG ou WebP, até 5MB por foto. Use fotos quadradas (1:1) para não cortar partes importantes da imagem.</p>
 
             {/* Video */}
             <p style={{ fontSize:13, fontWeight:600, color:T.dark, margin:'0 0 10px' }}>Vídeo de apresentação</p>
+            <p style={{ fontSize:12, color:T.muted, margin:'0 0 12px', background:T.off, border:`1px solid ${T.nude}`, borderRadius:T.r10, padding:'10px 12px' }}>
+              📹 Grave na <strong>vertical</strong>, proporção <strong>9:16</strong> (igual Stories/Reels). Ele toca em loop, sem som, como um GIF na sua página pública — então não precisa de áudio nem de narração.
+            </p>
             {introVideoUrl ? (
-              <div style={{ position:'relative', maxWidth:320 }}>
-                <video src={introVideoUrl} controls muted style={{ width:'100%', borderRadius:T.r12, border:`1px solid ${T.nude}`, display:'block' }}/>
+              <div style={{ position:'relative', maxWidth:180 }}>
+                <video src={introVideoUrl} autoPlay muted loop playsInline style={{ width:'100%', aspectRatio:'9/16', objectFit:'cover', borderRadius:T.r12, border:`1px solid ${T.nude}`, display:'block' }}/>
                 <button onClick={removeVideo} style={{ marginTop:10, padding:'8px 16px', fontSize:12, fontWeight:600, color:T.red, background:T.redL, border:'none', borderRadius:T.r10, cursor:'pointer' }}>
                   Remover vídeo
                 </button>
@@ -1488,6 +1669,49 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
             )}
             <p style={{ fontSize:11, color:T.muted, margin:'10px 0 0' }}>MP4 ou WebM, até 20MB.</p>
           </>
+        )}
+      </div>
+
+      {/* ── DEPOIMENTOS ── */}
+      <div style={{ background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, padding:24, marginBottom:20 }}>
+        <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:4 }}>
+          <span style={{ fontSize:20 }}>💬</span>
+          <h2 style={{ fontFamily:T.fontSerif, fontSize:19, color:T.dark, margin:0 }}>Depoimentos</h2>
+        </div>
+        <p style={{ fontSize:13, color:T.muted, margin:'0 0 20px' }}>
+          Avaliações de pacientes/clientes aparecem na sua página pública. Se não houver nenhum, a seção fica oculta.
+        </p>
+
+        {testimonials.length > 0 && (
+          <div style={{ display:'flex', flexDirection:'column', gap:10, marginBottom:18 }}>
+            {testimonials.map((t,i) => (
+              <div key={i} style={{ position:'relative', background:T.off, border:`1px solid ${T.nude}`, borderRadius:T.r12, padding:'14px 16px' }}>
+                <button onClick={()=>removeTestimonial(i)} aria-label="Remover depoimento"
+                  style={{ position:'absolute', top:10, right:10, width:22, height:22, borderRadius:'50%', border:'none', background:'rgba(0,0,0,0.08)', color:T.muted, cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center' }}>
+                  <X size={12}/>
+                </button>
+                <p style={{ fontSize:13, color:T.dark, margin:'0 0 6px', paddingRight:24, fontStyle:'italic' }}>&ldquo;{t.text}&rdquo;</p>
+                <p style={{ fontSize:12, color:T.muted, margin:0, fontWeight:700 }}>— {t.name}</p>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {testimonials.length < MAX_TESTIMONIALS ? (
+          <div style={{ background:T.off, border:`1px dashed ${T.nude}`, borderRadius:T.r14, padding:16 }}>
+            <input value={newTesti.name} onChange={e=>setNewTesti(v=>({...v,name:e.target.value}))}
+              placeholder="Nome de quem avaliou" style={{ ...inputStyle, marginBottom:10 }}
+              onFocus={e=>e.currentTarget.style.borderColor=T.sage} onBlur={e=>e.currentTarget.style.borderColor=T.nude}/>
+            <textarea rows={2} value={newTesti.text} onChange={e=>setNewTesti(v=>({...v,text:e.target.value}))}
+              placeholder="O que essa pessoa disse sobre o atendimento" style={{ ...inputStyle, resize:'vertical', marginBottom:10 }}
+              onFocus={e=>e.currentTarget.style.borderColor=T.sage} onBlur={e=>e.currentTarget.style.borderColor=T.nude}/>
+            <button onClick={addTestimonial} disabled={savingTesti || !newTesti.name.trim() || !newTesti.text.trim()}
+              style={{ padding:'10px 18px', fontSize:13, fontWeight:700, color:T.cream, background:T.dark, border:'none', borderRadius:T.r12, cursor:'pointer', opacity:(savingTesti||!newTesti.name.trim()||!newTesti.text.trim())?0.5:1 }}>
+              {savingTesti ? 'Salvando...' : '+ Adicionar depoimento'}
+            </button>
+          </div>
+        ) : (
+          <p style={{ fontSize:12, color:T.muted, margin:0 }}>Limite de {MAX_TESTIMONIALS} depoimentos atingido.</p>
         )}
       </div>
 

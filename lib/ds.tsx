@@ -33,9 +33,11 @@ export const T = {
   blue:    '#3b82f6',
   blueL:   '#eff6ff',
   blueB:   '#bfdbfe',
-  // Font
-  fontSans:    "'DM Sans', system-ui, -apple-system, sans-serif",
-  fontSerif:   "'DM Serif Display', Georgia, serif",
+  // Font — CSS variables so a public page can override the pairing per
+  // professional (see lib/fonts.ts); falls back to the defaults below
+  // everywhere nothing sets --font-sans/--font-serif (dashboard included).
+  fontSans:    "var(--font-sans, 'DM Sans', system-ui, -apple-system, sans-serif)",
+  fontSerif:   "var(--font-serif, 'DM Serif Display', Georgia, serif)",
   // Radius
   r4:  4, r8: 8, r10: 10, r12: 12, r14: 14, r16: 16, r20: 20, r24: 24, r28: 28, r100: 100,
   // Shadow
@@ -50,7 +52,7 @@ export const T = {
 export function GlobalStyles() {
   return (
     <style>{`
-      @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=DM+Serif+Display:ital@0;1&display=swap');
+      @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=DM+Serif+Display:ital@0;1&family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital@0;1&family=Poppins:wght@300;400;500;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap');
       *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
       html { scroll-behavior: smooth; }
       body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; overflow-x: hidden; }

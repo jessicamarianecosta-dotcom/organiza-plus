@@ -1,10 +1,12 @@
 'use client'
 import { useState, useEffect, use, useRef } from 'react'
-import { supabase, Profile, Availability, ScheduleBreak } from '@/lib/supabase'
+import { supabase, Profile, Availability, ScheduleBreak, Testimonial } from '@/lib/supabase'
 import type { AgendaBlock } from '@/lib/ScheduleConfig'
 import { T, GlobalStyles } from '@/lib/ds'
 import { getTemplate } from '@/lib/templates'
-import { MapPin, Clock, Monitor, Heart, ArrowRight, Check, ChevronLeft, ChevronRight } from 'lucide-react'
+import { THEMES } from '@/lib/palettes'
+import { getFont } from '@/lib/fonts'
+import { MapPin, Clock, Monitor, Heart, ArrowRight, Check, ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { format, addDays, startOfDay } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 
@@ -17,16 +19,112 @@ function WppIcon({ size=20 }: { size?: number }) {
   )
 }
 
-// ── Theme map ──────────────────────────────────────────────────────────────
-const THEMES: Record<string,{primary:string,dark:string,glow:string,pale:string,light:string,mid:string}> = {
-  sage:       { primary:'#7A9E87', dark:'#2C3530', glow:'#EAF3EC', pale:'#D6E8DA', light:'#A8C4AD', mid:'#4A7360' },
-  ocean:      { primary:'#4A7FA5', dark:'#1E3A4F', glow:'#E8F4FB', pale:'#C5DEEC', light:'#7AAECA', mid:'#2E5F80' },
-  rose:       { primary:'#C4788A', dark:'#4A2430', glow:'#FAF0F2', pale:'#EDD5DB', light:'#D9A0AE', mid:'#9E5265' },
-  lavender:   { primary:'#8A7AB5', dark:'#2E2448', glow:'#F2F0FA', pale:'#DAD5EC', light:'#B0A5D0', mid:'#6A5A95' },
-  terracotta: { primary:'#C47A5A', dark:'#4A2818', glow:'#FAF0EB', pale:'#EDD5C5', light:'#D9A080', mid:'#9E5A3A' },
-  mint:       { primary:'#5AA58A', dark:'#1A3D30', glow:'#E8F8F2', pale:'#C5E5D8', light:'#80C4A8', mid:'#3A856A' },
-  gold:       { primary:'#B8963E', dark:'#3D2E10', glow:'#FBF5E0', pale:'#EDD98C', light:'#D4B468', mid:'#987620' },
-  slate:      { primary:'#607B8B', dark:'#1E2E38', glow:'#EBF1F5', pale:'#C8D8E0', light:'#8FA5B3', mid:'#405B6B' },
+// ── Scroll-reveal wrapper: fades/slides a section in once it enters view ──
+function Reveal({ children, delay=0 }: { children: React.ReactNode; delay?: number }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [visible, setVisible] = useState(false)
+  useEffect(() => {
+    const el = ref.current; if (!el) return
+    const obs = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setVisible(true); obs.disconnect() } }, { threshold: 0.15 })
+    obs.observe(el)
+    return () => obs.disconnect()
+  }, [])
+  return (
+    <div ref={ref} style={{ opacity: visible?1:0, transform: visible?'translateY(0)':'translateY(28px)', transition: `opacity 0.7s ease ${delay}ms, transform 0.7s ease ${delay}ms` }}>
+      {children}
+    </div>
+  )
+}
+
+// ── Horizontal carousel with arrow navigation ──────────────────────────────
+function Carousel({ children, itemWidth, primary }: { children: React.ReactNode; itemWidth: string; primary: string }) {
+  const trackRef = useRef<HTMLDivElement>(null)
+  function scrollBy(dir: 1|-1) {
+    const el = trackRef.current; if (!el) return
+    const card = el.querySelector<HTMLElement>(':scope > *')
+    const step = card ? card.getBoundingClientRect().width + 18 : 300
+    el.scrollBy({ left: dir * step, behavior: 'smooth' })
+  }
+  return (
+    <div style={{ position:'relative' }}>
+      <div ref={trackRef} style={{ display:'flex', gap:18, overflowX:'auto', paddingBottom:8, scrollSnapType:'x mandatory', scrollbarWidth:'none' }}>
+        {Array.isArray(children) ? children.map((c, i) => (
+          <div key={i} style={{ scrollSnapAlign:'start', flex:`0 0 ${itemWidth}` }}>{c}</div>
+        )) : children}
+      </div>
+      {Array.isArray(children) && children.length > 1 && (
+        <div style={{ display:'flex', justifyContent:'center', gap:10, marginTop:16 }}>
+          <button type="button" onClick={()=>scrollBy(-1)} aria-label="Anterior"
+            style={{ width:36, height:36, borderRadius:'50%', border:`1.5px solid ${primary}40`, background:'#fff', color:primary, cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center' }}>
+            <ChevronLeft size={16}/>
+          </button>
+          <button type="button" onClick={()=>scrollBy(1)} aria-label="Próximo"
+            style={{ width:36, height:36, borderRadius:'50%', border:`1.5px solid ${primary}40`, background:'#fff', color:primary, cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center' }}>
+            <ChevronRight size={16}/>
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ── Single-slide testimonial quote slider (no boxed cards) ─────────────────
+function TestimonialSlider({ items, th }: { items: Testimonial[]; th: any }) {
+  const [i, setI] = useState(0)
+  const n = items.length
+  const t = items[i]
+  const go = (d: 1|-1) => setI((p) => (p + d + n) % n)
+  const initial = t.name.trim().charAt(0).toUpperCase() || '•'
+  return (
+    <div style={{ maxWidth:820, margin:'0 auto', position:'relative', background:th.glow, border:`1px solid ${th.pale}`, borderRadius:T.r24, padding:'clamp(36px,6vw,56px) clamp(24px,6vw,64px)', textAlign:'center', overflow:'hidden' }}>
+      <div style={{ position:'absolute', top:-50, left:-50, width:160, height:160, borderRadius:'50%', background:`${th.primary}12`, pointerEvents:'none' }}/>
+      <div style={{ position:'absolute', bottom:-60, right:-60, width:200, height:200, borderRadius:'50%', background:`${th.primary}10`, pointerEvents:'none' }}/>
+      <div style={{ width:52, height:52, borderRadius:'50%', background:th.primary, color:'#fff', display:'flex', alignItems:'center', justifyContent:'center', fontFamily:T.fontSerif, fontSize:20, fontWeight:700, margin:'0 auto 18px', position:'relative', zIndex:1, boxShadow:`0 6px 18px ${th.primary}45` }}>
+        {initial}
+      </div>
+      <p key={i} style={{ fontFamily:T.fontSerif, fontSize:'clamp(19px,3vw,27px)', lineHeight:1.5, color:T.dark, margin:'0 0 20px', fontStyle:'italic', position:'relative', zIndex:1, animation:'fadeIn 0.5s ease' }}>
+        &ldquo;{t.text}&rdquo;
+      </p>
+      <div style={{ width:36, height:2, background:th.primary, margin:'0 auto 14px', opacity:0.6, position:'relative', zIndex:1 }}/>
+      <p style={{ fontSize:14, color:th.primary, fontWeight:700, letterSpacing:0.3, margin:0, position:'relative', zIndex:1 }}>{t.name}</p>
+      {n > 1 && (
+        <div style={{ display:'flex', alignItems:'center', justifyContent:'center', gap:18, marginTop:28, position:'relative', zIndex:1 }}>
+          <button type="button" onClick={()=>go(-1)} aria-label="Depoimento anterior"
+            style={{ width:38, height:38, borderRadius:'50%', border:`1.5px solid ${th.primary}40`, background:'transparent', color:th.primary, cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center' }}>
+            <ChevronLeft size={16}/>
+          </button>
+          <div style={{ display:'flex', gap:7 }}>
+            {items.map((_, idx) => (
+              <button key={idx} type="button" aria-label={`Ir para depoimento ${idx+1}`} onClick={()=>setI(idx)}
+                style={{ width:idx===i?18:7, height:7, borderRadius:4, border:'none', background:idx===i?th.primary:`${th.primary}30`, cursor:'pointer', transition:'all 0.25s ease', padding:0 }}/>
+            ))}
+          </div>
+          <button type="button" onClick={()=>go(1)} aria-label="Próximo depoimento"
+            style={{ width:38, height:38, borderRadius:'50%', border:`1.5px solid ${th.primary}40`, background:'transparent', color:th.primary, cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center' }}>
+            <ChevronRight size={16}/>
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ── Lightbox overlay for enlarged gallery photos ────────────────────────────
+function Lightbox({ src, onClose }: { src: string; onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+  return (
+    <div onClick={onClose} style={{ position:'fixed', inset:0, background:'rgba(20,18,16,0.92)', zIndex:1000, display:'flex', alignItems:'center', justifyContent:'center', padding:24, cursor:'zoom-out', animation:'fadeIn 0.2s ease' }}>
+      <button type="button" onClick={onClose} aria-label="Fechar"
+        style={{ position:'absolute', top:20, right:20, width:40, height:40, borderRadius:'50%', border:'1.5px solid rgba(255,255,255,0.3)', background:'rgba(255,255,255,0.08)', color:'#fff', cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center' }}>
+        <X size={18}/>
+      </button>
+      <img src={src} alt="" onClick={(e)=>e.stopPropagation()} style={{ maxWidth:'92vw', maxHeight:'88vh', objectFit:'contain', borderRadius:8, boxShadow:'0 20px 60px rgba(0,0,0,0.5)' }}/>
+    </div>
+  )
 }
 
 // ── Slot generator ─────────────────────────────────────────────────────────
@@ -110,6 +208,7 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
   const [submitting, setSub]    = useState(false)
   const [bookError, setBookError] = useState('')
   const [scrolled, setScrolled] = useState(false)
+  const [lightbox, setLightbox] = useState<string|null>(null)
   const [calView, setCalView]   = useState(() => {
     const n = new Date()
     return { year: n.getFullYear(), month: n.getMonth() }
@@ -127,7 +226,7 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
     // `profiles` table now restricts SELECT to the owning row only, so a direct
     // anon query against `profiles` itself would return nothing).
     supabase.from('public_profiles').select(
-      'id, name, slug, profession, bio, photo_url, whatsapp, city, state, specialties, online, in_person, crm_cro_crp, instagram, online_platform, online_price, presential_price, clinic_address, theme_color'
+      'id, name, slug, profession, bio, photo_url, whatsapp, city, state, specialties, online, in_person, crm_cro_crp, instagram, online_platform, online_price, presential_price, clinic_name, clinic_address, clinic_maps_link, theme_color, gallery_urls, intro_video_url, testimonials, font_style, hidden_sections'
     ).eq('slug', slug).single().then(({ data: p }) => {
       if (!p) { setNotFound(true); setLoading(false); return }
       // `p` only has the public columns selected above, not every Profile
@@ -209,13 +308,13 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
     const fmtPrice = apptPrice ? `R$ ${apptPrice.toLocaleString('pt-BR',{minimumFractionDigits:2})}` : undefined
     const modalityLabel = selModality === 'online' ? 'Online' : selModality === 'presencial' ? 'Presencial' : undefined
 
-    const { data: inserted, error } = await supabase.from('appointments').insert({
-      professional_id:profile.id, client_name:clientName, client_phone:clientPhone,
-      client_email:clientEmail||null, notes:notes||null,
-      appt_date:selDate, appt_time:selTime+':00',
-      appointment_type: selModality,
-      appointment_price: apptPrice,
-    }).select('id').single()
+    const { data: apptId, error } = await supabase.rpc('book_appointment', {
+      p_professional_id: profile.id, p_client_name: clientName, p_client_phone: clientPhone,
+      p_client_email: clientEmail || null, p_notes: notes || null,
+      p_appt_date: selDate, p_appt_time: selTime + ':00',
+      p_appointment_type: selModality,
+      p_appointment_price: apptPrice,
+    })
     if (error?.code === '23505') {
       // Someone else booked this exact slot first (DB-level conflict guard)
       setTaken(prev => [...prev, selTime])
@@ -231,7 +330,6 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
       // Notify professional + client about the new booking. The recipient
       // address is resolved server-side from appointment_id/professional_id
       // (never trusted from this request) — see app/api/email/route.ts.
-      const apptId = inserted?.id
       if (apptId) {
         fetch('/api/email', { method:'POST', headers:{'Content-Type':'application/json'},
           body:JSON.stringify({ type:'new_booking', appointment_id:apptId, professional_id:profile.id, client:clientName, phone:clientPhone, date:selDate, time:selTime, notes:notes||undefined, modality:modalityLabel, price:fmtPrice }) })
@@ -275,9 +373,15 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
   if (!profile) return null
 
   const wppLink = profile.whatsapp ? `https://wa.me/55${profile.whatsapp.replace(/\D/g,'')}` : null
+  // Gallery photo distinct from the hero portrait, used in "Sobre mim" so
+  // the same image isn't shown twice right below it; the mosaic below
+  // excludes whichever photo ends up here.
+  const aboutPhoto = (profile.gallery_urls || []).find(u => u !== profile.photo_url) || profile.photo_url
 
+  const font = getFont(profile.font_style)
+  const sectionOn = (id:string) => !(profile.hidden_sections||[]).includes(id)
   return (
-    <div style={{ minHeight:'100vh', background:T.cream, fontFamily:T.fontSans, color:T.dark }}>
+    <div style={{ minHeight:'100vh', background:T.cream, fontFamily:T.fontSans, color:T.dark, ['--font-sans' as any]:font.sans, ['--font-serif' as any]:font.serif }}>
       <GlobalStyles/>
       <style>{`
         @keyframes spin  { to { transform: rotate(360deg); } }
@@ -334,133 +438,90 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
         </button>
       </nav>
 
-      {/* ── HERO: gradiente + avatar circular ────────────────────────────── */}
-      <section style={{
-        background:`linear-gradient(160deg, ${th.dark} 0%, ${th.dark}f0 55%, ${th.primary}30 100%)`,
-        position:'relative', overflow:'hidden',
-      }}>
-        {/* Decorative circles */}
-        <div style={{ position:'absolute', top:-120, right:-120, width:500, height:500, borderRadius:'50%', background:`${th.primary}12`, pointerEvents:'none' }}/>
-        <div style={{ position:'absolute', bottom:-80, left:-80, width:300, height:300, borderRadius:'50%', background:`${th.primary}08`, pointerEvents:'none' }}/>
-
-        {/* Profile content — centered column */}
-        <div className="fade-up" style={{ display:'flex', flexDirection:'column', alignItems:'center', position:'relative', zIndex:2, padding:'clamp(88px,14vw,120px) clamp(16px,5vw,32px) clamp(48px,8vw,80px)' }}>
-
-          {/* Circular avatar */}
-          <div style={{
-            width:'clamp(140px,26vw,172px)', height:'clamp(140px,26vw,172px)',
-            borderRadius:'50%', overflow:'hidden', flexShrink:0,
-            border:'4px solid rgba(255,255,255,0.9)',
-            boxShadow:`0 0 0 2px ${th.primary}60, 0 16px 48px rgba(0,0,0,0.5)`,
-            background:th.dark, display:'flex', alignItems:'center', justifyContent:'center', fontSize:56,
-          }}>
-            {profile.photo_url
-              ? <img src={profile.photo_url} alt={profile.name} loading="lazy" decoding="async"
-                  style={{ width:'100%', height:'100%', objectFit:'contain' }}/>
-              : <span>👩‍⚕️</span>}
+      {/* ── HERO: editorial, foto grande lado a lado com o texto ───────────── */}
+      <section style={{ background:th.dark, position:'relative', overflow:'hidden' }}>
+        <style>{`
+          .hero-grid { display:grid; grid-template-columns: 1fr; }
+          @media (min-width:900px) { .hero-grid { grid-template-columns: 1fr 1fr; align-items:stretch; } }
+        `}</style>
+        <div className="hero-grid fade-up">
+          {/* Large portrait photo */}
+          <div style={{ position:'relative', minHeight:'min(70vh,520px)', background:`linear-gradient(160deg, ${th.dark}, ${th.mid})` }}>
+            {profile.photo_url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={profile.photo_url} alt={profile.name} loading="eager" decoding="async"
+                style={{ position:'absolute', inset:0, width:'100%', height:'100%', objectFit:'cover' }}/>
+            ) : (
+              <div style={{ position:'absolute', inset:0, display:'flex', alignItems:'center', justifyContent:'center', fontSize:96 }}>👩‍⚕️</div>
+            )}
+            <div style={{ position:'absolute', inset:0, background:`linear-gradient(0deg, ${th.dark}cc 0%, transparent 35%, transparent 100%)` }}/>
           </div>
 
-          {/* Name card */}
-          <div style={{
-            background:'rgba(255,255,255,0.08)', backdropFilter:'blur(16px)',
-            border:'1px solid rgba(255,255,255,0.12)',
-            borderRadius:T.r16, padding:'clamp(14px,2.5vw,18px) clamp(22px,5vw,36px)',
-            textAlign:'center', marginTop:18,
-            maxWidth:'min(360px, 88vw)', width:'fit-content',
-          }}>
-            <p style={{ fontFamily:T.fontSerif, fontSize:'clamp(18px,4.5vw,22px)', color:'#FAFAF7', margin:'0 0 4px', letterSpacing:'-0.01em' }}>{profile.name}</p>
-            <p style={{ fontSize:'clamp(11px,2.5vw,13px)', color:'rgba(255,255,255,0.55)', margin:0 }}>
+          {/* Content */}
+          <div style={{ display:'flex', flexDirection:'column', justifyContent:'center', position:'relative', zIndex:2, padding:'clamp(40px,6vw,72px) clamp(20px,5vw,56px)' }}>
+            <div style={{ display:'flex', flexWrap:'wrap', gap:8, marginBottom:20 }}>
+              {profile.city && (
+                <span style={{ display:'inline-flex', alignItems:'center', gap:5, background:'rgba(255,255,255,0.1)', color:'rgba(255,255,255,0.75)', fontSize:12, fontWeight:500, padding:'5px 12px', borderRadius:T.r100, border:'1px solid rgba(255,255,255,0.15)' }}>
+                  <MapPin size={11}/> {profile.city}{profile.state?`, ${profile.state}`:''}
+                </span>
+              )}
+              {profile.online && (
+                <span style={{ display:'inline-flex', alignItems:'center', gap:5, background:'rgba(255,255,255,0.1)', color:'rgba(255,255,255,0.75)', fontSize:12, fontWeight:500, padding:'5px 12px', borderRadius:T.r100, border:'1px solid rgba(255,255,255,0.15)' }}>
+                  <Monitor size={11}/> Online
+                </span>
+              )}
+              {profile.in_person && (
+                <span style={{ display:'inline-flex', alignItems:'center', gap:5, background:'rgba(255,255,255,0.1)', color:'rgba(255,255,255,0.75)', fontSize:12, fontWeight:500, padding:'5px 12px', borderRadius:T.r100, border:'1px solid rgba(255,255,255,0.15)' }}>
+                  <Heart size={11}/> Presencial
+                </span>
+              )}
+            </div>
+
+            <p style={{ fontSize:'clamp(13px,2vw,15px)', color:th.light, fontWeight:700, letterSpacing:'0.02em', margin:'0 0 10px' }}>
               {profile.profession}{profile.crm_cro_crp?` · ${profile.crm_cro_crp}`:''}
             </p>
-          </div>
 
-          {/* Location / mode badges */}
-          <div style={{ display:'flex', flexWrap:'wrap', gap:8, justifyContent:'center', marginTop:22 }}>
-            {profile.city && (
-              <span style={{ display:'inline-flex', alignItems:'center', gap:5, background:'rgba(255,255,255,0.1)', color:'rgba(255,255,255,0.75)', fontSize:12, fontWeight:500, padding:'5px 12px', borderRadius:T.r100, border:'1px solid rgba(255,255,255,0.15)' }}>
-                <MapPin size={11}/> {profile.city}{profile.state?`, ${profile.state}`:''}
-              </span>
-            )}
-            {profile.online && (
-              <span style={{ display:'inline-flex', alignItems:'center', gap:5, background:'rgba(255,255,255,0.1)', color:'rgba(255,255,255,0.75)', fontSize:12, fontWeight:500, padding:'5px 12px', borderRadius:T.r100, border:'1px solid rgba(255,255,255,0.15)' }}>
-                <Monitor size={11}/> Online
-              </span>
-            )}
-            {profile.in_person && (
-              <span style={{ display:'inline-flex', alignItems:'center', gap:5, background:'rgba(255,255,255,0.1)', color:'rgba(255,255,255,0.75)', fontSize:12, fontWeight:500, padding:'5px 12px', borderRadius:T.r100, border:'1px solid rgba(255,255,255,0.15)' }}>
-                <Heart size={11}/> Presencial
-              </span>
-            )}
-          </div>
+            <h1 style={{ fontFamily:T.fontSerif, fontSize:'clamp(32px,5.5vw,56px)', color:'#FAFAF7', lineHeight:1.08, margin:'0 0 8px', letterSpacing:'-0.02em' }}>
+              {profile.name}
+            </h1>
 
-          {/* Headline */}
-          <h1 style={{ fontFamily:T.fontSerif, fontSize:'clamp(30px,5vw,54px)', color:'#FAFAF7', lineHeight:1.1, margin:'36px 0 22px', letterSpacing:'-0.02em', textAlign:'center', maxWidth:700 }}>
-            {tmpl?.hero.headline || 'Um atendimento profissional pensado para você.'}
-          </h1>
+            <h2 style={{ fontFamily:T.fontSerif, fontSize:'clamp(18px,2.6vw,26px)', fontWeight:400, fontStyle:'italic', color:th.light, lineHeight:1.3, margin:'4px 0 20px' }}>
+              {tmpl?.hero.headline || 'Um atendimento profissional pensado para você.'}
+            </h2>
 
-          {/* Subheadline */}
-          <p style={{ fontSize:'clamp(15px,2.2vw,18px)', color:'rgba(255,255,255,0.6)', lineHeight:1.75, margin:'0 0 38px', maxWidth:520, textAlign:'center' }}>
-            {tmpl?.hero.sub || 'Conecte-se com seus clientes de forma moderna, profissional e acolhedora.'}
-          </p>
+            <p style={{ fontSize:'clamp(14px,1.8vw,16px)', color:'rgba(255,255,255,0.6)', lineHeight:1.7, margin:'0 0 32px', maxWidth:460 }}>
+              {tmpl?.hero.sub || 'Conecte-se com seus clientes de forma moderna, profissional e acolhedora.'}
+            </p>
 
-          {/* CTA buttons */}
-          <div style={{ display:'flex', flexWrap:'wrap', gap:12, justifyContent:'center', marginBottom:22 }}>
-            <button onClick={scrollToBook} style={{
-              display:'flex', alignItems:'center', gap:10,
-              background:th.primary, color:'#FAFAF7',
-              padding:'clamp(13px,2.5vw,16px) clamp(24px,5vw,36px)',
-              borderRadius:T.r14, fontSize:'clamp(14px,2.5vw,16px)', fontWeight:700,
-              border:'none', cursor:'pointer', fontFamily:T.fontSans,
-              boxShadow:`0 8px 24px ${th.primary}55`, transition:'all 0.2s',
-            }}
-              onMouseEnter={e=>{e.currentTarget.style.transform='translateY(-2px)';e.currentTarget.style.boxShadow=`0 12px 32px ${th.primary}66`}}
-              onMouseLeave={e=>{e.currentTarget.style.transform='translateY(0)';e.currentTarget.style.boxShadow=`0 8px 24px ${th.primary}55`}}>
-              {tmpl?.hero.cta || 'Agendar consulta'} <ArrowRight size={17}/>
-            </button>
-            {wppLink && (
-              <a href={wppLink} target="_blank" rel="noopener" onClick={()=>track(profile!.id,'whatsapp_click')} style={{
+            <div style={{ display:'flex', flexWrap:'wrap', gap:12 }}>
+              <button onClick={scrollToBook} style={{
                 display:'flex', alignItems:'center', gap:10,
-                background:'#25D366', color:'#fff',
-                padding:'clamp(13px,2.5vw,16px) clamp(18px,4vw,28px)',
+                background:th.primary, color:'#FAFAF7',
+                padding:'clamp(13px,2.5vw,16px) clamp(24px,5vw,32px)',
                 borderRadius:T.r14, fontSize:'clamp(14px,2.5vw,16px)', fontWeight:700,
-                textDecoration:'none', fontFamily:T.fontSans, transition:'all 0.2s',
-                boxShadow:'0 8px 24px rgba(37,211,102,0.35)',
+                border:'none', cursor:'pointer', fontFamily:T.fontSans,
+                boxShadow:`0 8px 24px ${th.primary}55`, transition:'all 0.2s',
               }}
-                onMouseEnter={e=>{e.currentTarget.style.background='#1ebe5d';e.currentTarget.style.transform='translateY(-2px)';e.currentTarget.style.boxShadow='0 12px 32px rgba(37,211,102,0.5)'}}
-                onMouseLeave={e=>{e.currentTarget.style.background='#25D366';e.currentTarget.style.transform='translateY(0)';e.currentTarget.style.boxShadow='0 8px 24px rgba(37,211,102,0.35)'}}>
-                <WppIcon size={18}/> WhatsApp
-              </a>
-            )}
+                onMouseEnter={e=>{e.currentTarget.style.transform='translateY(-2px)';e.currentTarget.style.boxShadow=`0 12px 32px ${th.primary}66`}}
+                onMouseLeave={e=>{e.currentTarget.style.transform='translateY(0)';e.currentTarget.style.boxShadow=`0 8px 24px ${th.primary}55`}}>
+                {tmpl?.hero.cta || 'Agendar consulta'} <ArrowRight size={17}/>
+              </button>
+              {wppLink && (
+                <a href={wppLink} target="_blank" rel="noopener" onClick={()=>track(profile!.id,'whatsapp_click')} style={{
+                  display:'flex', alignItems:'center', gap:10,
+                  background:'#25D366', color:'#fff',
+                  padding:'clamp(13px,2.5vw,16px) clamp(18px,4vw,28px)',
+                  borderRadius:T.r14, fontSize:'clamp(14px,2.5vw,16px)', fontWeight:700,
+                  textDecoration:'none', fontFamily:T.fontSans, transition:'all 0.2s',
+                  boxShadow:'0 8px 24px rgba(37,211,102,0.35)',
+                }}
+                  onMouseEnter={e=>{e.currentTarget.style.background='#1ebe5d';e.currentTarget.style.transform='translateY(-2px)';e.currentTarget.style.boxShadow='0 12px 32px rgba(37,211,102,0.5)'}}
+                  onMouseLeave={e=>{e.currentTarget.style.background='#25D366';e.currentTarget.style.transform='translateY(0)';e.currentTarget.style.boxShadow='0 8px 24px rgba(37,211,102,0.35)'}}>
+                  <WppIcon size={18}/> WhatsApp
+                </a>
+              )}
+            </div>
           </div>
-
-          {/* Trust strip */}
-          <div style={{ display:'flex', flexWrap:'wrap', gap:'6px 16px', justifyContent:'center', alignItems:'center', marginBottom:48 }}>
-            <span style={{ fontSize:12, color:'rgba(255,255,255,0.6)', fontWeight:500 }}>⭐ 4,9/5 de satisfação</span>
-            <span style={{ color:'rgba(255,255,255,0.2)', fontSize:14, lineHeight:1 }}>·</span>
-            <span style={{ fontSize:12, color:'rgba(255,255,255,0.6)', fontWeight:500 }}>🔒 Atendimento com privacidade</span>
-            <span style={{ color:'rgba(255,255,255,0.2)', fontSize:14, lineHeight:1 }}>·</span>
-            <span style={{ fontSize:12, color:'rgba(255,255,255,0.6)', fontWeight:500 }}>📅 Agendamento em menos de 1 minuto</span>
-          </div>
-
-          {/* Stats row */}
-          <div style={{ display:'flex', gap:32, flexWrap:'wrap', justifyContent:'center' }}>
-            {[
-              { n:'8+', label:'Anos de experiência' },
-              { n:'500+', label:'Pacientes atendidos' },
-              { n:'100%', label:'Comprometimento' },
-            ].map(s => (
-              <div key={s.n} style={{ textAlign:'center' }}>
-                <p style={{ fontFamily:T.fontSerif, fontSize:28, color:th.light, margin:0, lineHeight:1 }}>{s.n}</p>
-                <p style={{ fontSize:12, color:'rgba(255,255,255,0.45)', margin:'4px 0 0', fontWeight:500 }}>{s.label}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Scroll indicator */}
-        <div style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:6, color:'rgba(255,255,255,0.3)', cursor:'pointer', paddingBottom:32 }} onClick={scrollToBook}>
-          <span style={{ fontSize:11, fontWeight:500 }}>Role para ver mais</span>
-          <div style={{ width:1, height:32, background:'rgba(255,255,255,0.2)' }}/>
         </div>
       </section>
 
@@ -472,7 +533,7 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
       </section>
 
       {/* ── SOBRE MIM ──────────────────────────────────────────────────────── */}
-      {profile.bio && (
+      {profile.bio && sectionOn('about') && (
         <section style={{ padding:'clamp(48px,8vw,96px) clamp(16px,5vw,24px)', background:T.cream }}>
           <div className="about-grid" style={{ maxWidth:1080, margin:'0 auto', display:'grid', gridTemplateColumns:'1fr 1fr', gap:72, alignItems:'center' }}>
             <div>
@@ -500,39 +561,32 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
               </div>
             </div>
             <div style={{ position:'relative' }}>
-              <div style={{ background:`linear-gradient(135deg, ${th.dark} 0%, ${th.dark}e0 100%)`, borderRadius:T.r24, padding:'36px', boxShadow:T.shadowXl, position:'relative', overflow:'hidden' }}>
-                <div style={{ position:'absolute', top:-40, right:-40, width:180, height:180, borderRadius:'50%', background:`${th.primary}18` }}/>
-                <div style={{ position:'absolute', bottom:-30, left:-30, width:120, height:120, borderRadius:'50%', background:`${th.primary}12` }}/>
-                <div style={{ position:'relative', zIndex:1 }}>
-                  <div style={{ width:56, height:56, borderRadius:T.r16, background:`${th.primary}30`, border:`1px solid ${th.primary}50`, display:'flex', alignItems:'center', justifyContent:'center', fontSize:26, marginBottom:20 }}>🎓</div>
-                  <h3 style={{ fontFamily:T.fontSerif, fontSize:20, color:T.cream, margin:'0 0 12px' }}>Formação & Abordagem</h3>
-                  <p style={{ fontSize:14, color:'rgba(255,255,255,0.55)', lineHeight:1.7, margin:'0 0 20px' }}>
-                    {profile.profession} com foco em abordagem humanizada e baseada em ciência.
-                  </p>
-                  <div style={{ display:'flex', flexWrap:'wrap', gap:8 }}>
-                    {(profile.specialties||[]).slice(0,4).map(s => (
-                      <span key={s} style={{ background:`${th.primary}25`, color:th.light, fontSize:11, fontWeight:600, padding:'5px 12px', borderRadius:T.r100, border:`1px solid ${th.primary}35` }}>{s}</span>
-                    ))}
+              {aboutPhoto ? (
+                <div style={{ borderRadius:T.r24, overflow:'hidden', boxShadow:T.shadowXl, aspectRatio:'4/5' }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={aboutPhoto} alt={profile.name} loading="lazy" decoding="async"
+                    style={{ width:'100%', height:'100%', objectFit:'cover', display:'block' }}/>
+                </div>
+              ) : (
+                <div style={{ background:`linear-gradient(135deg, ${th.dark} 0%, ${th.dark}e0 100%)`, borderRadius:T.r24, padding:'36px', boxShadow:T.shadowXl, position:'relative', overflow:'hidden', aspectRatio:'4/5', display:'flex', flexDirection:'column', justifyContent:'center' }}>
+                  <div style={{ position:'absolute', top:-40, right:-40, width:180, height:180, borderRadius:'50%', background:`${th.primary}18` }}/>
+                  <div style={{ position:'relative', zIndex:1 }}>
+                    <div style={{ width:56, height:56, borderRadius:T.r16, background:`${th.primary}30`, border:`1px solid ${th.primary}50`, display:'flex', alignItems:'center', justifyContent:'center', fontSize:26, marginBottom:20 }}>{tmpl?.icons.about || '💚'}</div>
+                    <h3 style={{ fontFamily:T.fontSerif, fontSize:20, color:T.cream, margin:'0 0 12px' }}>{profile.profession}</h3>
+                    {profile.crm_cro_crp && <p style={{ fontSize:14, color:'rgba(255,255,255,0.55)', lineHeight:1.7, margin:0 }}>{profile.crm_cro_crp}</p>}
                   </div>
                 </div>
-              </div>
-              <div style={{ position:'absolute', bottom:-20, right:-20, background:T.white, borderRadius:T.r16, padding:'14px 18px', boxShadow:T.shadowLg, display:'flex', alignItems:'center', gap:10, border:`1px solid ${T.nude}` }}>
-                <div style={{ width:36, height:36, borderRadius:'50%', background:th.glow, display:'flex', alignItems:'center', justifyContent:'center', fontSize:18 }}>⭐</div>
-                <div>
-                  <p style={{ fontWeight:700, fontSize:13, color:T.dark, margin:0 }}>Atendimento</p>
-                  <p style={{ fontSize:11, color:T.muted, margin:0 }}>de excelência</p>
-                </div>
-              </div>
+              )}
             </div>
           </div>
         </section>
       )}
 
       {/* ── ESPECIALIDADES ─────────────────────────────────────────────────── */}
-      {((profile.specialties && profile.specialties.length > 0) || (tmpl?.defaultSpecs && tmpl.defaultSpecs.length > 0)) && (
+      {((profile.specialties && profile.specialties.length > 0) || (tmpl?.defaultSpecs && tmpl.defaultSpecs.length > 0)) && sectionOn('specialties') && (
         <section style={{ padding:'clamp(48px,8vw,96px) clamp(16px,5vw,24px)', background:T.off }}>
-          <div style={{ maxWidth:1080, margin:'0 auto' }}>
-            <div style={{ textAlign:'center', marginBottom:56 }}>
+          <div style={{ maxWidth:920, margin:'0 auto' }}>
+            <div style={{ textAlign:'center', marginBottom:40 }}>
               <div style={{ display:'inline-flex', alignItems:'center', gap:8, background:th.glow, border:`1px solid ${th.pale}`, borderRadius:T.r100, padding:'5px 14px', fontSize:12, fontWeight:700, color:th.primary, marginBottom:16 }}>
                 🧠 Áreas de atuação
               </div>
@@ -544,19 +598,14 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
               </p>
             </div>
             {(() => {
-              const EXTRAS = tmpl?.specialties.extras || ['Atendimento Personalizado','Acompanhamento','Desenvolvimento','Bem-estar','Qualidade de Vida','Excelência']
-              const base = (profile.specialties && profile.specialties.length > 0) ? profile.specialties : (tmpl?.defaultSpecs || [])
-              let filled = [...base]
-              const remainder = filled.length % 3
-              if (remainder !== 0) {
-                const needed = 3 - remainder
-                const pool = EXTRAS.filter(e => !filled.includes(e))
-                filled = [...filled, ...pool.slice(0, needed)]
-              }
+              const list = (profile.specialties && profile.specialties.length > 0) ? profile.specialties : (tmpl?.defaultSpecs || [])
               return (
-                <div className="specs-grid" style={{ display:'grid', gap:12 }}>
-                  {filled.map(s => (
-                    <SpecCard key={s} label={s} icon={SPEC_ICONS[s]||'💚'} th={th}/>
+                <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(240px,1fr))', columnGap:40, rowGap:2 }}>
+                  {list.map((s,i) => (
+                    <div key={s} style={{ display:'flex', alignItems:'baseline', gap:14, padding:'13px 0', borderBottom:`1px solid ${th.pale}` }}>
+                      <span style={{ fontFamily:T.fontSerif, fontSize:14, color:th.primary, flexShrink:0, width:24 }}>{String(i+1).padStart(2,'0')}</span>
+                      <span style={{ fontSize:16, fontWeight:500, color:T.dark, letterSpacing:'-0.01em' }}>{s}</span>
+                    </div>
                   ))}
                 </div>
               )
@@ -566,34 +615,49 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
       )}
 
       {/* ── DIFERENCIAIS ───────────────────────────────────────────────────── */}
-      <section style={{ padding:'96px 24px', background:T.cream }}>
-        <div style={{ maxWidth:1080, margin:'0 auto' }}>
-          <div style={{ textAlign:'center', marginBottom:56 }}>
-            <div style={{ display:'inline-flex', alignItems:'center', gap:8, background:th.glow, border:`1px solid ${th.pale}`, borderRadius:T.r100, padding:'5px 14px', fontSize:12, fontWeight:700, color:th.primary, marginBottom:16 }}>
-              ✨ Por que me escolher
+      {sectionOn('differentials') && (
+      <section style={{ padding:'clamp(44px,7vw,80px) clamp(20px,5vw,24px)', background:th.dark, position:'relative', overflow:'hidden' }}>
+        <div style={{ position:'absolute', top:-100, right:-100, width:320, height:320, borderRadius:'50%', background:`${th.primary}12`, pointerEvents:'none' }}/>
+        <Reveal>
+        <div style={{ maxWidth:1080, margin:'0 auto', position:'relative' }}>
+          <div style={{ marginBottom:32 }}>
+            <div style={{ display:'inline-flex', alignItems:'center', gap:8, color:th.light, fontSize:12, fontWeight:700, letterSpacing:'0.06em', textTransform:'uppercase', marginBottom:14 }}>
+              {tmpl?.icons.diff || '✨'} Diferenciais
             </div>
-            <h2 style={{ fontFamily:T.fontSerif, fontSize:'clamp(26px,4vw,40px)', color:T.dark, margin:'0 0 12px' }}>
-              Um espaço seguro para <em style={{ color:th.primary, fontStyle:'italic' }}>sua evolução</em>
+            <h2 style={{ fontFamily:T.fontSerif, fontSize:'clamp(26px,4vw,40px)', color:'#FAFAF7', margin:'0 0 10px', maxWidth:560 }}>
+              {tmpl?.differentials.title || 'Por que me escolher'}
             </h2>
+            <p style={{ fontSize:16, color:'rgba(255,255,255,0.55)', maxWidth:500 }}>
+              {tmpl?.differentials.sub || 'Um espaço seguro para a sua evolução.'}
+            </p>
           </div>
-          <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(280px,1fr))', gap:20 }}>
-            {[
+          <div className="diff-grid" style={{ display:'grid', gridTemplateColumns:'1fr 1fr', columnGap:40 }}>
+            {(tmpl?.differentials.items || [
               { icon:'🫶', title:'Atendimento acolhedor', desc:'Um espaço de escuta genuína, sem julgamentos, onde você pode ser você mesmo.' },
               { icon:'🔬', title:'Baseado em ciência', desc:'Técnicas validadas cientificamente para promover seu bem-estar e saúde mental.' },
               { icon:'💻', title:'Online e presencial', desc:'Flexibilidade para você escolher o formato que funciona melhor para sua rotina.' },
               { icon:'🔒', title:'Ambiente sigiloso', desc:'Total confidencialidade. Tudo que você compartilha fica entre nós.' },
               { icon:'📈', title:'Evolução contínua', desc:'Acompanhamento personalizado com foco no seu crescimento e desenvolvimento.' },
               { icon:'⏰', title:'Pontualidade e respeito', desc:'Seu tempo é valioso. Sessões pontuais e totalmente dedicadas a você.' },
-            ].map(d => (
-              <DiffCard key={d.title} icon={d.icon} title={d.title} desc={d.desc} th={th}/>
+            ]).map((d,i) => (
+              <div key={d.title} style={{ display:'flex', gap:16, padding:'17px 0', borderBottom:'1px solid rgba(255,255,255,0.1)' }}>
+                <span style={{ fontSize:26, flexShrink:0 }}>{d.icon}</span>
+                <div>
+                  <h3 style={{ fontWeight:700, fontSize:16, color:'#FAFAF7', margin:'0 0 6px' }}>{d.title}</h3>
+                  <p style={{ fontSize:14, color:'rgba(255,255,255,0.5)', lineHeight:1.6, margin:0 }}>{d.desc}</p>
+                </div>
+              </div>
             ))}
           </div>
         </div>
+        </Reveal>
       </section>
+      )}
 
       {/* ── GALERIA E VÍDEO ──────────────────────────────────────────────── */}
-      {((profile.gallery_urls && profile.gallery_urls.length > 0) || profile.intro_video_url) && (
+      {((profile.gallery_urls && profile.gallery_urls.length > 0) || profile.intro_video_url) && sectionOn('gallery') && (
         <section style={{ padding:'clamp(48px,8vw,96px) clamp(16px,5vw,24px)', background:T.off }}>
+          <Reveal>
           <div style={{ maxWidth:1080, margin:'0 auto' }}>
             <div style={{ textAlign:'center', marginBottom:40 }}>
               <div style={{ display:'inline-flex', alignItems:'center', gap:8, background:th.glow, border:`1px solid ${th.pale}`, borderRadius:T.r100, padding:'5px 14px', fontSize:12, fontWeight:700, color:th.primary, marginBottom:16 }}>
@@ -605,27 +669,76 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
             </div>
 
             {profile.intro_video_url && (
-              <div style={{ maxWidth:640, margin:'0 auto 32px' }}>
-                <video src={profile.intro_video_url} controls playsInline preload="none"
-                  style={{ width:'100%', borderRadius:T.r20, boxShadow:T.shadowCard, display:'block', background:'#000' }}/>
+              <div style={{ display:'flex', flexWrap:'wrap', gap:32, alignItems:'center', justifyContent:'center', marginBottom:40 }}>
+                <div style={{ flex:'0 0 260px', maxWidth:260 }}>
+                  <video src={profile.intro_video_url} autoPlay muted loop playsInline preload="auto"
+                    style={{ width:'100%', aspectRatio:'9/16', objectFit:'cover', borderRadius:T.r20, boxShadow:T.shadowCard, display:'block', background:'#000' }}/>
+                </div>
+                <div style={{ flex:'1 1 320px', maxWidth:420 }}>
+                  <div style={{ fontSize:32, color:th.light, fontFamily:T.fontSerif, lineHeight:0.6, marginBottom:8 }}>&ldquo;</div>
+                  <p style={{ fontFamily:T.fontSerif, fontSize:'clamp(18px,2.4vw,24px)', color:T.dark, lineHeight:1.5, fontStyle:'italic', margin:0 }}>
+                    {(profile.bio ? profile.bio.slice(0,220) : tmpl?.about.intro) || 'Um espaço pensado para o seu bem-estar, com atenção aos detalhes em cada atendimento.'}
+                  </p>
+                  {profile.city && (
+                    <p style={{ fontSize:13, color:T.muted, marginTop:16, display:'flex', alignItems:'center', gap:6 }}>
+                      <MapPin size={14}/> {profile.city}{profile.state?`, ${profile.state}`:''}
+                    </p>
+                  )}
+                </div>
               </div>
             )}
 
-            {profile.gallery_urls && profile.gallery_urls.length > 0 && (
-              <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(160px,1fr))', gap:14 }}>
-                {profile.gallery_urls.map((url, i) => (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img key={url} src={url} alt={`Foto ${i+1} de ${profile.name}`} loading="lazy" decoding="async"
-                    style={{ width:'100%', aspectRatio:'1', objectFit:'cover', borderRadius:T.r16, boxShadow:T.shadowCard }}/>
-                ))}
-              </div>
-            )}
+            {(() => {
+              // aboutPhoto is already shown in "Sobre mim"; skip it here
+              // so the same image isn't shown twice.
+              const all = profile.gallery_urls || []
+              const rest = all.length > 1 ? all.filter(u => u !== aboutPhoto) : all
+              if (rest.length === 0) return null
+              return (
+                <div style={{ maxWidth:920, margin:'0 auto', display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(170px,1fr))', gridAutoRows:'clamp(130px,16vw,170px)', gap:16 }}>
+                  {rest.map((url, i) => {
+                    const wide = i === 0 || (i > 0 && i % 4 === 0)
+                    return (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img key={url} src={url} alt={`Foto de ${profile.name}`} loading="lazy" decoding="async"
+                        onClick={()=>setLightbox(url)}
+                        style={{
+                          width:'100%', height:'100%', objectFit:'cover', display:'block',
+                          borderRadius:T.r16, boxShadow:T.shadowCard, cursor:'zoom-in',
+                          gridColumn: wide ? 'span 2' : 'span 1',
+                          gridRow: wide ? 'span 2' : 'span 1',
+                        }}/>
+                    )
+                  })}
+                </div>
+              )
+            })()}
           </div>
+          </Reveal>
+        </section>
+      )}
+
+      {/* ── DEPOIMENTOS ──────────────────────────────────────────────────── */}
+      {profile.testimonials && profile.testimonials.length > 0 && sectionOn('testimonials') && (
+        <section style={{ padding:'clamp(48px,8vw,96px) clamp(16px,5vw,24px)', background:T.cream }}>
+          <Reveal>
+          <div style={{ maxWidth:1080, margin:'0 auto' }}>
+            <div style={{ textAlign:'center', marginBottom:40 }}>
+              <div style={{ display:'inline-flex', alignItems:'center', gap:8, background:th.glow, border:`1px solid ${th.pale}`, borderRadius:T.r100, padding:'5px 14px', fontSize:12, fontWeight:700, color:th.primary, marginBottom:16 }}>
+                💬 Quem já passou por aqui
+              </div>
+              <h2 style={{ fontFamily:T.fontSerif, fontSize:'clamp(24px,4vw,36px)', color:T.dark, margin:0 }}>
+                O que dizem sobre <em style={{ color:th.primary, fontStyle:'italic' }}>meu atendimento</em>
+              </h2>
+            </div>
+            <TestimonialSlider items={profile.testimonials} th={th}/>
+          </div>
+          </Reveal>
         </section>
       )}
 
       {/* ── EMOTIONAL QUOTE 2 ──────────────────────────────────────────────── */}
-      <section style={{ padding:'72px 24px', background:`linear-gradient(135deg, ${th.dark} 0%, ${th.dark}f5 100%)`, textAlign:'center', position:'relative', overflow:'hidden' }}>
+      <section style={{ padding:'clamp(48px,7vw,80px) 24px', background:`linear-gradient(135deg, ${th.dark} 0%, ${th.dark}f5 100%)`, textAlign:'center', position:'relative', overflow:'hidden' }}>
         <div style={{ position:'absolute', top:-60, right:-60, width:240, height:240, borderRadius:'50%', background:`${th.primary}15` }}/>
         <div style={{ position:'absolute', bottom:-40, left:-40, width:160, height:160, borderRadius:'50%', background:`${th.primary}10` }}/>
         <div style={{ maxWidth:680, margin:'0 auto', position:'relative', zIndex:1 }}>
@@ -908,33 +1021,14 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
           <WppIcon size={28}/>
         </a>
       )}
+
+      {lightbox && <Lightbox src={lightbox} onClose={()=>setLightbox(null)}/>}
     </div>
   )
 }
 
 // ── Sub-components ─────────────────────────────────────────────────────────
-function SpecCard({ label, icon, th }: { label:string, icon:string, th:any }) {
-  const [h,setH] = useState(false)
-  return (
-    <div onMouseEnter={()=>setH(true)} onMouseLeave={()=>setH(false)}
-      style={{ background:h?th.glow:T.white, borderRadius:T.r16, padding:'18px 14px', border:`2px solid ${h?th.pale:T.nude}`, boxShadow:h?T.shadowMd:T.shadowCard, transition:'all 0.2s', cursor:'default', transform:h?'translateY(-3px)':'none', minWidth:0, wordBreak:'break-word' }}>
-      <div style={{ fontSize:28, marginBottom:10 }}>{icon}</div>
-      <p style={{ fontWeight:700, fontSize:13, color:T.dark, margin:0, lineHeight:1.3 }}>{label}</p>
-    </div>
-  )
-}
 
-function DiffCard({ icon, title, desc, th }: { icon:string, title:string, desc:string, th:any }) {
-  const [h,setH] = useState(false)
-  return (
-    <div onMouseEnter={()=>setH(true)} onMouseLeave={()=>setH(false)}
-      style={{ background:h?th.glow:T.white, borderRadius:T.r20, padding:'28px', border:`1px solid ${h?th.pale:T.nude}`, boxShadow:h?T.shadowMd:T.shadowCard, transition:'all 0.2s', transform:h?'translateY(-3px)':'none' }}>
-      <div style={{ fontSize:30, marginBottom:16 }}>{icon}</div>
-      <h3 style={{ fontWeight:700, fontSize:16, color:T.dark, marginBottom:8 }}>{title}</h3>
-      <p style={{ fontSize:14, color:T.muted, lineHeight:1.65, margin:0 }}>{desc}</p>
-    </div>
-  )
-}
 
 function BookInput({ label, value, set, placeholder, required=false, type='text', rows, th }: { label:string, value:string, set:(v:string)=>void, placeholder?:string, required?:boolean, type?:string, rows?:number, th:any }) {
   const [f,setF] = useState(false)
