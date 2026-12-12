@@ -1,12 +1,12 @@
 'use client'
 import { useState, useEffect, use, useRef } from 'react'
-import { supabase, Profile, Availability, ScheduleBreak } from '@/lib/supabase'
+import { supabase, Profile, Availability, ScheduleBreak, Testimonial } from '@/lib/supabase'
 import type { AgendaBlock } from '@/lib/ScheduleConfig'
 import { T, GlobalStyles } from '@/lib/ds'
 import { getTemplate } from '@/lib/templates'
 import { THEMES } from '@/lib/palettes'
 import { getFont } from '@/lib/fonts'
-import { MapPin, Clock, Monitor, Heart, ArrowRight, Check, ChevronLeft, ChevronRight } from 'lucide-react'
+import { MapPin, Clock, Monitor, Heart, ArrowRight, Check, ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { format, addDays, startOfDay } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 
@@ -64,6 +64,60 @@ function Carousel({ children, itemWidth, primary }: { children: React.ReactNode;
           </button>
         </div>
       )}
+    </div>
+  )
+}
+
+// ── Single-slide testimonial quote slider (no boxed cards) ─────────────────
+function TestimonialSlider({ items, th }: { items: Testimonial[]; th: any }) {
+  const [i, setI] = useState(0)
+  const n = items.length
+  const t = items[i]
+  const go = (d: 1|-1) => setI((p) => (p + d + n) % n)
+  return (
+    <div style={{ maxWidth:760, margin:'0 auto', textAlign:'center' }}>
+      <div style={{ fontFamily:T.fontSerif, fontSize:'clamp(48px,8vw,80px)', lineHeight:1, color:th.primary, opacity:0.5 }}>&ldquo;</div>
+      <p key={i} style={{ fontFamily:T.fontSerif, fontSize:'clamp(20px,3.2vw,30px)', lineHeight:1.5, color:T.dark, margin:'-12px 0 28px', fontStyle:'italic', animation:'fadeIn 0.5s ease' }}>
+        {t.text}
+      </p>
+      <div style={{ width:40, height:2, background:th.primary, margin:'0 auto 16px', opacity:0.6 }}/>
+      <p style={{ fontSize:14, color:th.primary, fontWeight:700, letterSpacing:0.3, margin:0 }}>{t.name}</p>
+      {n > 1 && (
+        <div style={{ display:'flex', alignItems:'center', justifyContent:'center', gap:18, marginTop:32 }}>
+          <button type="button" onClick={()=>go(-1)} aria-label="Depoimento anterior"
+            style={{ width:38, height:38, borderRadius:'50%', border:`1.5px solid ${th.primary}40`, background:'transparent', color:th.primary, cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center' }}>
+            <ChevronLeft size={16}/>
+          </button>
+          <div style={{ display:'flex', gap:7 }}>
+            {items.map((_, idx) => (
+              <button key={idx} type="button" aria-label={`Ir para depoimento ${idx+1}`} onClick={()=>setI(idx)}
+                style={{ width:idx===i?18:7, height:7, borderRadius:4, border:'none', background:idx===i?th.primary:`${th.primary}30`, cursor:'pointer', transition:'all 0.25s ease', padding:0 }}/>
+            ))}
+          </div>
+          <button type="button" onClick={()=>go(1)} aria-label="Próximo depoimento"
+            style={{ width:38, height:38, borderRadius:'50%', border:`1.5px solid ${th.primary}40`, background:'transparent', color:th.primary, cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center' }}>
+            <ChevronRight size={16}/>
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ── Lightbox overlay for enlarged gallery photos ────────────────────────────
+function Lightbox({ src, onClose }: { src: string; onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+  return (
+    <div onClick={onClose} style={{ position:'fixed', inset:0, background:'rgba(20,18,16,0.92)', zIndex:1000, display:'flex', alignItems:'center', justifyContent:'center', padding:24, cursor:'zoom-out', animation:'fadeIn 0.2s ease' }}>
+      <button type="button" onClick={onClose} aria-label="Fechar"
+        style={{ position:'absolute', top:20, right:20, width:40, height:40, borderRadius:'50%', border:'1.5px solid rgba(255,255,255,0.3)', background:'rgba(255,255,255,0.08)', color:'#fff', cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center' }}>
+        <X size={18}/>
+      </button>
+      <img src={src} alt="" onClick={(e)=>e.stopPropagation()} style={{ maxWidth:'92vw', maxHeight:'88vh', objectFit:'contain', borderRadius:8, boxShadow:'0 20px 60px rgba(0,0,0,0.5)' }}/>
     </div>
   )
 }
@@ -149,6 +203,7 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
   const [submitting, setSub]    = useState(false)
   const [bookError, setBookError] = useState('')
   const [scrolled, setScrolled] = useState(false)
+  const [lightbox, setLightbox] = useState<string|null>(null)
   const [calView, setCalView]   = useState(() => {
     const n = new Date()
     return { year: n.getFullYear(), month: n.getMonth() }
@@ -644,9 +699,10 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
                     return (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img key={url} src={url} alt={`Foto de ${profile.name}`} loading="lazy" decoding="async"
+                        onClick={()=>setLightbox(url)}
                         style={{
                           width:'100%', height:'100%', objectFit:'cover', display:'block',
-                          borderRadius:T.r16, boxShadow:T.shadowCard,
+                          borderRadius:T.r16, boxShadow:T.shadowCard, cursor:'zoom-in',
                           gridColumn: wide ? 'span 2' : 'span 1',
                           gridRow: wide ? 'span 2' : 'span 1',
                         }}/>
@@ -673,15 +729,7 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
                 O que dizem sobre <em style={{ color:th.primary, fontStyle:'italic' }}>meu atendimento</em>
               </h2>
             </div>
-            <Carousel itemWidth="min(320px,85vw)" primary={th.primary}>
-              {profile.testimonials.map((t, i) => (
-                <div key={i} style={{ height:'100%', background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, padding:'24px 22px', border:`1px solid ${th.pale}` }}>
-                  <div style={{ fontSize:22, color:th.light, marginBottom:8, fontFamily:T.fontSerif }}>&ldquo;</div>
-                  <p style={{ fontSize:14, color:T.dark, lineHeight:1.6, margin:'0 0 16px', fontStyle:'italic' }}>{t.text}</p>
-                  <p style={{ fontSize:13, color:th.primary, fontWeight:700, margin:0 }}>— {t.name}</p>
-                </div>
-              ))}
-            </Carousel>
+            <TestimonialSlider items={profile.testimonials} th={th}/>
           </div>
           </Reveal>
         </section>
@@ -971,6 +1019,8 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
           <WppIcon size={28}/>
         </a>
       )}
+
+      {lightbox && <Lightbox src={lightbox} onClose={()=>setLightbox(null)}/>}
     </div>
   )
 }
