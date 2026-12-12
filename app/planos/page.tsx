@@ -86,8 +86,11 @@ export default function Planos() {
           <h1 style={{ fontFamily:T.fontSerif, fontSize:'clamp(32px,5vw,52px)', color:T.dark, margin:'0 0 14px', lineHeight:1.1 }}>
             Escolha o plano <em style={{ color:T.sage, fontStyle:'italic' }}>ideal para você</em>
           </h1>
-          <p style={{ fontSize:17, color:T.muted, maxWidth:480, margin:'0 auto 32px' }}>
+          <p style={{ fontSize:17, color:T.muted, maxWidth:480, margin:'0 auto 10px' }}>
             Sem surpresas, sem fidelidade. Cancele quando quiser.
+          </p>
+          <p style={{ fontSize:14, color:T.sage, fontWeight:700, margin:'0 auto 32px' }}>
+            🎁 7 dias de teste grátis em qualquer plano
           </p>
 
           {/* Annual toggle */}

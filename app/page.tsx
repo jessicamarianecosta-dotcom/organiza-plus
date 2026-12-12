@@ -4,6 +4,8 @@ import { useState, useEffect, useRef } from 'react'
 import { ArrowRight, Check, Star, Menu, X, Zap, Shield, Monitor, Smartphone } from 'lucide-react'
 import { T, GlobalStyles } from '@/lib/ds'
 import { InstallPwaButton } from './install-pwa-button'
+import { format } from 'date-fns'
+import { ptBR } from 'date-fns/locale'
 
 // Shared across every <Reveal> below so we only ever create one
 // matchMedia listener for the whole page instead of one per element.
@@ -242,7 +244,7 @@ export default function Home() {
             <div style={{ borderRadius:20, overflow:'hidden', boxShadow:`0 28px 80px rgba(44,53,48,0.16), 0 0 0 1px rgba(200,195,185,0.25)`, background:T.white }}>
               <div style={{ background:T.off, padding:'11px 16px', display:'flex', alignItems:'center', gap:10, borderBottom:`1px solid ${T.nude}` }}>
                 <div style={{ display:'flex', gap:5 }}>{['#ff6b6b','#ffd166',T.sageL].map(c=><div key={c} style={{ width:12, height:12, borderRadius:'50%', background:c }}/>)}</div>
-                <div style={{ flex:1, background:T.nude, borderRadius:6, padding:'5px 12px', fontSize:11, color:T.muted }}>🔒 organizamais.com/dashboard</div>
+                <div style={{ flex:1, background:T.nude, borderRadius:6, padding:'5px 12px', fontSize:11, color:T.muted }}>🔒 organizaplusapp.com.br/dashboard</div>
               </div>
               <div style={{ display:'flex', minHeight:360 }}>
                 <div style={{ width:200, background:T.dark, padding:'18px 0', display:'flex', flexDirection:'column', gap:2, flexShrink:0 }}>
@@ -256,7 +258,7 @@ export default function Home() {
                 </div>
                 <div style={{ flex:1, background:T.off, padding:22, minWidth:0 }}>
                   <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:18 }}>
-                    <div><p style={{ fontWeight:700, fontSize:14, color:T.dark, margin:0 }}>Olá, Dra. Ana 👋</p><p style={{ fontSize:11, color:T.muted, margin:'2px 0 0' }}>Sexta-feira, 13 de junho de 2025</p></div>
+                    <div><p style={{ fontWeight:700, fontSize:14, color:T.dark, margin:0 }}>Olá, Dra. Ana 👋</p><p style={{ fontSize:11, color:T.muted, margin:'2px 0 0' }}>{mounted ? format(new Date(), "EEEE, dd 'de' MMMM 'de' yyyy", { locale: ptBR }).replace(/^\w/, c => c.toUpperCase()) : ''}</p></div>
                     <span style={{ background:T.sageG, color:T.sage, fontSize:10, fontWeight:700, padding:'4px 10px', borderRadius:T.r100, border:`1px solid ${T.sageP}` }}>✦ Premium</span>
                   </div>
                   <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:10, marginBottom:14 }}>
@@ -356,7 +358,7 @@ export default function Home() {
             </p>
             <div style={{ display:'flex', flexDirection:'column', gap:12 }}>
               {[
-                { icon:'🔗', t:'Link personalizado', d:'organizamais.com/seu-nome — compartilhe nas redes.' },
+                { icon:'🔗', t:'Link personalizado', d:'organizaplusapp.com.br/seu-nome — compartilhe nas redes.' },
                 { icon:'📱', t:'100% responsiva', d:'Funciona perfeitamente em qualquer dispositivo.' },
                 { icon:'⚡', t:'Agendamento em 30 segundos', d:'O cliente agenda sem precisar ligar.' },
                 { icon:'💬', t:'Notificação WhatsApp', d:'Você recebe os dados completos instantaneamente.' },
@@ -411,8 +413,11 @@ export default function Home() {
             <h2 style={{ fontFamily:T.fontSerif, fontSize: isMobile ? 28 : 'clamp(28px,4vw,44px)', color:T.dark, marginBottom:10, lineHeight:1.12 }}>
               Simples, transparente e <em style={{ color:T.sage, fontStyle:'italic' }}>acessível.</em>
             </h2>
-            <p style={{ fontSize: isMobile ? 14 : 16, color:T.muted, marginBottom: isMobile ? 36 : 52 }}>
+            <p style={{ fontSize: isMobile ? 14 : 16, color:T.muted, marginBottom:10 }}>
               Sem surpresas. Cancele quando quiser.
+            </p>
+            <p style={{ fontSize: isMobile ? 13 : 14, color:T.sage, fontWeight:700, marginBottom: isMobile ? 36 : 52 }}>
+              🎁 7 dias de teste grátis em qualquer plano
             </p>
           </Reveal>
           <div style={{ display:'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(2,1fr)', gap:20, maxWidth:720, margin:'0 auto' }}>
