@@ -28,6 +28,20 @@ export async function POST(req: NextRequest) {
 
     const bytes = await file.arrayBuffer()
 
+    // The response is always served with contentType 'image/jpeg' below, so
+    // this isn't an XSS vector either way — but without checking the actual
+    // bytes, any file (not just an image) would be accepted and silently
+    // fail to render as a photo. Check the magic bytes of the three formats
+    // the cropper can realistically produce (JPEG/PNG/WebP) before upload.
+    const head = new Uint8Array(bytes.slice(0, 12))
+    const isJpeg = head[0] === 0xFF && head[1] === 0xD8 && head[2] === 0xFF
+    const isPng  = head[0] === 0x89 && head[1] === 0x50 && head[2] === 0x4E && head[3] === 0x47
+    const isWebp = head[0] === 0x52 && head[1] === 0x49 && head[2] === 0x46 && head[3] === 0x46
+                && head[8] === 0x57 && head[9] === 0x45 && head[10] === 0x42 && head[11] === 0x50
+    if (!isJpeg && !isPng && !isWebp) {
+      return NextResponse.json({ error: 'Arquivo não é uma imagem válida (JPEG, PNG ou WebP).' }, { status: 400 })
+    }
+
     const { error: upErr } = await supabase.storage
       .from('profiles')
       .upload(path, bytes, { contentType: 'image/jpeg', upsert: true })

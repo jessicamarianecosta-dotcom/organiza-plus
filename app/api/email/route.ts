@@ -1,7 +1,66 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { createClient } from '@supabase/supabase-js'
 
 const KEY  = process.env.RESEND_API_KEY
 const FROM = 'Organiza+ <noreply@organizaplusapp.com.br>'
+
+// ── Recipient resolution ────────────────────────────────────────────────────
+// This endpoint has no login of its own (it must be callable by an
+// unauthenticated visitor right after booking), so it must never trust a
+// client-supplied `to` address — otherwise anyone could make the platform's
+// real domain send arbitrary email to arbitrary addresses (an open relay).
+// Instead, every send is tied to a real appointment: we look the appointment
+// up ourselves with the service-role key and derive the recipient from it,
+// so the caller can only ever reach the two people already party to that
+// appointment (the client who booked it, or the professional it was booked
+// with) — never anyone else.
+const supabaseAdmin = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+)
+
+const PROFESSIONAL_FACING_TYPES = new Set(['new_booking'])
+
+async function resolveRecipient(type: string, appointmentId: string, professionalId?: string) {
+  const { data: appt } = await supabaseAdmin
+    .from('appointments')
+    .select('id, professional_id, client_email')
+    .eq('id', appointmentId)
+    .single()
+
+  if (!appt) return { error: 'Appointment not found' }
+  if (professionalId && appt.professional_id !== professionalId) {
+    return { error: 'professional_id does not match appointment' }
+  }
+
+  if (PROFESSIONAL_FACING_TYPES.has(type)) {
+    const { data: prof } = await supabaseAdmin
+      .from('profiles').select('email').eq('id', appt.professional_id).single()
+    if (!prof?.email) return { error: 'Professional has no email on file' }
+    return { to: prof.email }
+  }
+
+  if (!appt.client_email) return { error: 'Appointment has no client email on file' }
+  return { to: appt.client_email }
+}
+
+// ── Minimal best-effort rate limiting ──────────────────────────────────────
+// In-memory, per server instance — it resets on cold start and doesn't share
+// state across instances, so it's not a complete defense on serverless, but
+// it stops a trivial burst from one connection/IP while a durable limiter
+// (e.g. an Upstash/Redis-backed one) isn't in place.
+const RATE_LIMIT_WINDOW_MS = 5 * 60 * 1000
+const RATE_LIMIT_MAX = 30
+const rateLimitHits = new Map<string, number[]>()
+
+function rateLimited(ip: string): boolean {
+  const now = Date.now()
+  const hits = (rateLimitHits.get(ip) || []).filter(t => now - t < RATE_LIMIT_WINDOW_MS)
+  hits.push(now)
+  rateLimitHits.set(ip, hits)
+  if (rateLimitHits.size > 5000) rateLimitHits.clear() // guard against unbounded growth
+  return hits.length > RATE_LIMIT_MAX
+}
 
 // ── Resend send ────────────────────────────────────────────────────────────
 async function sendEmail(to: string, subject: string, html: string) {
@@ -263,42 +322,44 @@ const templates: Record<string, (d: any) => { subject: string; html: string }> =
     `),
   }),
 
-  // Welcome after signup
-  welcome: (d) => ({
-    subject: '🌿 Bem-vindo ao Organiza+',
-    html: wrap(`
-      <h2 style="color:#2C3530;margin:0 0 6px;font-size:21px">Bem-vindo ao Organiza+! 🌿</h2>
-      <p style="color:#5A6660;margin:0 0 16px;font-size:15px">Olá, <strong>${esc(d.name)}</strong>! Sua conta foi criada com sucesso.</p>
-      <div style="background:#EAF3EC;border-radius:14px;padding:18px 20px;margin:16px 0">
-        <p style="margin:0 0 10px;color:#2C3530;font-size:14px;font-weight:700">Próximos passos:</p>
-        <p style="margin:0 0 7px;color:#2C3530;font-size:14px">✅ Complete seu perfil</p>
-        <p style="margin:0 0 7px;color:#2C3530;font-size:14px">📸 Adicione uma foto profissional</p>
-        <p style="margin:0 0 7px;color:#2C3530;font-size:14px">🕐 Configure seus horários</p>
-        <p style="margin:0;color:#2C3530;font-size:14px">🔗 Compartilhe seu link único</p>
-      </div>
-      <a href="https://organizaplusapp.com.br/onboarding"
-        style="display:inline-block;margin-top:16px;background:#2C3530;color:#FAFAF7;padding:13px 28px;border-radius:12px;font-size:14px;font-weight:700;text-decoration:none">
-        Completar meu perfil →
-      </a>
-    `),
-  }),
+  // NOTE: there used to be a `welcome` template here. It's removed — the
+  // signup Edge Function sends its own welcome email directly via Resend, so
+  // this copy was dead code (nothing ever called it) and, unlike every other
+  // template below, it had no appointment to tie a recipient check to.
 }
 
 // ── Handler ────────────────────────────────────────────────────────────────
 export async function POST(req: NextRequest) {
   console.log('[email] POST /api/email called')
 
+  const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown'
+  if (rateLimited(ip)) {
+    return NextResponse.json({ ok: false, error: 'Too many requests' }, { status: 429 })
+  }
+
   try {
     const body = await req.json()
     console.log('[email] Request body:', JSON.stringify({ ...body, html: undefined }))
 
-    const { type, to, appointment_id, professional_id, ...data } = body
+    // `to` is intentionally ignored if present — the recipient is always
+    // resolved server-side from appointment_id, never taken from the caller.
+    const { type, appointment_id, professional_id, ...data } = body
 
-    if (!to)   return NextResponse.json({ ok: false, error: 'Missing: to' },   { status: 400 })
+    if (!appointment_id) return NextResponse.json({ ok: false, error: 'Missing: appointment_id' }, { status: 400 })
     if (!type) return NextResponse.json({ ok: false, error: 'Missing: type' }, { status: 400 })
 
     const tmpl = templates[type]
     if (!tmpl) return NextResponse.json({ ok: false, error: `Unknown template type: ${type}` }, { status: 400 })
+
+    const recipient = await resolveRecipient(type, appointment_id, professional_id)
+    if ('error' in recipient) {
+      await logNotification({
+        appointment_id, professional_id: professional_id || null,
+        recipient: 'unresolved', event_type: type, status: 'skipped', error_message: recipient.error,
+      })
+      return NextResponse.json({ ok: false, error: recipient.error }, { status: 400 })
+    }
+    const to = recipient.to
 
     const { subject, html } = tmpl(data)
     const result = await sendEmail(to, subject, html)

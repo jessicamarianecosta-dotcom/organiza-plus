@@ -216,17 +216,20 @@ export default function Onboarding() {
     if (rows.length > 0) {
       await supabase.from('availability').insert(rows)
     }
-    // Save blocked slots
+    // Save blocked dates. This must write to `agenda_blocks` — the same
+    // table the dashboard's "Bloqueios" tab and the public booking page both
+    // read from (app/dashboard/page.tsx, app/p/[slug]/page.tsx). It used to
+    // write to a separate `blocked_slots` table that nothing else ever read,
+    // so dates blocked here had no effect on public availability.
     if (blockedSlots.length > 0) {
-      await supabase.from('blocked_slots').delete().eq('professional_id', pid)
-      await supabase.from('blocked_slots').insert(
+      await supabase.from('agenda_blocks').insert(
         blockedSlots.map(b => ({
           professional_id: pid,
-          blocked_date: b.date,
-          all_day: b.allDay,
-          start_time: b.startTime || null,
-          end_time: b.endTime || null,
-          reason: b.reason || null,
+          tipo: b.allDay ? 'dia_inteiro' as const : 'horario' as const,
+          data_inicial: b.date,
+          hora_inicio: b.allDay ? null : (b.startTime || null),
+          hora_fim: b.allDay ? null : (b.endTime || null),
+          motivo: b.reason || null,
         }))
       )
     }

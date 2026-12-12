@@ -122,9 +122,19 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
   }, [])
 
   useEffect(() => {
-    supabase.from('profiles').select('*').eq('slug', slug).single().then(({ data: p }) => {
+    // Public, unauthenticated page: select only the columns this page actually
+    // renders — never '*'. Row-level security on `profiles` only restricts
+    // which rows an anon visitor can read, not which columns, so a wildcard
+    // select would hand every visitor the professional's email and any other
+    // internal field (Stripe ids, etc.) over the network even if the UI never
+    // displays them.
+    supabase.from('profiles').select(
+      'id, name, slug, profession, bio, photo_url, whatsapp, city, state, specialties, online, in_person, crm_cro_crp, instagram, online_platform, online_price, presential_price, clinic_address, theme_color'
+    ).eq('slug', slug).single().then(({ data: p }) => {
       if (!p) { setNotFound(true); setLoading(false); return }
-      setProfile(p)
+      // `p` only has the public columns selected above, not every Profile
+      // field (email, plan, Stripe ids, ...) — this page never needs those.
+      setProfile(p as Profile)
       const tc = p.theme_color
       if (tc && THEMES[tc]) setTh(THEMES[tc])
       setTmpl(getTemplate(p.profession || ''))
@@ -201,13 +211,13 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
     const fmtPrice = apptPrice ? `R$ ${apptPrice.toLocaleString('pt-BR',{minimumFractionDigits:2})}` : undefined
     const modalityLabel = selModality === 'online' ? 'Online' : selModality === 'presencial' ? 'Presencial' : undefined
 
-    const { error } = await supabase.from('appointments').insert({
+    const { data: inserted, error } = await supabase.from('appointments').insert({
       professional_id:profile.id, client_name:clientName, client_phone:clientPhone,
       client_email:clientEmail||null, notes:notes||null,
       appt_date:selDate, appt_time:selTime+':00',
       appointment_type: selModality,
       appointment_price: apptPrice,
-    })
+    }).select('id').single()
     if (error?.code === '23505') {
       // Someone else booked this exact slot first (DB-level conflict guard)
       setTaken(prev => [...prev, selTime])
@@ -220,16 +230,18 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
     if (!error) {
       track(profile.id, 'booking_completed')
 
-      // Notify professional via email about new booking
-      if (profile.email) {
+      // Notify professional + client about the new booking. The recipient
+      // address is resolved server-side from appointment_id/professional_id
+      // (never trusted from this request) — see app/api/email/route.ts.
+      const apptId = inserted?.id
+      if (apptId) {
         fetch('/api/email', { method:'POST', headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({ type:'new_booking', to:profile.email, client:clientName, phone:clientPhone, date:selDate, time:selTime, notes:notes||undefined, modality:modalityLabel, price:fmtPrice }) })
-      }
+          body:JSON.stringify({ type:'new_booking', appointment_id:apptId, professional_id:profile.id, client:clientName, phone:clientPhone, date:selDate, time:selTime, notes:notes||undefined, modality:modalityLabel, price:fmtPrice }) })
 
-      // Notify client that booking was received (awaiting confirmation — NOT confirmed yet)
-      if (clientEmail) {
-        fetch('/api/email', { method:'POST', headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({ type:'booking_received', to:clientEmail, client:clientName, professional:profile.name, date:selDate, time:selTime, modality:modalityLabel, price:fmtPrice }) })
+        if (clientEmail) {
+          fetch('/api/email', { method:'POST', headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({ type:'booking_received', appointment_id:apptId, professional_id:profile.id, client:clientName, professional:profile.name, date:selDate, time:selTime, modality:modalityLabel, price:fmtPrice }) })
+        }
       }
 
       setStep('done')
