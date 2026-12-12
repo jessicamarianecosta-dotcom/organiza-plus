@@ -495,29 +495,22 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
               </div>
             </div>
             <div style={{ position:'relative' }}>
-              <div style={{ background:`linear-gradient(135deg, ${th.dark} 0%, ${th.dark}e0 100%)`, borderRadius:T.r24, padding:'36px', boxShadow:T.shadowXl, position:'relative', overflow:'hidden' }}>
-                <div style={{ position:'absolute', top:-40, right:-40, width:180, height:180, borderRadius:'50%', background:`${th.primary}18` }}/>
-                <div style={{ position:'absolute', bottom:-30, left:-30, width:120, height:120, borderRadius:'50%', background:`${th.primary}12` }}/>
-                <div style={{ position:'relative', zIndex:1 }}>
-                  <div style={{ width:56, height:56, borderRadius:T.r16, background:`${th.primary}30`, border:`1px solid ${th.primary}50`, display:'flex', alignItems:'center', justifyContent:'center', fontSize:26, marginBottom:20 }}>🎓</div>
-                  <h3 style={{ fontFamily:T.fontSerif, fontSize:20, color:T.cream, margin:'0 0 12px' }}>Formação & Abordagem</h3>
-                  <p style={{ fontSize:14, color:'rgba(255,255,255,0.55)', lineHeight:1.7, margin:'0 0 20px' }}>
-                    {profile.profession} com foco em abordagem humanizada e baseada em ciência.
-                  </p>
-                  <div style={{ display:'flex', flexWrap:'wrap', gap:8 }}>
-                    {(profile.specialties||[]).slice(0,4).map(s => (
-                      <span key={s} style={{ background:`${th.primary}25`, color:th.light, fontSize:11, fontWeight:600, padding:'5px 12px', borderRadius:T.r100, border:`1px solid ${th.primary}35` }}>{s}</span>
-                    ))}
+              {profile.photo_url ? (
+                <div style={{ borderRadius:T.r24, overflow:'hidden', boxShadow:T.shadowXl, aspectRatio:'4/5' }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={profile.photo_url} alt={profile.name} loading="lazy" decoding="async"
+                    style={{ width:'100%', height:'100%', objectFit:'cover', display:'block' }}/>
+                </div>
+              ) : (
+                <div style={{ background:`linear-gradient(135deg, ${th.dark} 0%, ${th.dark}e0 100%)`, borderRadius:T.r24, padding:'36px', boxShadow:T.shadowXl, position:'relative', overflow:'hidden', aspectRatio:'4/5', display:'flex', flexDirection:'column', justifyContent:'center' }}>
+                  <div style={{ position:'absolute', top:-40, right:-40, width:180, height:180, borderRadius:'50%', background:`${th.primary}18` }}/>
+                  <div style={{ position:'relative', zIndex:1 }}>
+                    <div style={{ width:56, height:56, borderRadius:T.r16, background:`${th.primary}30`, border:`1px solid ${th.primary}50`, display:'flex', alignItems:'center', justifyContent:'center', fontSize:26, marginBottom:20 }}>{tmpl?.icons.about || '💚'}</div>
+                    <h3 style={{ fontFamily:T.fontSerif, fontSize:20, color:T.cream, margin:'0 0 12px' }}>{profile.profession}</h3>
+                    {profile.crm_cro_crp && <p style={{ fontSize:14, color:'rgba(255,255,255,0.55)', lineHeight:1.7, margin:0 }}>{profile.crm_cro_crp}</p>}
                   </div>
                 </div>
-              </div>
-              <div style={{ position:'absolute', bottom:-20, right:-20, background:T.white, borderRadius:T.r16, padding:'14px 18px', boxShadow:T.shadowLg, display:'flex', alignItems:'center', gap:10, border:`1px solid ${T.nude}` }}>
-                <div style={{ width:36, height:36, borderRadius:'50%', background:th.glow, display:'flex', alignItems:'center', justifyContent:'center', fontSize:18 }}>⭐</div>
-                <div>
-                  <p style={{ fontWeight:700, fontSize:13, color:T.dark, margin:0 }}>Atendimento</p>
-                  <p style={{ fontSize:11, color:T.muted, margin:0 }}>de excelência</p>
-                </div>
-              </div>
+              )}
             </div>
           </div>
         </section>
