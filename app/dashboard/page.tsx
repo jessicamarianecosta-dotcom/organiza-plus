@@ -1134,6 +1134,17 @@ function parsePrice(s: string): number | null {
 
 const MAX_GALLERY_PHOTOS = 6
 
+const PALETTES = [
+  { id:'sage',       name:'Verde Sage',  primary:'#7A9E87', dark:'#2C3530' },
+  { id:'ocean',      name:'Azul Oceano', primary:'#4A7FA5', dark:'#1E3A4F' },
+  { id:'rose',       name:'Rosa Suave',  primary:'#C4788A', dark:'#4A2430' },
+  { id:'lavender',   name:'Lavanda',     primary:'#8A7AB5', dark:'#2E2448' },
+  { id:'terracotta', name:'Terracota',   primary:'#C47A5A', dark:'#4A2818' },
+  { id:'mint',       name:'Menta',       primary:'#5AA58A', dark:'#1A3D30' },
+  { id:'gold',       name:'Dourado',     primary:'#B8963E', dark:'#3D2E10' },
+  { id:'slate',      name:'Ardósia',     primary:'#607B8B', dark:'#1E2E38' },
+]
+
 function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>void }) {
   const [form, setForm] = useState({ name:'', bio:'', whatsapp:'', city:'', state:'', specialties:'', crm:'', instagram:'' })
   const [saving,  setSaving]  = useState(false)
@@ -1150,6 +1161,8 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
   const [testimonials, setTestimonials] = useState<Testimonial[]>([])
   const [newTesti, setNewTesti] = useState({ name:'', text:'' })
   const [savingTesti, setSavingTesti] = useState(false)
+  const [themeColor, setThemeColor] = useState('sage')
+  const [savingTheme, setSavingTheme] = useState(false)
   const [mod, setMod] = useState({
     online: false, in_person: false,
     online_platform: 'Google Meet',
@@ -1164,6 +1177,7 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
     setGalleryUrls(profile.gallery_urls||[])
     setIntroVideoUrl(profile.intro_video_url||null)
     setTestimonials(profile.testimonials||[])
+    setThemeColor(profile.theme_color||'sage')
     setMod({
       online:           profile.online            ?? false,
       in_person:        profile.in_person         ?? false,
@@ -1254,6 +1268,15 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
     }
   }
 
+  async function chooseTheme(id: string) {
+    if (!profile || id === themeColor) return
+    setThemeColor(id); setSavingTheme(true)
+    const { error } = await supabase.from('profiles').update({ theme_color: id }).eq('id', profile.id)
+    setSavingTheme(false)
+    if (error) { setMediaError('Não foi possível salvar a cor.'); return }
+    onSave()
+  }
+
   const MAX_TESTIMONIALS = 6
 
   async function addTestimonial() {
@@ -1311,6 +1334,35 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
     <div className="anim-fade">
       <h1 style={{ fontFamily:T.fontSerif, fontSize:28, color:T.dark, marginBottom:6 }}>Meu perfil</h1>
       <p style={{ fontSize:14, color:T.muted, marginBottom:24 }}>Essas informações aparecem na sua página pública.</p>
+
+      {/* ── IDENTIDADE VISUAL ── */}
+      <div style={{ background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, padding:24, marginBottom:20 }}>
+        <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:4 }}>
+          <div style={{ display:'flex', alignItems:'center', gap:10 }}>
+            <span style={{ fontSize:20 }}>🎨</span>
+            <h2 style={{ fontFamily:T.fontSerif, fontSize:19, color:T.dark, margin:0 }}>Identidade visual</h2>
+          </div>
+          {savingTheme && <span style={{ fontSize:12, color:T.muted }}>Salvando...</span>}
+        </div>
+        <p style={{ fontSize:13, color:T.muted, margin:'0 0 18px' }}>
+          Escolha a paleta de cores da sua página pública. A mudança é aplicada na hora.
+        </p>
+        <div style={{ display:'flex', flexWrap:'wrap', gap:14 }}>
+          {PALETTES.map(p => (
+            <button key={p.id} type="button" onClick={()=>chooseTheme(p.id)}
+              style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:6, background:'none', border:'none', cursor:'pointer', padding:4, fontFamily:T.fontSans }}>
+              <span style={{
+                width:40, height:40, borderRadius:'50%',
+                background:`linear-gradient(135deg, ${p.primary}, ${p.dark})`,
+                border: themeColor===p.id ? `3px solid ${T.dark}` : '3px solid transparent',
+                boxShadow: themeColor===p.id ? `0 0 0 2px ${T.white}, 0 0 0 4px ${p.primary}` : '0 1px 4px rgba(0,0,0,0.15)',
+                transition:'all 0.15s', display:'block',
+              }}/>
+              <span style={{ fontSize:11, color: themeColor===p.id ? T.dark : T.muted, fontWeight: themeColor===p.id ? 700 : 500 }}>{p.name}</span>
+            </button>
+          ))}
+        </div>
+      </div>
 
       {/* Photo */}
       <div style={{ background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, padding:24, marginBottom:20 }}>

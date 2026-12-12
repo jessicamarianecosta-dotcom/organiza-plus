@@ -46,6 +46,38 @@ function Reveal({ children, delay=0 }: { children: React.ReactNode; delay?: numb
   )
 }
 
+// ── Horizontal carousel with arrow navigation ──────────────────────────────
+function Carousel({ children, itemWidth, primary }: { children: React.ReactNode; itemWidth: string; primary: string }) {
+  const trackRef = useRef<HTMLDivElement>(null)
+  function scrollBy(dir: 1|-1) {
+    const el = trackRef.current; if (!el) return
+    const card = el.querySelector<HTMLElement>(':scope > *')
+    const step = card ? card.getBoundingClientRect().width + 18 : 300
+    el.scrollBy({ left: dir * step, behavior: 'smooth' })
+  }
+  return (
+    <div style={{ position:'relative' }}>
+      <div ref={trackRef} style={{ display:'flex', gap:18, overflowX:'auto', paddingBottom:8, scrollSnapType:'x mandatory', scrollbarWidth:'none' }}>
+        {Array.isArray(children) ? children.map((c, i) => (
+          <div key={i} style={{ scrollSnapAlign:'start', flex:`0 0 ${itemWidth}` }}>{c}</div>
+        )) : children}
+      </div>
+      {Array.isArray(children) && children.length > 1 && (
+        <div style={{ display:'flex', justifyContent:'center', gap:10, marginTop:16 }}>
+          <button type="button" onClick={()=>scrollBy(-1)} aria-label="Anterior"
+            style={{ width:36, height:36, borderRadius:'50%', border:`1.5px solid ${primary}40`, background:'#fff', color:primary, cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center' }}>
+            <ChevronLeft size={16}/>
+          </button>
+          <button type="button" onClick={()=>scrollBy(1)} aria-label="Próximo"
+            style={{ width:36, height:36, borderRadius:'50%', border:`1.5px solid ${primary}40`, background:'#fff', color:primary, cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center' }}>
+            <ChevronRight size={16}/>
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
 // ── Slot generator ─────────────────────────────────────────────────────────
 function genSlots(start:string, end:string, mins:number) {
   const slots: string[] = []
@@ -632,13 +664,13 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
             )}
 
             {profile.gallery_urls && profile.gallery_urls.length > 0 && (
-              <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(160px,1fr))', gap:14 }}>
+              <Carousel itemWidth="min(220px,70vw)" primary={th.primary}>
                 {profile.gallery_urls.map((url, i) => (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img key={url} src={url} alt={`Foto ${i+1} de ${profile.name}`} loading="lazy" decoding="async"
-                    style={{ width:'100%', aspectRatio:'1', objectFit:'cover', borderRadius:T.r16, boxShadow:T.shadowCard }}/>
+                    style={{ width:'100%', aspectRatio:'1', objectFit:'cover', borderRadius:T.r16, boxShadow:T.shadowCard, display:'block' }}/>
                 ))}
-              </div>
+              </Carousel>
             )}
           </div>
           </Reveal>
@@ -658,15 +690,15 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
                 O que dizem sobre <em style={{ color:th.primary, fontStyle:'italic' }}>meu atendimento</em>
               </h2>
             </div>
-            <div style={{ display:'flex', gap:18, overflowX:'auto', paddingBottom:8, scrollSnapType:'x mandatory' }}>
+            <Carousel itemWidth="min(320px,85vw)" primary={th.primary}>
               {profile.testimonials.map((t, i) => (
-                <div key={i} style={{ scrollSnapAlign:'start', flex:'0 0 min(320px,85vw)', background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, padding:'24px 22px', border:`1px solid ${th.pale}` }}>
+                <div key={i} style={{ height:'100%', background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, padding:'24px 22px', border:`1px solid ${th.pale}` }}>
                   <div style={{ fontSize:22, color:th.light, marginBottom:8, fontFamily:T.fontSerif }}>&ldquo;</div>
                   <p style={{ fontSize:14, color:T.dark, lineHeight:1.6, margin:'0 0 16px', fontStyle:'italic' }}>{t.text}</p>
                   <p style={{ fontSize:13, color:th.primary, fontWeight:700, margin:0 }}>— {t.name}</p>
                 </div>
               ))}
-            </div>
+            </Carousel>
           </div>
           </Reveal>
         </section>
