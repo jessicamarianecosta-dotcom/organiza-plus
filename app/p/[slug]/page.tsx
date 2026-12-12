@@ -4,6 +4,7 @@ import { supabase, Profile, Availability, ScheduleBreak } from '@/lib/supabase'
 import type { AgendaBlock } from '@/lib/ScheduleConfig'
 import { T, GlobalStyles } from '@/lib/ds'
 import { getTemplate } from '@/lib/templates'
+import { THEMES } from '@/lib/palettes'
 import { MapPin, Clock, Monitor, Heart, ArrowRight, Check, ChevronLeft, ChevronRight } from 'lucide-react'
 import { format, addDays, startOfDay } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
@@ -15,18 +16,6 @@ function WppIcon({ size=20 }: { size?: number }) {
       <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/>
     </svg>
   )
-}
-
-// ── Theme map ──────────────────────────────────────────────────────────────
-const THEMES: Record<string,{primary:string,dark:string,glow:string,pale:string,light:string,mid:string}> = {
-  sage:       { primary:'#7A9E87', dark:'#2C3530', glow:'#EAF3EC', pale:'#D6E8DA', light:'#A8C4AD', mid:'#4A7360' },
-  ocean:      { primary:'#4A7FA5', dark:'#1E3A4F', glow:'#E8F4FB', pale:'#C5DEEC', light:'#7AAECA', mid:'#2E5F80' },
-  rose:       { primary:'#C4788A', dark:'#4A2430', glow:'#FAF0F2', pale:'#EDD5DB', light:'#D9A0AE', mid:'#9E5265' },
-  lavender:   { primary:'#8A7AB5', dark:'#2E2448', glow:'#F2F0FA', pale:'#DAD5EC', light:'#B0A5D0', mid:'#6A5A95' },
-  terracotta: { primary:'#C47A5A', dark:'#4A2818', glow:'#FAF0EB', pale:'#EDD5C5', light:'#D9A080', mid:'#9E5A3A' },
-  mint:       { primary:'#5AA58A', dark:'#1A3D30', glow:'#E8F8F2', pale:'#C5E5D8', light:'#80C4A8', mid:'#3A856A' },
-  gold:       { primary:'#B8963E', dark:'#3D2E10', glow:'#FBF5E0', pale:'#EDD98C', light:'#D4B468', mid:'#987620' },
-  slate:      { primary:'#607B8B', dark:'#1E2E38', glow:'#EBF1F5', pale:'#C8D8E0', light:'#8FA5B3', mid:'#405B6B' },
 }
 
 // ── Scroll-reveal wrapper: fades/slides a section in once it enters view ──
@@ -383,133 +372,90 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
         </button>
       </nav>
 
-      {/* ── HERO: gradiente + avatar circular ────────────────────────────── */}
-      <section style={{
-        background:`linear-gradient(160deg, ${th.dark} 0%, ${th.dark}f0 55%, ${th.primary}30 100%)`,
-        position:'relative', overflow:'hidden',
-      }}>
-        {/* Decorative circles */}
-        <div style={{ position:'absolute', top:-120, right:-120, width:500, height:500, borderRadius:'50%', background:`${th.primary}12`, pointerEvents:'none' }}/>
-        <div style={{ position:'absolute', bottom:-80, left:-80, width:300, height:300, borderRadius:'50%', background:`${th.primary}08`, pointerEvents:'none' }}/>
-
-        {/* Profile content — centered column */}
-        <div className="fade-up" style={{ display:'flex', flexDirection:'column', alignItems:'center', position:'relative', zIndex:2, padding:'clamp(88px,14vw,120px) clamp(16px,5vw,32px) clamp(48px,8vw,80px)' }}>
-
-          {/* Circular avatar */}
-          <div style={{
-            width:'clamp(140px,26vw,172px)', height:'clamp(140px,26vw,172px)',
-            borderRadius:'50%', overflow:'hidden', flexShrink:0,
-            border:'4px solid rgba(255,255,255,0.9)',
-            boxShadow:`0 0 0 2px ${th.primary}60, 0 16px 48px rgba(0,0,0,0.5)`,
-            background:th.dark, display:'flex', alignItems:'center', justifyContent:'center', fontSize:56,
-          }}>
-            {profile.photo_url
-              ? <img src={profile.photo_url} alt={profile.name} loading="lazy" decoding="async"
-                  style={{ width:'100%', height:'100%', objectFit:'contain' }}/>
-              : <span>👩‍⚕️</span>}
+      {/* ── HERO: editorial, foto grande lado a lado com o texto ───────────── */}
+      <section style={{ background:th.dark, position:'relative', overflow:'hidden' }}>
+        <style>{`
+          .hero-grid { display:grid; grid-template-columns: 1fr; }
+          @media (min-width:900px) { .hero-grid { grid-template-columns: 0.85fr 1fr; align-items:stretch; } }
+        `}</style>
+        <div className="hero-grid fade-up">
+          {/* Large portrait photo */}
+          <div style={{ position:'relative', minHeight:'min(70vh,520px)', background:`linear-gradient(160deg, ${th.dark}, ${th.mid})` }}>
+            {profile.photo_url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={profile.photo_url} alt={profile.name} loading="eager" decoding="async"
+                style={{ position:'absolute', inset:0, width:'100%', height:'100%', objectFit:'cover' }}/>
+            ) : (
+              <div style={{ position:'absolute', inset:0, display:'flex', alignItems:'center', justifyContent:'center', fontSize:96 }}>👩‍⚕️</div>
+            )}
+            <div style={{ position:'absolute', inset:0, background:`linear-gradient(0deg, ${th.dark}cc 0%, transparent 35%, transparent 100%)` }}/>
           </div>
 
-          {/* Name card */}
-          <div style={{
-            background:'rgba(255,255,255,0.08)', backdropFilter:'blur(16px)',
-            border:'1px solid rgba(255,255,255,0.12)',
-            borderRadius:T.r16, padding:'clamp(14px,2.5vw,18px) clamp(22px,5vw,36px)',
-            textAlign:'center', marginTop:18,
-            maxWidth:'min(360px, 88vw)', width:'fit-content',
-          }}>
-            <p style={{ fontFamily:T.fontSerif, fontSize:'clamp(18px,4.5vw,22px)', color:'#FAFAF7', margin:'0 0 4px', letterSpacing:'-0.01em' }}>{profile.name}</p>
-            <p style={{ fontSize:'clamp(11px,2.5vw,13px)', color:'rgba(255,255,255,0.55)', margin:0 }}>
+          {/* Content */}
+          <div style={{ display:'flex', flexDirection:'column', justifyContent:'center', position:'relative', zIndex:2, padding:'clamp(40px,6vw,72px) clamp(20px,5vw,56px)' }}>
+            <div style={{ display:'flex', flexWrap:'wrap', gap:8, marginBottom:20 }}>
+              {profile.city && (
+                <span style={{ display:'inline-flex', alignItems:'center', gap:5, background:'rgba(255,255,255,0.1)', color:'rgba(255,255,255,0.75)', fontSize:12, fontWeight:500, padding:'5px 12px', borderRadius:T.r100, border:'1px solid rgba(255,255,255,0.15)' }}>
+                  <MapPin size={11}/> {profile.city}{profile.state?`, ${profile.state}`:''}
+                </span>
+              )}
+              {profile.online && (
+                <span style={{ display:'inline-flex', alignItems:'center', gap:5, background:'rgba(255,255,255,0.1)', color:'rgba(255,255,255,0.75)', fontSize:12, fontWeight:500, padding:'5px 12px', borderRadius:T.r100, border:'1px solid rgba(255,255,255,0.15)' }}>
+                  <Monitor size={11}/> Online
+                </span>
+              )}
+              {profile.in_person && (
+                <span style={{ display:'inline-flex', alignItems:'center', gap:5, background:'rgba(255,255,255,0.1)', color:'rgba(255,255,255,0.75)', fontSize:12, fontWeight:500, padding:'5px 12px', borderRadius:T.r100, border:'1px solid rgba(255,255,255,0.15)' }}>
+                  <Heart size={11}/> Presencial
+                </span>
+              )}
+            </div>
+
+            <p style={{ fontSize:'clamp(13px,2vw,15px)', color:th.light, fontWeight:700, letterSpacing:'0.02em', margin:'0 0 10px' }}>
               {profile.profession}{profile.crm_cro_crp?` · ${profile.crm_cro_crp}`:''}
             </p>
-          </div>
 
-          {/* Location / mode badges */}
-          <div style={{ display:'flex', flexWrap:'wrap', gap:8, justifyContent:'center', marginTop:22 }}>
-            {profile.city && (
-              <span style={{ display:'inline-flex', alignItems:'center', gap:5, background:'rgba(255,255,255,0.1)', color:'rgba(255,255,255,0.75)', fontSize:12, fontWeight:500, padding:'5px 12px', borderRadius:T.r100, border:'1px solid rgba(255,255,255,0.15)' }}>
-                <MapPin size={11}/> {profile.city}{profile.state?`, ${profile.state}`:''}
-              </span>
-            )}
-            {profile.online && (
-              <span style={{ display:'inline-flex', alignItems:'center', gap:5, background:'rgba(255,255,255,0.1)', color:'rgba(255,255,255,0.75)', fontSize:12, fontWeight:500, padding:'5px 12px', borderRadius:T.r100, border:'1px solid rgba(255,255,255,0.15)' }}>
-                <Monitor size={11}/> Online
-              </span>
-            )}
-            {profile.in_person && (
-              <span style={{ display:'inline-flex', alignItems:'center', gap:5, background:'rgba(255,255,255,0.1)', color:'rgba(255,255,255,0.75)', fontSize:12, fontWeight:500, padding:'5px 12px', borderRadius:T.r100, border:'1px solid rgba(255,255,255,0.15)' }}>
-                <Heart size={11}/> Presencial
-              </span>
-            )}
-          </div>
+            <h1 style={{ fontFamily:T.fontSerif, fontSize:'clamp(32px,5.5vw,56px)', color:'#FAFAF7', lineHeight:1.08, margin:'0 0 8px', letterSpacing:'-0.02em' }}>
+              {profile.name}
+            </h1>
 
-          {/* Headline */}
-          <h1 style={{ fontFamily:T.fontSerif, fontSize:'clamp(30px,5vw,54px)', color:'#FAFAF7', lineHeight:1.1, margin:'36px 0 22px', letterSpacing:'-0.02em', textAlign:'center', maxWidth:700 }}>
-            {tmpl?.hero.headline || 'Um atendimento profissional pensado para você.'}
-          </h1>
+            <h2 style={{ fontFamily:T.fontSerif, fontSize:'clamp(18px,2.6vw,26px)', fontWeight:400, fontStyle:'italic', color:th.light, lineHeight:1.3, margin:'4px 0 20px' }}>
+              {tmpl?.hero.headline || 'Um atendimento profissional pensado para você.'}
+            </h2>
 
-          {/* Subheadline */}
-          <p style={{ fontSize:'clamp(15px,2.2vw,18px)', color:'rgba(255,255,255,0.6)', lineHeight:1.75, margin:'0 0 38px', maxWidth:520, textAlign:'center' }}>
-            {tmpl?.hero.sub || 'Conecte-se com seus clientes de forma moderna, profissional e acolhedora.'}
-          </p>
+            <p style={{ fontSize:'clamp(14px,1.8vw,16px)', color:'rgba(255,255,255,0.6)', lineHeight:1.7, margin:'0 0 32px', maxWidth:460 }}>
+              {tmpl?.hero.sub || 'Conecte-se com seus clientes de forma moderna, profissional e acolhedora.'}
+            </p>
 
-          {/* CTA buttons */}
-          <div style={{ display:'flex', flexWrap:'wrap', gap:12, justifyContent:'center', marginBottom:22 }}>
-            <button onClick={scrollToBook} style={{
-              display:'flex', alignItems:'center', gap:10,
-              background:th.primary, color:'#FAFAF7',
-              padding:'clamp(13px,2.5vw,16px) clamp(24px,5vw,36px)',
-              borderRadius:T.r14, fontSize:'clamp(14px,2.5vw,16px)', fontWeight:700,
-              border:'none', cursor:'pointer', fontFamily:T.fontSans,
-              boxShadow:`0 8px 24px ${th.primary}55`, transition:'all 0.2s',
-            }}
-              onMouseEnter={e=>{e.currentTarget.style.transform='translateY(-2px)';e.currentTarget.style.boxShadow=`0 12px 32px ${th.primary}66`}}
-              onMouseLeave={e=>{e.currentTarget.style.transform='translateY(0)';e.currentTarget.style.boxShadow=`0 8px 24px ${th.primary}55`}}>
-              {tmpl?.hero.cta || 'Agendar consulta'} <ArrowRight size={17}/>
-            </button>
-            {wppLink && (
-              <a href={wppLink} target="_blank" rel="noopener" onClick={()=>track(profile!.id,'whatsapp_click')} style={{
+            <div style={{ display:'flex', flexWrap:'wrap', gap:12 }}>
+              <button onClick={scrollToBook} style={{
                 display:'flex', alignItems:'center', gap:10,
-                background:'#25D366', color:'#fff',
-                padding:'clamp(13px,2.5vw,16px) clamp(18px,4vw,28px)',
+                background:th.primary, color:'#FAFAF7',
+                padding:'clamp(13px,2.5vw,16px) clamp(24px,5vw,32px)',
                 borderRadius:T.r14, fontSize:'clamp(14px,2.5vw,16px)', fontWeight:700,
-                textDecoration:'none', fontFamily:T.fontSans, transition:'all 0.2s',
-                boxShadow:'0 8px 24px rgba(37,211,102,0.35)',
+                border:'none', cursor:'pointer', fontFamily:T.fontSans,
+                boxShadow:`0 8px 24px ${th.primary}55`, transition:'all 0.2s',
               }}
-                onMouseEnter={e=>{e.currentTarget.style.background='#1ebe5d';e.currentTarget.style.transform='translateY(-2px)';e.currentTarget.style.boxShadow='0 12px 32px rgba(37,211,102,0.5)'}}
-                onMouseLeave={e=>{e.currentTarget.style.background='#25D366';e.currentTarget.style.transform='translateY(0)';e.currentTarget.style.boxShadow='0 8px 24px rgba(37,211,102,0.35)'}}>
-                <WppIcon size={18}/> WhatsApp
-              </a>
-            )}
+                onMouseEnter={e=>{e.currentTarget.style.transform='translateY(-2px)';e.currentTarget.style.boxShadow=`0 12px 32px ${th.primary}66`}}
+                onMouseLeave={e=>{e.currentTarget.style.transform='translateY(0)';e.currentTarget.style.boxShadow=`0 8px 24px ${th.primary}55`}}>
+                {tmpl?.hero.cta || 'Agendar consulta'} <ArrowRight size={17}/>
+              </button>
+              {wppLink && (
+                <a href={wppLink} target="_blank" rel="noopener" onClick={()=>track(profile!.id,'whatsapp_click')} style={{
+                  display:'flex', alignItems:'center', gap:10,
+                  background:'#25D366', color:'#fff',
+                  padding:'clamp(13px,2.5vw,16px) clamp(18px,4vw,28px)',
+                  borderRadius:T.r14, fontSize:'clamp(14px,2.5vw,16px)', fontWeight:700,
+                  textDecoration:'none', fontFamily:T.fontSans, transition:'all 0.2s',
+                  boxShadow:'0 8px 24px rgba(37,211,102,0.35)',
+                }}
+                  onMouseEnter={e=>{e.currentTarget.style.background='#1ebe5d';e.currentTarget.style.transform='translateY(-2px)';e.currentTarget.style.boxShadow='0 12px 32px rgba(37,211,102,0.5)'}}
+                  onMouseLeave={e=>{e.currentTarget.style.background='#25D366';e.currentTarget.style.transform='translateY(0)';e.currentTarget.style.boxShadow='0 8px 24px rgba(37,211,102,0.35)'}}>
+                  <WppIcon size={18}/> WhatsApp
+                </a>
+              )}
+            </div>
           </div>
-
-          {/* Trust strip */}
-          <div style={{ display:'flex', flexWrap:'wrap', gap:'6px 16px', justifyContent:'center', alignItems:'center', marginBottom:48 }}>
-            <span style={{ fontSize:12, color:'rgba(255,255,255,0.6)', fontWeight:500 }}>⭐ 4,9/5 de satisfação</span>
-            <span style={{ color:'rgba(255,255,255,0.2)', fontSize:14, lineHeight:1 }}>·</span>
-            <span style={{ fontSize:12, color:'rgba(255,255,255,0.6)', fontWeight:500 }}>🔒 Atendimento com privacidade</span>
-            <span style={{ color:'rgba(255,255,255,0.2)', fontSize:14, lineHeight:1 }}>·</span>
-            <span style={{ fontSize:12, color:'rgba(255,255,255,0.6)', fontWeight:500 }}>📅 Agendamento em menos de 1 minuto</span>
-          </div>
-
-          {/* Stats row */}
-          <div style={{ display:'flex', gap:32, flexWrap:'wrap', justifyContent:'center' }}>
-            {[
-              { n:'8+', label:'Anos de experiência' },
-              { n:'500+', label:'Pacientes atendidos' },
-              { n:'100%', label:'Comprometimento' },
-            ].map(s => (
-              <div key={s.n} style={{ textAlign:'center' }}>
-                <p style={{ fontFamily:T.fontSerif, fontSize:28, color:th.light, margin:0, lineHeight:1 }}>{s.n}</p>
-                <p style={{ fontSize:12, color:'rgba(255,255,255,0.45)', margin:'4px 0 0', fontWeight:500 }}>{s.label}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Scroll indicator */}
-        <div style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:6, color:'rgba(255,255,255,0.3)', cursor:'pointer', paddingBottom:32 }} onClick={scrollToBook}>
-          <span style={{ fontSize:11, fontWeight:500 }}>Role para ver mais</span>
-          <div style={{ width:1, height:32, background:'rgba(255,255,255,0.2)' }}/>
         </div>
       </section>
 
@@ -593,19 +539,21 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
               </p>
             </div>
             {(() => {
-              const EXTRAS = tmpl?.specialties.extras || ['Atendimento Personalizado','Acompanhamento','Desenvolvimento','Bem-estar','Qualidade de Vida','Excelência']
-              const base = (profile.specialties && profile.specialties.length > 0) ? profile.specialties : (tmpl?.defaultSpecs || [])
-              let filled = [...base]
-              const remainder = filled.length % 3
-              if (remainder !== 0) {
-                const needed = 3 - remainder
-                const pool = EXTRAS.filter(e => !filled.includes(e))
-                filled = [...filled, ...pool.slice(0, needed)]
-              }
+              const list = (profile.specialties && profile.specialties.length > 0) ? profile.specialties : (tmpl?.defaultSpecs || [])
               return (
-                <div className="specs-grid" style={{ display:'grid', gap:12 }}>
-                  {filled.map(s => (
-                    <SpecCard key={s} label={s} icon={SPEC_ICONS[s]||'💚'} th={th}/>
+                <div style={{ display:'flex', flexWrap:'wrap', gap:12, justifyContent:'center' }}>
+                  {list.map(s => (
+                    <span key={s} style={{
+                      display:'inline-flex', alignItems:'center', gap:9,
+                      padding:'12px 22px', borderRadius:T.r100,
+                      background:T.white, border:`1.5px solid ${th.pale}`,
+                      fontSize:15, fontWeight:600, color:T.dark,
+                      boxShadow:T.shadowCard, transition:'all 0.2s',
+                    }}
+                      onMouseEnter={e=>{e.currentTarget.style.background=th.glow;e.currentTarget.style.borderColor=th.primary}}
+                      onMouseLeave={e=>{e.currentTarget.style.background=T.white;e.currentTarget.style.borderColor=th.pale}}>
+                      <span style={{ fontSize:18 }}>{SPEC_ICONS[s]||'💚'}</span> {s}
+                    </span>
                   ))}
                 </div>
               )
@@ -620,21 +568,24 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
         <div style={{ maxWidth:1080, margin:'0 auto' }}>
           <div style={{ textAlign:'center', marginBottom:56 }}>
             <div style={{ display:'inline-flex', alignItems:'center', gap:8, background:th.glow, border:`1px solid ${th.pale}`, borderRadius:T.r100, padding:'5px 14px', fontSize:12, fontWeight:700, color:th.primary, marginBottom:16 }}>
-              ✨ Por que me escolher
+              {tmpl?.icons.diff || '✨'} Diferenciais
             </div>
             <h2 style={{ fontFamily:T.fontSerif, fontSize:'clamp(26px,4vw,40px)', color:T.dark, margin:'0 0 12px' }}>
-              Um espaço seguro para <em style={{ color:th.primary, fontStyle:'italic' }}>sua evolução</em>
+              {tmpl?.differentials.title || 'Por que me escolher'}
             </h2>
+            <p style={{ fontSize:16, color:T.muted, maxWidth:500, margin:'0 auto' }}>
+              {tmpl?.differentials.sub || 'Um espaço seguro para a sua evolução.'}
+            </p>
           </div>
           <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(280px,1fr))', gap:20 }}>
-            {[
+            {(tmpl?.differentials.items || [
               { icon:'🫶', title:'Atendimento acolhedor', desc:'Um espaço de escuta genuína, sem julgamentos, onde você pode ser você mesmo.' },
               { icon:'🔬', title:'Baseado em ciência', desc:'Técnicas validadas cientificamente para promover seu bem-estar e saúde mental.' },
               { icon:'💻', title:'Online e presencial', desc:'Flexibilidade para você escolher o formato que funciona melhor para sua rotina.' },
               { icon:'🔒', title:'Ambiente sigiloso', desc:'Total confidencialidade. Tudo que você compartilha fica entre nós.' },
               { icon:'📈', title:'Evolução contínua', desc:'Acompanhamento personalizado com foco no seu crescimento e desenvolvimento.' },
               { icon:'⏰', title:'Pontualidade e respeito', desc:'Seu tempo é valioso. Sessões pontuais e totalmente dedicadas a você.' },
-            ].map(d => (
+            ]).map(d => (
               <DiffCard key={d.title} icon={d.icon} title={d.title} desc={d.desc} th={th}/>
             ))}
           </div>

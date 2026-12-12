@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { supabase, getUserSafe, withTimeout, Profile, Appointment, Testimonial } from '@/lib/supabase'
+import { PALETTE_GROUPS } from '@/lib/palettes'
 import { T, GlobalStyles, Btn, Badge, Input, Alert, ProgressBar } from '@/lib/ds'
 import DynamicSpecialties from '@/lib/DynamicSpecialties'
 import PhotoCropper from '@/lib/PhotoCropper'
@@ -1134,17 +1135,6 @@ function parsePrice(s: string): number | null {
 
 const MAX_GALLERY_PHOTOS = 6
 
-const PALETTES = [
-  { id:'sage',       name:'Verde Sage',  primary:'#7A9E87', dark:'#2C3530' },
-  { id:'ocean',      name:'Azul Oceano', primary:'#4A7FA5', dark:'#1E3A4F' },
-  { id:'rose',       name:'Rosa Suave',  primary:'#C4788A', dark:'#4A2430' },
-  { id:'lavender',   name:'Lavanda',     primary:'#8A7AB5', dark:'#2E2448' },
-  { id:'terracotta', name:'Terracota',   primary:'#C47A5A', dark:'#4A2818' },
-  { id:'mint',       name:'Menta',       primary:'#5AA58A', dark:'#1A3D30' },
-  { id:'gold',       name:'Dourado',     primary:'#B8963E', dark:'#3D2E10' },
-  { id:'slate',      name:'Ardósia',     primary:'#607B8B', dark:'#1E2E38' },
-]
-
 function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>void }) {
   const [form, setForm] = useState({ name:'', bio:'', whatsapp:'', city:'', state:'', specialties:'', crm:'', instagram:'' })
   const [saving,  setSaving]  = useState(false)
@@ -1344,22 +1334,32 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
           </div>
           {savingTheme && <span style={{ fontSize:12, color:T.muted }}>Salvando...</span>}
         </div>
-        <p style={{ fontSize:13, color:T.muted, margin:'0 0 18px' }}>
-          Escolha a paleta de cores da sua página pública. A mudança é aplicada na hora.
+        <p style={{ fontSize:13, color:T.muted, margin:'0 0 20px' }}>
+          Escolha a combinação de cores da sua página pública. A mudança é aplicada na hora.
         </p>
-        <div style={{ display:'flex', flexWrap:'wrap', gap:14 }}>
-          {PALETTES.map(p => (
-            <button key={p.id} type="button" onClick={()=>chooseTheme(p.id)}
-              style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:6, background:'none', border:'none', cursor:'pointer', padding:4, fontFamily:T.fontSans }}>
-              <span style={{
-                width:40, height:40, borderRadius:'50%',
-                background:`linear-gradient(135deg, ${p.primary}, ${p.dark})`,
-                border: themeColor===p.id ? `3px solid ${T.dark}` : '3px solid transparent',
-                boxShadow: themeColor===p.id ? `0 0 0 2px ${T.white}, 0 0 0 4px ${p.primary}` : '0 1px 4px rgba(0,0,0,0.15)',
-                transition:'all 0.15s', display:'block',
-              }}/>
-              <span style={{ fontSize:11, color: themeColor===p.id ? T.dark : T.muted, fontWeight: themeColor===p.id ? 700 : 500 }}>{p.name}</span>
-            </button>
+        <div style={{ display:'flex', flexDirection:'column', gap:18 }}>
+          {PALETTE_GROUPS.map(group => (
+            <div key={group.id}>
+              <p style={{ fontSize:12, fontWeight:700, color:T.muted, textTransform:'uppercase', letterSpacing:'0.05em', margin:'0 0 10px' }}>{group.label}</p>
+              <div style={{ display:'flex', flexWrap:'wrap', gap:12 }}>
+                {group.swatches.map(p => (
+                  <button key={p.id} type="button" onClick={()=>chooseTheme(p.id)} title={p.name}
+                    style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:6, background:'none', border:'none', cursor:'pointer', padding:4, fontFamily:T.fontSans }}>
+                    <span style={{
+                      display:'flex', width:64, height:36, borderRadius:T.r10, overflow:'hidden',
+                      border: themeColor===p.id ? `2.5px solid ${T.dark}` : '1px solid rgba(0,0,0,0.08)',
+                      boxShadow: themeColor===p.id ? `0 0 0 3px ${p.primary}33` : '0 1px 3px rgba(0,0,0,0.1)',
+                      transition:'all 0.15s',
+                    }}>
+                      <span style={{ flex:1, background:p.light }}/>
+                      <span style={{ flex:1, background:p.primary }}/>
+                      <span style={{ flex:1, background:p.dark }}/>
+                    </span>
+                    <span style={{ fontSize:10.5, color: themeColor===p.id ? T.dark : T.muted, fontWeight: themeColor===p.id ? 700 : 500 }}>{p.name}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
           ))}
         </div>
       </div>
