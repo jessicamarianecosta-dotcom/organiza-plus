@@ -14,7 +14,7 @@ import { AgendaBlocksSection, AgendaBlock } from '@/lib/ScheduleConfig'
 import { buildWaLink } from '@/lib/whatsapp'
 import { buildPixPayload } from '@/lib/pix'
 import type { WaMessageType, WaData } from '@/lib/whatsapp'
-import { LayoutDashboard, Calendar, Users, Clock, Settings, Globe, LogOut, TrendingUp, CreditCard, ExternalLink, CheckCircle, XCircle, X, Menu, ChevronRight, ChevronDown, Bell, MessageCircle, Wallet } from 'lucide-react'
+import { LayoutDashboard, Calendar, Users, Clock, Settings, Globe, LogOut, TrendingUp, CreditCard, ExternalLink, X, Menu, ChevronRight, ChevronDown, Bell, MessageCircle, Wallet } from 'lucide-react'
 
 const DAYS = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb']
 
@@ -58,7 +58,6 @@ function DashboardContent() {
   const [tab, setTab] = useState<Tab>('dashboard')
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [toast, setToast] = useState('')
-  const [hasSchedule, setHasSchedule] = useState(false)
   const [notifErrors, setNotifErrors] = useState<Record<string, string>>({})
   const [confirmModal, setConfirmModal] = useState<Appointment|null>(null)
   const [confirmType, setConfirmType] = useState<'presencial'|'online'>('presencial')
@@ -83,12 +82,8 @@ function DashboardContent() {
       if (!p) { router.push('/onboarding'); return }
       if (!p.onboarding_done) { router.push('/onboarding'); return }
       setProfile(p)
-      const [{ data: a }, { count: schedCount }] = await Promise.all([
-        supabase.from('appointments').select('*').eq('professional_id', user.id).order('appt_date',{ascending:true}).order('appt_time',{ascending:true}).limit(100),
-        supabase.from('availability').select('*', { count:'exact', head:true }).eq('professional_id', user.id).eq('active', true),
-      ])
+      const { data: a } = await supabase.from('appointments').select('*').eq('professional_id', user.id).order('appt_date',{ascending:true}).order('appt_time',{ascending:true}).limit(100)
       setAppointments(a || [])
-      setHasSchedule((schedCount || 0) > 0)
       setLoading(false)
       if (params.get('payment') === 'success') setToast('🎉 Pagamento confirmado! Plano ativado.')
     } catch {
@@ -326,35 +321,8 @@ function DashboardContent() {
   const pending = appointments.filter(a => a.status === 'pending')
   const totalClients = new Set(appointments.map(a => a.client_phone)).size
 
-  const nowTimeStr = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`
-  const nextAppt = appointments.find(a => a.status !== 'cancelled' && (a.appt_date > today || (a.appt_date === today && a.appt_time > nowTimeStr)))
-
-  const nonCancelled = appointments.filter(a => a.status !== 'cancelled')
-  const confirmed = appointments.filter(a => a.status === 'confirmed' || a.status === 'completed')
-  const confirmRate = nonCancelled.length > 0 ? Math.round(confirmed.length / nonCancelled.length * 100) : 0
-
-  const thisMonthStr = `${today.slice(0,7)}`
-  const prevPhones = new Set(appointments.filter(a => !a.appt_date.startsWith(thisMonthStr)).map(a => a.client_phone))
-  const newPatientsMonth = new Set(appointments.filter(a => a.appt_date.startsWith(thisMonthStr) && !prevPhones.has(a.client_phone)).map(a => a.client_phone)).size
-
   const in7Str = new Date(now.getTime() + 7*24*60*60*1000).toISOString().split('T')[0]
   const upcomingAppts = appointments.filter(a => a.appt_date > today && a.appt_date <= in7Str && a.status !== 'cancelled')
-
-  const profileChecks = [
-    { label:'Foto de perfil',          done:!!profile?.photo_url },
-    { label:'WhatsApp',                done:!!profile?.whatsapp },
-    { label:'Horários configurados',   done:hasSchedule },
-    { label:'Especialidades',          done:(profile?.specialties||[]).length > 0 },
-    { label:'Biografia',               done:!!profile?.bio },
-    { label:'Instagram',               done:!!profile?.instagram },
-  ]
-  const completionPct = Math.round(profileChecks.filter(c=>c.done).length / profileChecks.length * 100)
-
-  const alerts: string[] = []
-  if (pending.length > 0) alerts.push(`${pending.length} agendamento${pending.length>1?'s':''} aguardando confirmação`)
-  if (!profile?.bio) alerts.push('Complete sua biografia para atrair mais pacientes')
-  if (!profile?.photo_url) alerts.push('Adicione uma foto de perfil ao seu cadastro')
-  if (!hasSchedule) alerts.push('Configure seus horários de atendimento')
 
   const sidebarW = 224
 
@@ -686,6 +654,19 @@ function DashboardContent() {
         {tab==='dashboard' && (
           <div className="anim-fade">
             <style>{`@media(max-width:1024px){.dash-cols{grid-template-columns:1fr!important}}`}</style>
+            <style>{`
+              .appt-card{ display:flex; flex-wrap:wrap; align-items:flex-start; gap:14px; padding:16px 20px; border-bottom:1px solid ${T.nude}; }
+              .appt-date{ display:flex; flex-direction:row; align-items:center; gap:4px; min-width:76px; }
+              .appt-actions{ display:flex; flex-wrap:wrap; gap:8px; margin-top:4px; }
+              .appt-actions button{ white-space:nowrap; }
+              @media(max-width:640px){
+                .appt-card{ flex-direction:column; gap:10px; padding:14px 16px; }
+                .appt-date{ flex-direction:row; justify-content:flex-start; width:100%; gap:8px; }
+                .appt-badges{ width:100%; display:flex; flex-wrap:wrap; gap:6px; justify-content:flex-start!important; }
+                .appt-actions{ width:100%; }
+                .appt-actions button{ flex:1 1 auto; justify-content:center; }
+              }
+            `}</style>
 
             {/* Greeting */}
             <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', marginBottom:24, flexWrap:'wrap', gap:12 }}>
@@ -703,30 +684,31 @@ function DashboardContent() {
               </div>
             </div>
 
-            {/* KPI row */}
-            <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(140px,1fr))', gap:14, marginBottom:24 }}>
-              {[
-                { icon:'📅', label:'Hoje',           value:String(todayAppts.length),   sub:'agendamentos',        color:T.sage  },
-                { icon:'👥', label:'Pacientes',       value:String(totalClients),         sub:'cadastrados',         color:T.blue  },
-                { icon:'⏳', label:'Próxima',         value:nextAppt?nextAppt.appt_time.slice(0,5):'—', sub:nextAppt?nextAppt.client_name.split(' ')[0]:'sem consulta', color:T.amber },
-                { icon:'⭐', label:'Confirmações',    value:`${confirmRate}%`,            sub:'taxa de confirmação', color:'#7c3aed' },
-                { icon:'🔥', label:'Novos',           value:String(newPatientsMonth),     sub:'pacientes este mês',  color:T.red   },
-                { icon:'👁️', label:'Visualizações',  value:'—',                          sub:'analytics em breve',  color:T.muted },
-              ].map(c=>(
-                <div key={c.label} style={{ background:T.white, borderRadius:T.r20, padding:'18px 20px', boxShadow:T.shadowCard }}>
-                  <div style={{ fontSize:20, marginBottom:8 }}>{c.icon}</div>
-                  <p style={{ fontSize:10, fontWeight:700, color:T.muted, textTransform:'uppercase', letterSpacing:'0.08em', margin:0 }}>{c.label}</p>
-                  <p style={{ fontSize:28, fontWeight:800, color:T.dark, margin:'5px 0 2px', lineHeight:1 }}>{c.value}</p>
-                  <p style={{ fontSize:11, color:c.color, fontWeight:500, margin:0 }}>{c.sub}</p>
-                </div>
-              ))}
+            {/* Atalhos rápidos */}
+            <div style={{ background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, padding:'16px 20px', marginBottom:20 }}>
+              <h3 style={{ fontFamily:T.fontSerif, fontSize:15, color:T.dark, margin:'0 0 14px' }}>Atalhos rápidos</h3>
+              <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(120px,1fr))', gap:8 }}>
+                {[
+                  { icon:'📅', label:'Nova consulta',   fn:()=>setTab('agenda')    },
+                  { icon:'👥', label:'Ver clientes',    fn:()=>setTab('clientes')  },
+                  { icon:'🚫', label:'Bloquear agenda', fn:()=>setTab('horarios')  },
+                  { icon:'👤', label:'Editar perfil',   fn:()=>setTab('perfil')    },
+                  { icon:'🔗', label:'Copiar link',     fn:()=>{ if(profile) navigator.clipboard.writeText(`${window.location.origin}/p/${profile.slug}`).then(()=>setToast('🔗 Link copiado!')).catch(()=>{}) } },
+                  { icon:'🌐', label:'Abrir página',    fn:()=>{ if(profile) window.open(`/p/${profile.slug}`,'_blank') } },
+                ].map(a=>(
+                  <button key={a.label} onClick={a.fn}
+                    style={{ display:'flex', flexDirection:'column', alignItems:'flex-start', gap:5, padding:'12px', background:T.off, border:`1px solid ${T.nude}`, borderRadius:T.r14, cursor:'pointer', fontFamily:T.fontSans, transition:'all 0.15s' }}
+                    onMouseEnter={e=>{(e.currentTarget as HTMLElement).style.background=T.sageG;(e.currentTarget as HTMLElement).style.borderColor=T.sageP}}
+                    onMouseLeave={e=>{(e.currentTarget as HTMLElement).style.background=T.off;(e.currentTarget as HTMLElement).style.borderColor=T.nude}}>
+                    <span style={{ fontSize:18 }}>{a.icon}</span>
+                    <span style={{ fontSize:11, fontWeight:600, color:T.dark, lineHeight:1.3 }}>{a.label}</span>
+                  </button>
+                ))}
+              </div>
             </div>
 
-            {/* Two-column layout */}
-            <div style={{ display:'grid', gridTemplateColumns:'1fr 300px', gap:20, alignItems:'start' }} className="dash-cols">
-
-              {/* LEFT: Timeline + Próximos 7 dias */}
-              <div style={{ display:'flex', flexDirection:'column', gap:20 }}>
+            {/* Agenda de hoje + Próximos 7 dias */}
+            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:20, alignItems:'start' }} className="dash-cols">
 
                 {/* Timeline de hoje */}
                 <div style={{ background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, overflow:'hidden' }}>
@@ -862,99 +844,6 @@ function DashboardContent() {
                   })()}
                 </div>
 
-              </div>
-
-              {/* RIGHT: Atalhos + Página + Avisos */}
-              <div style={{ display:'flex', flexDirection:'column', gap:16 }}>
-
-                {/* Atalhos rápidos */}
-                <div style={{ background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, padding:'16px 20px' }}>
-                  <h3 style={{ fontFamily:T.fontSerif, fontSize:15, color:T.dark, margin:'0 0 14px' }}>Atalhos rápidos</h3>
-                  <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8 }}>
-                    {[
-                      { icon:'📅', label:'Nova consulta',   fn:()=>setTab('agenda')    },
-                      { icon:'👥', label:'Ver clientes',    fn:()=>setTab('clientes')  },
-                      { icon:'🚫', label:'Bloquear agenda', fn:()=>setTab('horarios')  },
-                      { icon:'👤', label:'Editar perfil',   fn:()=>setTab('perfil')    },
-                      { icon:'🔗', label:'Copiar link',     fn:()=>{ if(profile) navigator.clipboard.writeText(`${window.location.origin}/p/${profile.slug}`).then(()=>setToast('🔗 Link copiado!')).catch(()=>{}) } },
-                      { icon:'🌐', label:'Abrir página',    fn:()=>{ if(profile) window.open(`/p/${profile.slug}`,'_blank') } },
-                    ].map(a=>(
-                      <button key={a.label} onClick={a.fn}
-                        style={{ display:'flex', flexDirection:'column', alignItems:'flex-start', gap:5, padding:'12px', background:T.off, border:`1px solid ${T.nude}`, borderRadius:T.r14, cursor:'pointer', fontFamily:T.fontSans, transition:'all 0.15s' }}
-                        onMouseEnter={e=>{(e.currentTarget as HTMLElement).style.background=T.sageG;(e.currentTarget as HTMLElement).style.borderColor=T.sageP}}
-                        onMouseLeave={e=>{(e.currentTarget as HTMLElement).style.background=T.off;(e.currentTarget as HTMLElement).style.borderColor=T.nude}}>
-                        <span style={{ fontSize:18 }}>{a.icon}</span>
-                        <span style={{ fontSize:11, fontWeight:600, color:T.dark, lineHeight:1.3 }}>{a.label}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Sua página */}
-                <div style={{ background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, overflow:'hidden' }}>
-                  <div style={{ padding:'16px 20px', borderBottom:`1px solid ${T.nude}` }}>
-                    <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:10 }}>
-                      <h3 style={{ fontFamily:T.fontSerif, fontSize:15, color:T.dark, margin:0 }}>Sua página</h3>
-                      {profile && (
-                        <Link href={`/p/${profile.slug}`} target="_blank" style={{ fontSize:11, color:T.sage, fontWeight:600, textDecoration:'none', display:'flex', alignItems:'center', gap:3 }}>
-                          Ver <ExternalLink size={11}/>
-                        </Link>
-                      )}
-                    </div>
-                    <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:14 }}>
-                      <div style={{ flex:1, height:6, background:T.nude, borderRadius:3, overflow:'hidden' }}>
-                        <div style={{ height:'100%', width:`${completionPct}%`, background:completionPct===100?T.sage:T.amber, borderRadius:3, transition:'width 0.4s' }}/>
-                      </div>
-                      <span style={{ fontSize:11, fontWeight:700, color:completionPct===100?T.sage:T.amber, flexShrink:0 }}>{completionPct}%</span>
-                    </div>
-                    <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8 }}>
-                      {[
-                        { label:'Agendamentos', value:String(appointments.length), icon:'📅' },
-                        { label:'Clientes',     value:String(totalClients),        icon:'👥' },
-                        { label:'Visualizações',value:'—',                         icon:'👁️' },
-                        { label:'WhatsApp',     value:'—',                         icon:'📱' },
-                      ].map(s=>(
-                        <div key={s.label} style={{ background:T.off, borderRadius:T.r12, padding:'9px 11px' }}>
-                          <p style={{ fontSize:10, color:T.muted, fontWeight:600, margin:0 }}>{s.icon} {s.label}</p>
-                          <p style={{ fontSize:18, fontWeight:800, color:T.dark, margin:'3px 0 0', lineHeight:1 }}>{s.value}</p>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                  {/* Checklist */}
-                  <div style={{ padding:'12px 20px' }}>
-                    <p style={{ fontSize:10, fontWeight:700, color:T.muted, textTransform:'uppercase', letterSpacing:'0.07em', margin:'0 0 10px' }}>Checklist do perfil</p>
-                    <div style={{ display:'flex', flexDirection:'column', gap:7 }}>
-                      {profileChecks.map(c=>(
-                        <div key={c.label} style={{ display:'flex', alignItems:'center', gap:8 }}>
-                          {c.done
-                            ? <CheckCircle size={14} color={T.sage}/>
-                            : <XCircle size={14} color={T.nude}/>}
-                          <span style={{ fontSize:12, color:c.done?T.dark:T.muted }}>{c.label}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Avisos inteligentes */}
-                {alerts.length > 0 && (
-                  <div style={{ background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, padding:'16px 20px' }}>
-                    <h3 style={{ fontFamily:T.fontSerif, fontSize:15, color:T.dark, margin:'0 0 12px', display:'flex', alignItems:'center', gap:7 }}>
-                      <Bell size={14} style={{color:T.amber}}/> Avisos
-                    </h3>
-                    <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
-                      {alerts.map((al,i)=>(
-                        <div key={i} style={{ display:'flex', gap:8, padding:'9px 12px', background:T.amberL, border:`1px solid ${T.amberB}`, borderRadius:T.r12 }}>
-                          <span style={{ fontSize:12, flexShrink:0 }}>⚠️</span>
-                          <span style={{ fontSize:12, color:T.amber, fontWeight:500, lineHeight:1.4 }}>{al}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-              </div>
             </div>
           </div>
         )}
@@ -971,22 +860,31 @@ function DashboardContent() {
                   {profile && <Link href={`/p/${profile.slug}`} target="_blank" style={{ color:T.sage, fontSize:13, fontWeight:600 }}>Ver minha página →</Link>}
                 </div>
               ) : appointments.map(a=>(
-                <div key={a.id} style={{ display:'flex', alignItems:'center', gap:14, padding:'14px 20px', borderBottom:`1px solid ${T.nude}` }}>
-                  <div style={{ textAlign:'center', minWidth:52 }}>
-                    <p style={{ fontSize:10, color:T.muted, margin:0, fontWeight:600 }}>{DAYS[new Date(a.appt_date+'T12:00').getDay()]}</p>
-                    <p style={{ fontWeight:800, fontSize:20, color:T.dark, margin:'2px 0' }}>{a.appt_date.split('-')[2]}</p>
-                    <p style={{ fontSize:11, color:T.sage, fontWeight:700, margin:0 }}>{a.appt_time.slice(0,5)}</p>
+                <div key={a.id} className="appt-card">
+                  {/* Data/horário */}
+                  <div className="appt-date" style={{ minWidth:76 }}>
+                    <span style={{ fontSize:11, color:T.muted, fontWeight:600 }}>{DAYS[new Date(a.appt_date+'T12:00').getDay()]} {a.appt_date.split('-')[2]}</span>
+                    <span style={{ background:T.sageG, color:T.sage, fontSize:13, fontWeight:800, padding:'3px 9px', borderRadius:T.r10 }}>{a.appt_time.slice(0,5)}</span>
                   </div>
-                  <div style={{ flex:1, minWidth:0 }}>
-                    <p style={{ fontWeight:600, fontSize:14, color:T.dark, margin:0 }}>{a.client_name}</p>
-                    <div style={{ display:'flex', alignItems:'center', gap:6, flexWrap:'wrap' }}>
-                      <span style={{ fontSize:12, color:T.muted }}>{a.client_phone}{a.client_email?` · ${a.client_email}`:''}</span>
-                      {a.appointment_type && <span style={{ fontSize:10, fontWeight:700, padding:'2px 8px', borderRadius:T.r100, background:a.appointment_type==='online'?T.blueL:T.sageG, color:a.appointment_type==='online'?T.blue:T.sage }}>{a.appointment_type==='online'?'💻 Online':'📍 Presencial'}</span>}
-                      {a.appointment_price && <span style={{ fontSize:11, color:T.mid, fontWeight:600 }}>R$ {a.appointment_price.toLocaleString('pt-BR',{minimumFractionDigits:2})}</span>}
+
+                  {/* Paciente: nome com espaço próprio, telefone e e-mail em linhas separadas */}
+                  <div style={{ flex:'1 1 200px', minWidth:160 }}>
+                    <p style={{ fontWeight:700, fontSize:14, color:T.dark, margin:0, wordBreak:'break-word' }}>{a.client_name}</p>
+                    <div style={{ display:'flex', flexDirection:'column', gap:2, marginTop:3 }}>
+                      {a.client_phone && <span style={{ fontSize:12, color:T.muted }}>📞 {a.client_phone}</span>}
+                      {a.client_email && <span style={{ fontSize:12, color:T.muted, wordBreak:'break-all' }}>✉️ {a.client_email}</span>}
                     </div>
-                    {a.notes && <p style={{ fontSize:12, color:T.mid, fontStyle:'italic', margin:'2px 0 0' }}>"{a.notes}"</p>}
+                    {a.notes && <p style={{ fontSize:12, color:T.mid, fontStyle:'italic', margin:'4px 0 0' }}>"{a.notes}"</p>}
                   </div>
-                  <div style={{ display:'flex', alignItems:'center', gap:8, flexWrap:'wrap', justifyContent:'flex-end' }}>
+
+                  {/* Modalidade + valor, em destaque */}
+                  <div style={{ display:'flex', flexDirection:'column', gap:5, alignItems:'flex-start', minWidth:110 }}>
+                    {a.appointment_type && <span style={{ fontSize:11, fontWeight:700, padding:'3px 9px', borderRadius:T.r100, background:a.appointment_type==='online'?T.blueL:T.sageG, color:a.appointment_type==='online'?T.blue:T.sage }}>{a.appointment_type==='online'?'💻 Online':'📍 Presencial'}</span>}
+                    {a.appointment_price && <span style={{ fontSize:13, color:T.dark, fontWeight:700 }}>R$ {a.appointment_price.toLocaleString('pt-BR',{minimumFractionDigits:2})}</span>}
+                  </div>
+
+                  {/* Status do agendamento e do pagamento, separados */}
+                  <div className="appt-badges" style={{ display:'flex', flexDirection:'column', alignItems:'flex-end', gap:6, minWidth:100 }}>
                     <StatusBadge status={a.status}/>
                     {profile?.plan==='premium' && a.payment_status && a.payment_status !== 'none' && (
                       <span style={{ fontSize:10, fontWeight:700, padding:'3px 9px', borderRadius:T.r100, whiteSpace:'nowrap',
@@ -995,21 +893,25 @@ function DashboardContent() {
                         {a.payment_status==='pending_advance' ? '💸 Adiantam. pendente' : a.payment_status==='advance_paid' ? '💸 Saldo pendente' : '✅ Pago'}
                       </span>
                     )}
+                  </div>
+
+                  {/* Ações */}
+                  <div className="appt-actions">
                     {a.status==='pending' && <>
-                      <button onClick={()=>onClickConfirm(a)} style={{ background:T.sage, color:T.cream, border:'none', borderRadius:T.r10, padding:'6px 11px', cursor:'pointer', fontSize:12, fontWeight:600 }}>✓</button>
-                      <button onClick={()=>onClickCancel(a)} style={{ background:T.redL, color:T.red, border:'none', borderRadius:T.r10, padding:'6px 11px', cursor:'pointer', fontSize:12, fontWeight:600 }}>✗</button>
+                      <button onClick={()=>onClickConfirm(a)} style={{ background:T.sage, color:T.cream, border:'none', borderRadius:T.r10, padding:'7px 13px', cursor:'pointer', fontSize:12, fontWeight:600 }}>✓ Confirmar</button>
+                      <button onClick={()=>onClickCancel(a)} style={{ background:T.redL, color:T.red, border:'none', borderRadius:T.r10, padding:'7px 13px', cursor:'pointer', fontSize:12, fontWeight:600 }}>✗ Recusar</button>
                     </>}
                     {a.status==='confirmed' && <>
                       {a.appointment_type==='online' && (
-                        <button onClick={()=>setEditingLink({id:a.id,value:a.meeting_link||''})} style={{ background:T.blueL, color:T.blue, border:'none', borderRadius:T.r10, padding:'6px 11px', cursor:'pointer', fontSize:11, fontWeight:600 }}>🔗 Link</button>
+                        <button onClick={()=>setEditingLink({id:a.id,value:a.meeting_link||''})} style={{ background:T.blueL, color:T.blue, border:'none', borderRadius:T.r10, padding:'7px 13px', cursor:'pointer', fontSize:12, fontWeight:600 }}>🔗 Link</button>
                       )}
-                      <button onClick={()=>updateStatus(a.id,'completed')} style={{ background:T.blueL, color:T.blue, border:'none', borderRadius:T.r10, padding:'6px 11px', cursor:'pointer', fontSize:12, fontWeight:600 }}>Concluir</button>
+                      <button onClick={()=>updateStatus(a.id,'completed')} style={{ background:T.blueL, color:T.blue, border:'none', borderRadius:T.r10, padding:'7px 13px', cursor:'pointer', fontSize:12, fontWeight:600 }}>Concluir</button>
                     </>}
                     {profile?.plan==='premium' && a.payment_status==='pending_advance' && (
-                      <button onClick={()=>setPaymentModal({appt:a, kind:'advance'})} style={{ background:T.sage, color:T.cream, border:'none', borderRadius:T.r10, padding:'6px 11px', cursor:'pointer', fontSize:11, fontWeight:600 }}>💰 Marcar pago</button>
+                      <button onClick={()=>setPaymentModal({appt:a, kind:'advance'})} style={{ background:T.sage, color:T.cream, border:'none', borderRadius:T.r10, padding:'7px 13px', cursor:'pointer', fontSize:12, fontWeight:600 }}>💰 Marcar pago</button>
                     )}
                     {profile?.plan==='premium' && a.payment_status==='advance_paid' && (
-                      <button onClick={()=>setPaymentModal({appt:a, kind:'balance'})} style={{ background:T.sage, color:T.cream, border:'none', borderRadius:T.r10, padding:'6px 11px', cursor:'pointer', fontSize:11, fontWeight:600 }}>💰 Marcar saldo pago</button>
+                      <button onClick={()=>setPaymentModal({appt:a, kind:'balance'})} style={{ background:T.sage, color:T.cream, border:'none', borderRadius:T.r10, padding:'7px 13px', cursor:'pointer', fontSize:12, fontWeight:600 }}>💰 Marcar saldo pago</button>
                     )}
                     {profile?.whatsapp && a.client_phone && a.status !== 'cancelled' && (profile?.plan==='premium' && (a.payment_status==='pending_advance' || a.payment_status==='advance_paid') ? (
                       <button title="Lembrete de pagamento" onClick={()=>openWa(a.client_phone, 'payment_reminder', {
@@ -1018,7 +920,7 @@ function DashboardContent() {
                         appt_time:a.appt_time.slice(0,5),
                         price: a.appointment_price ? `R$ ${a.appointment_price.toLocaleString('pt-BR',{minimumFractionDigits:2})}` : undefined,
                         balance_value: `R$ ${((a.payment_status==='pending_advance' ? (a.advance_requested||0) : (a.appointment_price||0)-(a.advance_paid||0))).toLocaleString('pt-BR',{minimumFractionDigits:2})}`,
-                      })} style={{ background:T.amberL, color:T.amber, border:`1px solid ${T.amber}`, borderRadius:T.r10, padding:'6px 8px', cursor:'pointer', fontSize:12, display:'flex', alignItems:'center', gap:4, fontFamily:T.fontSans, fontWeight:600 }}>
+                      })} style={{ background:T.amberL, color:T.amber, border:`1px solid ${T.amber}`, borderRadius:T.r10, padding:'7px 11px', cursor:'pointer', fontSize:12, display:'flex', alignItems:'center', gap:4, fontFamily:T.fontSans, fontWeight:600 }}>
                         <MessageCircle size={13}/> Cobrar
                       </button>
                     ) : (
@@ -1029,7 +931,7 @@ function DashboardContent() {
                         modality: a.appointment_type==='online'?'Online':a.appointment_type==='presencial'?'Presencial':undefined,
                         meeting_link: a.meeting_link||undefined,
                         address: profile.clinic_address||undefined,
-                      })} style={{ background:T.sageG, color:T.sage, border:`1px solid ${T.sageP}`, borderRadius:T.r10, padding:'6px 8px', cursor:'pointer', fontSize:12, display:'flex', alignItems:'center', gap:4, fontFamily:T.fontSans, fontWeight:600 }}>
+                      })} style={{ background:T.sageG, color:T.sage, border:`1px solid ${T.sageP}`, borderRadius:T.r10, padding:'7px 11px', cursor:'pointer', fontSize:12, display:'flex', alignItems:'center', gap:4, fontFamily:T.fontSans, fontWeight:600 }}>
                         <MessageCircle size={13}/> Lembrete
                       </button>
                     ))}
