@@ -63,6 +63,7 @@ export type Profile = {
   advance_policy: 'none' | 'fixed' | 'percent' | 'full'
   advance_fixed_value: number | null
   advance_percent: number | null
+  pix_key: string | null
 }
 
 export type Testimonial = {
@@ -123,6 +124,11 @@ export const PAYMENT_METHOD_LABELS: Record<string, string> = {
   cartao: 'Cartão',
   link: 'Link de pagamento',
   outro: 'Outro',
+}
+
+export const FINANCIAL_CATEGORIES: Record<'receita'|'despesa', string[]> = {
+  receita: ['Consulta/Serviço', 'Adiantamento', 'Pacote', 'Produto', 'Outros'],
+  despesa: ['Aluguel', 'Material', 'Marketing', 'Impostos', 'Equipamentos', 'Outros'],
 }
 
 export function computeAdvanceAmount(

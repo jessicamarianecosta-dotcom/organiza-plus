@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
-import { supabase, getUserSafe, withTimeout, Profile, Appointment, Testimonial, computeAdvanceAmount, PAYMENT_METHOD_LABELS } from '@/lib/supabase'
+import { supabase, getUserSafe, withTimeout, Profile, Appointment, Testimonial, PAYMENT_METHOD_LABELS } from '@/lib/supabase'
 import { PALETTE_GROUPS } from '@/lib/palettes'
 import { FONT_OPTIONS } from '@/lib/fonts'
 import { T, GlobalStyles, Btn, Badge, Input, Alert, ProgressBar } from '@/lib/ds'
@@ -12,6 +12,7 @@ import DynamicSpecialties from '@/lib/DynamicSpecialties'
 import PhotoCropper from '@/lib/PhotoCropper'
 import { AgendaBlocksSection, AgendaBlock } from '@/lib/ScheduleConfig'
 import { buildWaLink } from '@/lib/whatsapp'
+import { buildPixPayload } from '@/lib/pix'
 import type { WaMessageType, WaData } from '@/lib/whatsapp'
 import { LayoutDashboard, Calendar, Users, Clock, Settings, Globe, LogOut, TrendingUp, CreditCard, ExternalLink, CheckCircle, XCircle, X, Menu, ChevronRight, ChevronDown, Bell, MessageCircle, Wallet } from 'lucide-react'
 
@@ -67,6 +68,10 @@ function DashboardContent() {
   const [editingLink, setEditingLink] = useState<{id:string,value:string}|null>(null)
   const [paymentModal, setPaymentModal] = useState<{appt:Appointment, kind:'advance'|'balance'}|null>(null)
   const [paymentSaving, setPaymentSaving] = useState(false)
+  const [chargeOn, setChargeOn] = useState(false)
+  const [chargeMode, setChargeMode] = useState<'percent'|'fixed'|'full'>('percent')
+  const [chargeValue, setChargeValue] = useState('')
+  const [chargeMethods, setChargeMethods] = useState<string[]>(['pix'])
 
   const load = useCallback(async () => {
     try {
@@ -97,7 +102,7 @@ function DashboardContent() {
     window.open(buildWaLink(phone, type, data), '_blank')
   }
 
-  async function updateStatus(id: string, status: string, mLink?: string, modalityOverride?: string, sendWa?: boolean) {
+  async function updateStatus(id: string, status: string, mLink?: string, modalityOverride?: string, sendWa?: boolean, billing?: { amount: number, methodsLabel?: string, pixCopiaCola?: string }) {
     const updates: Record<string, unknown> = { status }
     if (status === 'confirmed') {
       updates.confirmed_at = new Date().toISOString()
@@ -150,23 +155,24 @@ function DashboardContent() {
         setToast('✅ Consulta confirmada! Paciente notificado por e-mail.')
       }
 
-      // Premium + billing policy configured: ask for advance/full payment instead of sending the
-      // definitive confirmation message right away — that goes out only once payment is confirmed.
-      const billing = profile.plan === 'premium' && appt.payment_status === 'none'
-        ? computeAdvanceAmount(profile.advance_policy, profile.advance_fixed_value, profile.advance_percent, appt.appointment_price || 0)
-        : null
-
-      if (billing) {
+      // Cobrança é uma escolha explícita no momento da confirmação (modal), não automática.
+      if (billing && billing.amount > 0) {
         await supabase.from('appointments').update({ advance_requested: billing.amount, payment_status: 'pending_advance' }).eq('id', id)
         setAppointments(prev => prev.map(a => a.id===id ? {...a, advance_requested: billing.amount, payment_status:'pending_advance'} : a))
         if (sendWa && profile.whatsapp && appt.client_phone) {
-          openWa(appt.client_phone, billing.isFull ? 'payment_request_full' : 'payment_request_advance', {
+          openWa(appt.client_phone, 'confirmed_with_charge', {
             client_name: appt.client_name,
             professional_name: profile.name,
             appt_date: format(new Date(appt.appt_date+'T12:00'), "dd/MM/yyyy", {locale:ptBR}),
             appt_time: appt.appt_time.slice(0,5),
+            modality,
             price: fmtApptPrice,
+            meeting_link: modality === 'Online' ? (mLink || undefined) : undefined,
+            clinic_name: modality === 'Presencial' ? (profile.clinic_name || undefined) : undefined,
+            address: modality === 'Presencial' ? (profile.clinic_address || undefined) : undefined,
             advance_value: `R$ ${billing.amount.toLocaleString('pt-BR',{minimumFractionDigits:2})}`,
+            payment_methods_label: billing.methodsLabel,
+            pix_copia_cola: billing.pixCopiaCola,
           })
         }
       } else if (sendWa && profile.whatsapp && appt.client_phone) {
@@ -272,6 +278,23 @@ function DashboardContent() {
     setConfirmType(type as 'presencial'|'online')
     setMeetingLink(a.meeting_link || '')
     setMlError('')
+    const hasBillable = profile?.plan === 'premium' && !!a.appointment_price && a.payment_status === 'none'
+    const defaultPolicy = profile?.advance_policy && profile.advance_policy !== 'none' ? profile.advance_policy : 'percent'
+    setChargeOn(!!hasBillable && profile?.advance_policy !== 'none')
+    setChargeMode(defaultPolicy as 'percent'|'fixed'|'full')
+    setChargeValue(
+      defaultPolicy === 'fixed' ? String(profile?.advance_fixed_value ?? '').replace('.',',')
+      : defaultPolicy === 'percent' ? String(profile?.advance_percent ?? '50') : ''
+    )
+    setChargeMethods(['pix'])
+  }
+
+  function computeChargeAmount(appt: Appointment): number {
+    const price = appt.appointment_price || 0
+    if (chargeMode === 'full') return price
+    if (chargeMode === 'fixed') return Math.min(parseFloat(chargeValue.replace(',','.')) || 0, price)
+    if (chargeMode === 'percent') return Math.round(price * ((parseFloat(chargeValue) || 0) / 100) * 100) / 100
+    return 0
   }
 
   function onClickCancel(a: Appointment) {
@@ -406,14 +429,65 @@ function DashboardContent() {
               </div>
             )}
 
+            {/* Cobrança junto com a confirmação (Premium) */}
+            {profile?.plan === 'premium' && !!confirmModal.appointment_price && confirmModal.payment_status === 'none' && (
+              <div style={{ background:T.off, border:`1px solid ${T.nude}`, borderRadius:T.r14, padding:'14px 16px', marginBottom:18 }}>
+                <label style={{ display:'flex', alignItems:'center', gap:8, fontSize:13, fontWeight:700, color:T.dark, cursor:'pointer', marginBottom: chargeOn?12:0 }}>
+                  <input type="checkbox" checked={chargeOn} onChange={e=>setChargeOn(e.target.checked)} style={{ width:16, height:16 }}/>
+                  💸 Incluir cobrança junto com a confirmação
+                </label>
+                {chargeOn && (
+                  <>
+                    <div style={{ display:'flex', gap:8, marginBottom:10 }}>
+                      {([['percent','%'],['fixed','R$'],['full','Integral']] as const).map(([m,l]) => (
+                        <button key={m} type="button" onClick={()=>setChargeMode(m)}
+                          style={{ flex:1, padding:'8px 6px', borderRadius:T.r10, border:`1.5px solid ${chargeMode===m?T.sage:T.nude}`, background:chargeMode===m?T.sageG:T.white, color:chargeMode===m?T.sage:T.muted, fontSize:12, fontWeight:600, cursor:'pointer', fontFamily:T.fontSans }}>
+                          {l}
+                        </button>
+                      ))}
+                    </div>
+                    {chargeMode !== 'full' && (
+                      <input value={chargeValue} onChange={e=>setChargeValue(e.target.value)}
+                        placeholder={chargeMode==='percent' ? '50' : '100,00'}
+                        style={{ width:'100%', padding:'10px 14px', fontSize:13, color:T.dark, background:T.white, border:`1.5px solid ${T.nude}`, borderRadius:T.r10, outline:'none', fontFamily:T.fontSans, boxSizing:'border-box', marginBottom:10 }}/>
+                    )}
+                    <p style={{ fontSize:12, color:T.sage, fontWeight:700, margin:'0 0 10px' }}>
+                      Valor a cobrar: R$ {computeChargeAmount(confirmModal).toLocaleString('pt-BR',{minimumFractionDigits:2})}
+                    </p>
+                    <p style={{ fontSize:11, fontWeight:700, color:T.muted, margin:'0 0 6px', textTransform:'uppercase', letterSpacing:'0.05em' }}>Formas de pagamento aceitas</p>
+                    <div style={{ display:'flex', flexWrap:'wrap', gap:6, marginBottom: chargeMethods.includes('pix') ? 12 : 0 }}>
+                      {Object.entries(PAYMENT_METHOD_LABELS).map(([k,label]) => (
+                        <button key={k} type="button" onClick={()=>setChargeMethods(p => p.includes(k) ? p.filter(x=>x!==k) : [...p,k])}
+                          style={{ padding:'6px 11px', borderRadius:T.r100, border:`1.5px solid ${chargeMethods.includes(k)?T.sage:T.nude}`, background:chargeMethods.includes(k)?T.sageG:T.white, color:chargeMethods.includes(k)?T.sage:T.muted, fontSize:11, fontWeight:600, cursor:'pointer', fontFamily:T.fontSans }}>
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                    {chargeMethods.includes('pix') && (
+                      profile?.pix_key ? (
+                        <PixCharge pixKey={profile.pix_key} merchantName={profile.name} amount={computeChargeAmount(confirmModal)}/>
+                      ) : (
+                        <p style={{ fontSize:12, color:T.amber, margin:0 }}>Cadastre sua chave Pix em Meu perfil → Política de Cobrança para gerar o Copia e Cola e QR Code.</p>
+                      )
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+
             <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
               {profile?.whatsapp && (
                 <button onClick={async()=>{
                   const id = confirmModal.id; const mLink = confirmType==='online' ? meetingLink.trim()||undefined : undefined
+                  const amt = chargeOn ? computeChargeAmount(confirmModal) : 0
+                  const methodsLabel = chargeMethods.map(m=>PAYMENT_METHOD_LABELS[m]).join(', ')
+                  const pixCopiaCola = chargeOn && chargeMethods.includes('pix') && profile?.pix_key
+                    ? buildPixPayload({ pixKey: profile.pix_key, merchantName: profile.name, amount: amt }) : undefined
                   setConfirmModal(null)
-                  await updateStatus(id, 'confirmed', mLink, confirmType==='online'?'Online':'Presencial', true)
+                  await updateStatus(id, 'confirmed', mLink, confirmType==='online'?'Online':'Presencial', true,
+                    chargeOn && amt > 0 ? { amount: amt, methodsLabel, pixCopiaCola } : undefined)
                 }} style={{ padding:14, fontSize:14, fontWeight:700, color:T.cream, background:T.sage, border:'none', borderRadius:T.r12, cursor:'pointer', fontFamily:T.fontSans, display:'flex', alignItems:'center', justifyContent:'center', gap:8 }}>
-                  <MessageCircle size={16}/> Confirmar e enviar WhatsApp
+                  <MessageCircle size={16}/> {chargeOn ? 'Confirmar + cobrança no WhatsApp' : 'Confirmar e enviar WhatsApp'}
                 </button>
               )}
               <button onClick={async()=>{
@@ -1285,7 +1359,7 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
   const [savingFont, setSavingFont] = useState(false)
   const [hiddenSections, setHiddenSections] = useState<string[]>([])
   const [savingSections, setSavingSections] = useState(false)
-  const [billing, setBilling] = useState({ advance_policy: 'none', advance_fixed_value: '', advance_percent: '' })
+  const [billing, setBilling] = useState({ advance_policy: 'none', advance_fixed_value: '', advance_percent: '', pix_key: '' })
   const [savingBilling, setSavingBilling] = useState(false)
   const [savedBilling, setSavedBilling] = useState(false)
   const [mod, setMod] = useState({
@@ -1309,6 +1383,7 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
       advance_policy: profile.advance_policy || 'none',
       advance_fixed_value: profile.advance_fixed_value ? String(profile.advance_fixed_value).replace('.',',') : '',
       advance_percent: profile.advance_percent ? String(profile.advance_percent) : '',
+      pix_key: profile.pix_key || '',
     })
     setMod({
       online:           profile.online            ?? false,
@@ -1435,6 +1510,7 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
       advance_policy: billing.advance_policy,
       advance_fixed_value: billing.advance_fixed_value ? parseFloat(billing.advance_fixed_value.replace(',','.')) : null,
       advance_percent: billing.advance_percent ? parseFloat(billing.advance_percent) : null,
+      pix_key: billing.pix_key.trim() || null,
     }).eq('id', profile.id)
     setSavingBilling(false)
     if (error) { setMediaError('Não foi possível salvar a política de cobrança.'); return }
@@ -1783,6 +1859,11 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
                   style={{ width:'100%', maxWidth:220, padding:'12px 16px', fontSize:14, color:T.dark, background:T.off, border:`2px solid ${T.nude}`, borderRadius:T.r12, outline:'none', fontFamily:T.fontSans, boxSizing:'border-box' }}/>
               </div>
             )}
+            <div style={{ marginBottom:16 }}>
+              <label style={{ display:'block', fontSize:13, fontWeight:700, color:T.dark, marginBottom:8 }}>Chave Pix <span style={{ fontSize:11, color:T.muted, fontWeight:400 }}>(para gerar Copia e Cola e QR Code nas cobranças)</span></label>
+              <input value={billing.pix_key} onChange={e=>setBilling(b=>({...b, pix_key:e.target.value}))} placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória"
+                style={{ width:'100%', padding:'12px 16px', fontSize:14, color:T.dark, background:T.off, border:`2px solid ${T.nude}`, borderRadius:T.r12, outline:'none', fontFamily:T.fontSans, boxSizing:'border-box' }}/>
+            </div>
             <button type="button" onClick={saveBilling} disabled={savingBilling} style={{ width:'100%', padding:'14px', fontSize:15, fontWeight:700, color:T.cream, background:savedBilling?T.sage:T.dark, border:'none', borderRadius:T.r14, cursor:'pointer', fontFamily:T.fontSans, transition:'background 0.2s' }}>
               {savedBilling ? '✓ Política salva!' : savingBilling ? 'Salvando...' : 'Salvar política de cobrança'}
             </button>
@@ -1973,6 +2054,35 @@ function InputF({ value, onChange, placeholder, maxLen }: { value:string, onChan
   return <input value={value} onChange={e=>onChange(e.target.value)} placeholder={placeholder} maxLength={maxLen}
     style={{ width:'100%', padding:'12px 16px', fontSize:14, color:T.dark, background:T.off, border:`2px solid ${f?T.sage:T.nude}`, borderRadius:T.r12, outline:'none', fontFamily:T.fontSans, transition:'border-color 0.2s' }}
     onFocus={()=>setF(true)} onBlur={()=>setF(false)}/>
+}
+
+function PixCharge({ pixKey, merchantName, amount }: { pixKey:string, merchantName:string, amount:number }) {
+  const [qr, setQr] = useState('')
+  const [copied, setCopied] = useState(false)
+  const payload = buildPixPayload({ pixKey, merchantName, amount })
+
+  useEffect(() => {
+    let active = true
+    import('qrcode').then((mod: any) => (mod.default ?? mod).toDataURL(payload, { width: 160, margin: 1 }))
+      .then(url => { if (active) setQr(url) }).catch(()=>{})
+    return () => { active = false }
+  }, [payload])
+
+  return (
+    <div style={{ display:'flex', gap:12, alignItems:'center', flexWrap:'wrap' }}>
+      {qr && <img src={qr} alt="QR Code Pix" style={{ width:84, height:84, borderRadius:T.r10, border:`1px solid ${T.nude}` }}/>}
+      <div style={{ flex:1, minWidth:160 }}>
+        <p style={{ fontSize:10, fontWeight:700, color:T.muted, margin:'0 0 4px', textTransform:'uppercase' }}>Pix Copia e Cola</p>
+        <div style={{ display:'flex', gap:6 }}>
+          <input readOnly value={payload} style={{ flex:1, fontSize:10, padding:'6px 8px', borderRadius:T.r8, border:`1px solid ${T.nude}`, color:T.muted, fontFamily:'monospace', background:T.white }}/>
+          <button type="button" onClick={()=>{navigator.clipboard.writeText(payload).then(()=>{setCopied(true);setTimeout(()=>setCopied(false),1500)})}}
+            style={{ padding:'6px 10px', borderRadius:T.r8, border:'none', background:T.sage, color:T.cream, fontSize:11, fontWeight:700, cursor:'pointer', fontFamily:T.fontSans, whiteSpace:'nowrap' }}>
+            {copied ? '✓' : 'Copiar'}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
 }
 
 export default function Dashboard() {

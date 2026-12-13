@@ -40,6 +40,7 @@ export type WaMessageType =
   | 'payment_request_full'
   | 'payment_received'
   | 'payment_reminder'
+  | 'confirmed_with_charge'
 
 export interface WaData {
   client_name?: string
@@ -59,6 +60,8 @@ export interface WaData {
   appointment_label?: string
   advance_value?: string
   balance_value?: string
+  payment_methods_label?: string
+  pix_copia_cola?: string
 }
 
 const SEP = '─'.repeat(24)
@@ -307,6 +310,41 @@ export function buildWaMessage(type: WaMessageType, d: WaData): string {
         '',
         'Obrigado!'
       )
+
+    case 'confirmed_with_charge': {
+      const loc: string[] = []
+      if (d.modality === 'Online' && d.meeting_link) {
+        loc.push('', `${EMOJI.link} *Link da reuniao:*`, d.meeting_link)
+      } else if (d.modality === 'Presencial' && (d.clinic_name || d.address)) {
+        if (d.clinic_name) loc.push('', `${EMOJI.pin} *Local:* ${d.clinic_name}`)
+        if (d.address)     loc.push(`${EMOJI.house} *Endereco:* ${d.address}`)
+      }
+      return L(
+        `${EMOJI.check} Ola, *${d.client_name}*. ${EMOJI.wave}`,
+        '',
+        `Seu ${lbl} com *${d.professional_name}* esta pre-confirmado. ${EMOJI.calendar}`,
+        '',
+        SEP,
+        '',
+        `${EMOJI.calendar} *Data:* ${d.appt_date}`,
+        `${EMOJI.clockFace} *Horario:* ${d.appt_time}`,
+        d.modality ? `${d.modality === 'Online' ? EMOJI.laptop : EMOJI.pin} *Modalidade:* ${d.modality}` : null,
+        d.price    ? `${EMOJI.money} *Valor do servico:* ${d.price}` : null,
+        ...loc,
+        '',
+        SEP,
+        '',
+        `${EMOJI.pix} *Para confirmar, pedimos o pagamento de:* ${d.advance_value}`,
+        d.payment_methods_label ? `*Formas aceitas:* ${d.payment_methods_label}` : null,
+        d.pix_copia_cola ? '' : null,
+        d.pix_copia_cola ? `${EMOJI.pix} *Pix Copia e Cola:*` : null,
+        d.pix_copia_cola ?? null,
+        '',
+        SEP,
+        '',
+        'Assim que o pagamento for identificado, seu agendamento sera confirmado definitivamente.'
+      )
+    }
 
     case 'payment_reminder':
       return L(
