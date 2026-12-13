@@ -165,6 +165,17 @@ function DashboardContent() {
           billing_policy_id: billing.policy?.id || null, billing_policy_snapshot: snapshot,
         }).eq('id', id)
         setAppointments(prev => prev.map(a => a.id===id ? {...a, advance_requested: billing.amount, payment_status:'pending_advance', billing_policy_id: billing.policy?.id || null, billing_policy_snapshot: snapshot} : a))
+
+        let paymentLink: string | undefined
+        try {
+          const chargeRes = await fetch('/api/charges/create', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ appointment_id: id, billing_policy_id: billing.policy?.id }),
+          })
+          const chargeData = await chargeRes.json()
+          if (chargeData.ok && chargeData.url) paymentLink = chargeData.url
+        } catch { /* fallback to inline pix below */ }
+
         if (sendWa && profile.whatsapp && appt.client_phone) {
           openWa(appt.client_phone, 'confirmed_with_charge', {
             client_name: appt.client_name,
@@ -178,7 +189,8 @@ function DashboardContent() {
             address: modality === 'Presencial' ? (profile.clinic_address || undefined) : undefined,
             advance_value: `R$ ${billing.amount.toLocaleString('pt-BR',{minimumFractionDigits:2})}`,
             payment_methods_label: billing.methodsLabel,
-            pix_copia_cola: billing.pixCopiaCola,
+            payment_link: paymentLink,
+            pix_copia_cola: paymentLink ? undefined : billing.pixCopiaCola,
           })
         }
       } else if (sendWa && profile.whatsapp && appt.client_phone) {
@@ -1279,6 +1291,12 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
   const [policyForm, setPolicyForm] = useState<{ id:string|null, name:string, type:'none'|'fixed'|'percent'|'full', fixed_value:string, percent:string }>({ id:null, name:'', type:'percent', fixed_value:'', percent:'50' })
   const [savingPolicy, setSavingPolicy] = useState(false)
   const [policyError, setPolicyError] = useState('')
+  const [paymentAccounts, setPaymentAccounts] = useState<{ id:string, provider:string, status:string, manual_link:string|null, connected_at:string }[]>([])
+  const [mpToken, setMpToken] = useState('')
+  const [savingMp, setSavingMp] = useState(false)
+  const [mpError, setMpError] = useState('')
+  const [manualLinkForm, setManualLinkForm] = useState('')
+  const [savingManualLink, setSavingManualLink] = useState(false)
   const [mod, setMod] = useState({
     online: false, in_person: false,
     online_platform: 'Google Meet',
@@ -1421,6 +1439,43 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
     setPolicies(data || [])
   }
   useEffect(() => { loadPolicies() }, [profile?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function loadPaymentAccounts() {
+    if (!profile) return
+    const { data } = await supabase.from('payment_accounts').select('id, provider, status, manual_link, connected_at').eq('professional_id', profile.id)
+    setPaymentAccounts(data || [])
+    const manual = (data || []).find(p => p.provider === 'manual')
+    setManualLinkForm(manual?.manual_link || '')
+  }
+  useEffect(() => { loadPaymentAccounts() }, [profile?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function connectMercadoPago() {
+    if (!profile || !mpToken.trim()) { setMpError('Cole o Access Token do Mercado Pago.'); return }
+    setSavingMp(true); setMpError('')
+    const { error } = await supabase.from('payment_accounts')
+      .upsert({ professional_id: profile.id, provider: 'mercadopago', access_token: mpToken.trim(), status: 'active', connected_at: new Date().toISOString() }, { onConflict: 'professional_id,provider' })
+    setSavingMp(false)
+    if (error) { setMpError('Não foi possível conectar. Verifique o token e tente novamente.'); return }
+    setMpToken('')
+    await loadPaymentAccounts()
+  }
+  async function disconnectProvider(id: string) {
+    await supabase.from('payment_accounts').delete().eq('id', id)
+    await loadPaymentAccounts()
+  }
+  async function saveManualLink() {
+    if (!profile) return
+    setSavingManualLink(true)
+    const link = manualLinkForm.trim()
+    if (!link) {
+      await supabase.from('payment_accounts').delete().eq('professional_id', profile.id).eq('provider', 'manual')
+    } else {
+      await supabase.from('payment_accounts')
+        .upsert({ professional_id: profile.id, provider: 'manual', manual_link: link, status: 'active', connected_at: new Date().toISOString() }, { onConflict: 'professional_id,provider' })
+    }
+    setSavingManualLink(false)
+    await loadPaymentAccounts()
+  }
 
   async function savePixKey() {
     if (!profile) return
@@ -1863,6 +1918,54 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
             </div>
           </>
         )}
+      </div>
+
+      {/* ── CONTAS E INTEGRAÇÕES DE PAGAMENTO ── */}
+      <div style={{ background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, padding:24, marginBottom:20 }}>
+        <div style={{ display:'flex', alignItems:'center', gap:10, marginBottom:4 }}>
+          <span style={{ fontSize:20 }}>🏦</span>
+          <h2 style={{ fontFamily:T.fontSerif, fontSize:19, color:T.dark, margin:0 }}>Contas e Integrações de Pagamento</h2>
+        </div>
+        <p style={{ fontSize:13, color:T.muted, margin:'0 0 18px' }}>
+          Conecte sua própria conta para receber pagamentos de cobranças diretamente. O dinheiro vai direto para você — o Organiza+ nunca retém valores.
+        </p>
+
+        {paymentAccounts.filter(p => p.provider !== 'manual').map(acc => (
+          <div key={acc.id} style={{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'12px 14px', borderRadius:T.r12, border:`1.5px solid ${T.sageP}`, background:T.sageG, marginBottom:10 }}>
+            <div>
+              <p style={{ fontSize:13, fontWeight:700, color:T.dark, margin:0 }}>
+                {acc.provider === 'mercadopago' ? 'Mercado Pago' : acc.provider} <span style={{ color:T.sage }}>· {acc.status === 'active' ? 'conectado' : acc.status}</span>
+              </p>
+              <p style={{ fontSize:11, color:T.muted, margin:'2px 0 0' }}>Pix via Mercado Pago habilitado nas cobranças.</p>
+            </div>
+            <button type="button" onClick={()=>disconnectProvider(acc.id)} style={{ padding:'7px 12px', fontSize:12, fontWeight:600, color:T.red, background:T.white, border:`1px solid ${T.nude}`, borderRadius:T.r10, cursor:'pointer', fontFamily:T.fontSans }}>Desconectar</button>
+          </div>
+        ))}
+
+        <div style={{ marginBottom:18 }}>
+          <label style={{ display:'block', fontSize:13, fontWeight:700, color:T.dark, marginBottom:6 }}>Mercado Pago — Access Token</label>
+          <p style={{ fontSize:11, color:T.muted, margin:'0 0 8px' }}>Gere em sua conta Mercado Pago → Suas integrações → Credenciais de produção. Habilita cobrança via Pix com confirmação automática.</p>
+          <div style={{ display:'flex', gap:8 }}>
+            <input value={mpToken} onChange={e=>setMpToken(e.target.value)} type="password" placeholder="APP_USR-..."
+              style={{ flex:1, padding:'11px 14px', fontSize:13, color:T.dark, background:T.off, border:`2px solid ${T.nude}`, borderRadius:T.r12, outline:'none', fontFamily:T.fontSans, boxSizing:'border-box' }}/>
+            <button type="button" onClick={connectMercadoPago} disabled={savingMp} style={{ padding:'0 18px', fontSize:13, fontWeight:700, color:T.cream, background:T.dark, border:'none', borderRadius:T.r12, cursor:'pointer', fontFamily:T.fontSans, whiteSpace:'nowrap' }}>
+              {savingMp ? 'Conectando...' : 'Conectar'}
+            </button>
+          </div>
+          {mpError && <p style={{ fontSize:12, color:T.red, margin:'6px 0 0' }}>{mpError}</p>}
+        </div>
+
+        <div>
+          <label style={{ display:'block', fontSize:13, fontWeight:700, color:T.dark, marginBottom:6 }}>Link de pagamento manual <span style={{ fontSize:11, color:T.muted, fontWeight:400 }}>(alternativa — cartão, boleto, outro provedor)</span></label>
+          <p style={{ fontSize:11, color:T.muted, margin:'0 0 8px' }}>Cole aqui um link de cobrança (Asaas, Stripe, PagSeguro, etc.). Ele é usado como opção de pagamento quando não há Pix configurado, ou em conjunto com ele.</p>
+          <div style={{ display:'flex', gap:8 }}>
+            <input value={manualLinkForm} onChange={e=>setManualLinkForm(e.target.value)} placeholder="https://..."
+              style={{ flex:1, padding:'11px 14px', fontSize:13, color:T.dark, background:T.off, border:`2px solid ${T.nude}`, borderRadius:T.r12, outline:'none', fontFamily:T.fontSans, boxSizing:'border-box' }}/>
+            <button type="button" onClick={saveManualLink} disabled={savingManualLink} style={{ padding:'0 18px', fontSize:13, fontWeight:700, color:T.dark, background:T.off, border:`1.5px solid ${T.nude}`, borderRadius:T.r12, cursor:'pointer', fontFamily:T.fontSans, whiteSpace:'nowrap' }}>
+              {savingManualLink ? 'Salvando...' : 'Salvar'}
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* ── GALERIA E VÍDEO ── */}

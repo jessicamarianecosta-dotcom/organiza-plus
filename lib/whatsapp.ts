@@ -62,6 +62,7 @@ export interface WaData {
   balance_value?: string
   payment_methods_label?: string
   pix_copia_cola?: string
+  payment_link?: string
 }
 
 const SEP = '─'.repeat(24)
@@ -336,9 +337,11 @@ export function buildWaMessage(type: WaMessageType, d: WaData): string {
         '',
         `${EMOJI.pix} *Para confirmar, pedimos o pagamento de:* ${d.advance_value}`,
         d.payment_methods_label ? `*Formas aceitas:* ${d.payment_methods_label}` : null,
-        d.pix_copia_cola ? '' : null,
-        d.pix_copia_cola ? `${EMOJI.pix} *Pix Copia e Cola:*` : null,
-        d.pix_copia_cola ?? null,
+        '',
+        d.payment_link ? `${EMOJI.link} *Pague com seguranca pelo link abaixo:*` : null,
+        d.payment_link ?? null,
+        !d.payment_link && d.pix_copia_cola ? `${EMOJI.pix} *Pix Copia e Cola:*` : null,
+        !d.payment_link && d.pix_copia_cola ? d.pix_copia_cola : null,
         '',
         SEP,
         '',
