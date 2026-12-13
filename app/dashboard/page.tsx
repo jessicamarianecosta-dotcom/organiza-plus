@@ -312,7 +312,7 @@ function DashboardContent() {
         advance_value: `R$ ${paidNow.toLocaleString('pt-BR',{minimumFractionDigits:2})}`,
         balance_value: balance,
       })
-      if (data?.payment_status === 'paid_full') {
+      if (data?.payment_status === 'paid_full' || data?.payment_status === 'advance_paid') {
         openWa(appt.client_phone, 'confirmed', {
           client_name: appt.client_name, professional_name: profile.name,
           appt_date: format(new Date(appt.appt_date+'T12:00'), "dd/MM/yyyy", {locale:ptBR}),
