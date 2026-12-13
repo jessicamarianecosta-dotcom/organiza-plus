@@ -2,6 +2,8 @@ import { readFile } from "fs/promises";
 import path from "path";
 import { isChristmasTheme } from "@/lib/seasonal-icon-theme";
 
+// Força reavaliação a cada request (ver app/manifest.ts).
+export const dynamic = "force-dynamic";
 export const size = { width: 512, height: 512 };
 export const contentType = "image/png";
 
