@@ -122,40 +122,11 @@ function DashboardContent() {
       const fmtApptPrice = appt.appointment_price ? `R$ ${appt.appointment_price.toLocaleString('pt-BR',{minimumFractionDigits:2})}` : undefined
 
       const errors: string[] = []
-
-      if (appt.client_email) {
-        const emailPayload: Record<string, unknown> = {
-          type: 'appointment_confirmed',
-          to: appt.client_email,
-          appointment_id: id,
-          professional_id: profile.id,
-          client: appt.client_name,
-          professional: profile.name,
-          date: appt.appt_date,
-          time: appt.appt_time.slice(0,5),
-          modality,
-          price: fmtApptPrice,
-        }
-        if (modality === 'Online' && mLink) emailPayload.meeting_link = mLink
-        if (modality === 'Presencial') {
-          if (profile.clinic_name) emailPayload.clinic_name = profile.clinic_name
-          if (profile.clinic_address) emailPayload.clinic_address = profile.clinic_address
-          if (profile.clinic_maps_link) emailPayload.clinic_maps_link = profile.clinic_maps_link
-        }
-        const emailRes = await fetch('/api/email', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(emailPayload) })
-        const emailData = await emailRes.json()
-        if (!emailData.ok) errors.push(`E-mail: ${emailData.error || 'falha'}`)
-      }
-
-      if (errors.length > 0) {
-        setNotifErrors(prev => ({ ...prev, [id]: errors.join(' · ') }))
-      } else {
-        setNotifErrors(prev => { const n = {...prev}; delete n[id]; return n })
-        setToast('✅ Consulta confirmada! Paciente notificado por e-mail.')
-      }
+      const advanceRequired = !!(billing && billing.amount > 0)
 
       // Cobrança é uma escolha explícita no momento da confirmação (modal), não automática.
-      if (billing && billing.amount > 0) {
+      let paymentLink: string | undefined
+      if (advanceRequired && billing) {
         const snapshot = billing.policy ? {
           id: billing.policy.id, name: billing.policy.name, type: billing.policy.type,
           fixed_value: billing.policy.fixed_value, percent: billing.policy.percent,
@@ -166,7 +137,6 @@ function DashboardContent() {
         }).eq('id', id)
         setAppointments(prev => prev.map(a => a.id===id ? {...a, advance_requested: billing.amount, payment_status:'pending_advance', billing_policy_id: billing.policy?.id || null, billing_policy_snapshot: snapshot} : a))
 
-        let paymentLink: string | undefined
         try {
           const chargeRes = await fetch('/api/charges/create', {
             method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -175,7 +145,57 @@ function DashboardContent() {
           const chargeData = await chargeRes.json()
           if (chargeData.ok && chargeData.url) paymentLink = chargeData.url
         } catch { /* fallback to inline pix below */ }
+      }
 
+      // Nunca envia "agendamento confirmado" antes do adiantamento exigido ser
+      // pago de verdade — enquanto houver cobrança pendente, o e-mail correto
+      // é "pagamento pendente"; "confirmado" só vai quando o pagamento é
+      // identificado (webhook) ou marcado manualmente, ou quando não há
+      // adiantamento a cobrar.
+      if (appt.client_email) {
+        const emailPayload: Record<string, unknown> = advanceRequired && billing ? {
+          type: 'payment_pending',
+          appointment_id: id,
+          professional_id: profile.id,
+          client: appt.client_name,
+          professional: profile.name,
+          date: appt.appt_date,
+          time: appt.appt_time.slice(0,5),
+          modality,
+          advance_value: `R$ ${billing.amount.toLocaleString('pt-BR',{minimumFractionDigits:2})}`,
+          payment_link: paymentLink,
+        } : {
+          type: 'appointment_confirmed',
+          appointment_id: id,
+          professional_id: profile.id,
+          client: appt.client_name,
+          professional: profile.name,
+          date: appt.appt_date,
+          time: appt.appt_time.slice(0,5),
+          modality,
+          price: fmtApptPrice,
+        }
+        if (!advanceRequired) {
+          if (modality === 'Online' && mLink) emailPayload.meeting_link = mLink
+          if (modality === 'Presencial') {
+            if (profile.clinic_name) emailPayload.clinic_name = profile.clinic_name
+            if (profile.clinic_address) emailPayload.clinic_address = profile.clinic_address
+            if (profile.clinic_maps_link) emailPayload.clinic_maps_link = profile.clinic_maps_link
+          }
+        }
+        const emailRes = await fetch('/api/email', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(emailPayload) })
+        const emailData = await emailRes.json()
+        if (!emailData.ok) errors.push(`E-mail: ${emailData.error || 'falha'}`)
+      }
+
+      if (errors.length > 0) {
+        setNotifErrors(prev => ({ ...prev, [id]: errors.join(' · ') }))
+      } else {
+        setNotifErrors(prev => { const n = {...prev}; delete n[id]; return n })
+        setToast(advanceRequired ? '💸 Pré-confirmado! Paciente notificado do pagamento pendente.' : '✅ Consulta confirmada! Paciente notificado por e-mail.')
+      }
+
+      if (advanceRequired && billing) {
         if (sendWa && profile.whatsapp && appt.client_phone) {
           openWa(appt.client_phone, 'confirmed_with_charge', {
             client_name: appt.client_name,
@@ -265,9 +285,28 @@ function DashboardContent() {
     setPaymentModal(null)
     setAppointments(prev => prev.map(a => a.id===appt.id ? { ...a, ...data } : a))
     setToast('💰 Pagamento registrado no financeiro!')
+    const paidNow = (data?.advance_paid ?? 0) - (appt.advance_paid ?? 0)
+    const balance = data?.payment_status === 'paid_full' ? undefined : `R$ ${((appt.appointment_price||0) - (data?.advance_paid ?? 0)).toLocaleString('pt-BR',{minimumFractionDigits:2})}`
+
+    // Pagamento confirmado manualmente também confirma o agendamento (regra D)
+    // — mesmos e-mails de "pagamento identificado" + "agendamento confirmado"
+    // disparados pelo webhook automático, aqui para o fluxo manual.
+    if (appt.client_email && paidNow > 0) {
+      const modality = appt.appointment_type === 'online' ? 'Online' : appt.appointment_type === 'presencial' ? 'Presencial' : undefined
+      await fetch('/api/email', { method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ type:'payment_received', appointment_id:appt.id, professional_id:profile.id, client:appt.client_name,
+          advance_value: `R$ ${paidNow.toLocaleString('pt-BR',{minimumFractionDigits:2})}`, balance_value: balance })
+      }).catch(()=>{})
+      await fetch('/api/email', { method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ type:'appointment_confirmed', appointment_id:appt.id, professional_id:profile.id, client:appt.client_name,
+          professional:profile.name, date:appt.appt_date, time:appt.appt_time.slice(0,5), modality,
+          meeting_link: modality === 'Online' ? (appt.meeting_link || undefined) : undefined,
+          clinic_name: modality === 'Presencial' ? (profile.clinic_name || undefined) : undefined,
+          clinic_address: modality === 'Presencial' ? (profile.clinic_address || undefined) : undefined,
+          clinic_maps_link: modality === 'Presencial' ? (profile.clinic_maps_link || undefined) : undefined })
+      }).catch(()=>{})
+    }
     if (profile.whatsapp && appt.client_phone) {
-      const paidNow = (data?.advance_paid ?? 0) - (appt.advance_paid ?? 0)
-      const balance = data?.payment_status === 'paid_full' ? undefined : `R$ ${((appt.appointment_price||0) - (data?.advance_paid ?? 0)).toLocaleString('pt-BR',{minimumFractionDigits:2})}`
       openWa(appt.client_phone, 'payment_received', {
         client_name: appt.client_name, professional_name: profile.name,
         advance_value: `R$ ${paidNow.toLocaleString('pt-BR',{minimumFractionDigits:2})}`,

@@ -337,6 +337,40 @@ const templates: Record<string, (d: any) => { subject: string; html: string }> =
     `),
   }),
 
+  // Sent to client when an advance payment is required before final confirmation
+  payment_pending: (d) => ({
+    subject: '💸 Pagamento pendente — confirme sua consulta',
+    html: wrap(`
+      <h2 style="color:#2C3530;margin:0 0 6px;font-size:21px">Falta pouco! 💸</h2>
+      <p style="color:#5A6660;margin:0 0 4px;font-size:15px">Olá, <strong>${esc(d.client)}</strong>!</p>
+      <p style="color:#5A6660;margin:0 0 16px;font-size:15px"><strong>${esc(d.professional)}</strong> pré-confirmou seu agendamento. Para garantir sua vaga, falta apenas o pagamento abaixo.</p>
+      ${card([
+        { label: '📅 Data:', value: d.date },
+        { label: '🕐 Horário:', value: d.time },
+        ...(d.modality ? [{ label: '📍 Modalidade:', value: d.modality }] : []),
+        { label: '💰 Valor a pagar agora:', value: d.advance_value },
+      ])}
+      <div style="background:#FFF8E6;border:1px solid #F5D878;border-radius:12px;padding:14px 18px;margin:16px 0">
+        <p style="color:#92700A;font-size:13px;margin:0;line-height:1.6">⏳ <strong>Status: Aguardando pagamento.</strong> Seu agendamento será confirmado automaticamente assim que o pagamento for identificado.</p>
+      </div>
+      ${d.payment_link ? `<a href="${esc(d.payment_link)}" style="display:inline-block;margin-top:4px;background:#2C3530;color:#FAFAF7;padding:13px 28px;border-radius:12px;font-size:14px;font-weight:700;text-decoration:none">Pagar agora →</a>` : ''}
+    `),
+  }),
+
+  // Sent to client once the payment is actually confirmed by the provider
+  payment_received: (d) => ({
+    subject: '✅ Pagamento identificado!',
+    html: wrap(`
+      <h2 style="color:#2C3530;margin:0 0 6px;font-size:21px">Pagamento identificado! ✅</h2>
+      <p style="color:#5A6660;margin:0 0 4px;font-size:15px">Olá, <strong>${esc(d.client)}</strong>!</p>
+      <p style="color:#5A6660;margin:0 0 16px;font-size:15px">Recebemos seu pagamento de <strong>${esc(d.advance_value)}</strong>.</p>
+      ${d.balance_value ? `<p style="color:#5A6660;margin:0 0 16px;font-size:14px">Saldo restante: <strong>${esc(d.balance_value)}</strong>, a ser pago no dia do atendimento.</p>` : ''}
+      <div style="background:#EAF3EC;border-radius:12px;padding:14px 18px;margin:16px 0">
+        <p style="color:#2C5F3A;font-size:13px;margin:0">Seu agendamento está confirmado. 🎉</p>
+      </div>
+    `),
+  }),
+
   // NOTE: there used to be a `welcome` template here. It's removed — the
   // signup Edge Function sends its own welcome email directly via Resend, so
   // this copy was dead code (nothing ever called it) and, unlike every other

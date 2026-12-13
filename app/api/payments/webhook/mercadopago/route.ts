@@ -12,6 +12,8 @@ const supabaseAdmin = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 )
 
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://organizaplusapp.com.br'
+
 function verifySignature(req: NextRequest, body: string, secret: string | null): boolean {
   if (!secret) return true // no secret configured for this account: skip (re-fetch from MP still protects us)
   const signature = req.headers.get('x-signature')
@@ -78,7 +80,9 @@ export async function POST(req: NextRequest) {
 
     if (charge.appointment_id) {
       const { data: appt } = await supabaseAdmin
-        .from('appointments').select('advance_paid, appointment_price').eq('id', charge.appointment_id).single()
+        .from('appointments')
+        .select('advance_paid, appointment_price, status, client_email, client_name, appt_date, appt_time, appointment_type, meeting_link')
+        .eq('id', charge.appointment_id).single()
       if (appt) {
         const newPaid = Number(appt.advance_paid || 0) + Number(charge.amount)
         const newStatus = newPaid >= Number(appt.appointment_price || 0) ? 'paid_full' : 'advance_paid'
@@ -95,6 +99,39 @@ export async function POST(req: NextRequest) {
           payment_method: 'pix',
           occurred_at: now.slice(0, 10),
         })
+
+        // O pagamento do adiantamento é o que confirma o agendamento de fato
+        // (regra D) — a partir daqui, sim, o cliente recebe "pagamento
+        // identificado" e "agendamento confirmado" (nunca antes).
+        if (appt.client_email) {
+          const { data: professional } = await supabaseAdmin
+            .from('profiles').select('name, clinic_name, clinic_address, clinic_maps_link').eq('id', charge.professional_id).single()
+          const modality = appt.appointment_type === 'online' ? 'Online' : appt.appointment_type === 'presencial' ? 'Presencial' : undefined
+          const balance = newStatus === 'paid_full' ? undefined
+            : `R$ ${(Number(appt.appointment_price || 0) - newPaid).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`
+
+          await fetch(`${APP_URL}/api/email`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              type: 'payment_received', appointment_id: charge.appointment_id, professional_id: charge.professional_id,
+              client: appt.client_name, advance_value: `R$ ${Number(charge.amount).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
+              balance_value: balance,
+            }),
+          }).catch(e => console.error('[mp-webhook] payment_received email failed:', e))
+
+          await fetch(`${APP_URL}/api/email`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              type: 'appointment_confirmed', appointment_id: charge.appointment_id, professional_id: charge.professional_id,
+              client: appt.client_name, professional: professional?.name, date: appt.appt_date, time: appt.appt_time?.slice(0, 5),
+              modality,
+              meeting_link: modality === 'Online' ? appt.meeting_link || undefined : undefined,
+              clinic_name: modality === 'Presencial' ? professional?.clinic_name || undefined : undefined,
+              clinic_address: modality === 'Presencial' ? professional?.clinic_address || undefined : undefined,
+              clinic_maps_link: modality === 'Presencial' ? professional?.clinic_maps_link || undefined : undefined,
+            }),
+          }).catch(e => console.error('[mp-webhook] appointment_confirmed email failed:', e))
+        }
       }
     }
 
