@@ -14,6 +14,12 @@ const FROM = 'Organiza+ <noreply@organizaplusapp.com.br>'
 // so the caller can only ever reach the two people already party to that
 // appointment (the client who booked it, or the professional it was booked
 // with) — never anyone else.
+if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+  // Without the service-role key, every lookup below runs as an anonymous
+  // request and RLS blocks it — appointments/profiles will look "not found"
+  // even though they exist, and every confirmation e-mail will be skipped.
+  console.error('[email] SUPABASE_SERVICE_ROLE_KEY not set — falling back to anon key, RLS will block every lookup')
+}
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -22,20 +28,29 @@ const supabaseAdmin = createClient(
 const PROFESSIONAL_FACING_TYPES = new Set(['new_booking'])
 
 async function resolveRecipient(type: string, appointmentId: string, professionalId?: string) {
-  const { data: appt } = await supabaseAdmin
+  const { data: appt, error: apptErr } = await supabaseAdmin
     .from('appointments')
     .select('id, professional_id, client_email')
     .eq('id', appointmentId)
     .single()
 
+  if (apptErr) {
+    // A query error here (as opposed to a genuine 0-row result) usually means
+    // SUPABASE_SERVICE_ROLE_KEY is missing/invalid/mismatched and RLS is
+    // blocking the lookup — surface the real reason instead of masking every
+    // failure as "not found", which makes this impossible to diagnose in prod.
+    console.error('[email] resolveRecipient query error:', apptErr)
+    return { error: `Appointment lookup failed: ${apptErr.message}` }
+  }
   if (!appt) return { error: 'Appointment not found' }
   if (professionalId && appt.professional_id !== professionalId) {
     return { error: 'professional_id does not match appointment' }
   }
 
   if (PROFESSIONAL_FACING_TYPES.has(type)) {
-    const { data: prof } = await supabaseAdmin
+    const { data: prof, error: profErr } = await supabaseAdmin
       .from('profiles').select('email').eq('id', appt.professional_id).single()
+    if (profErr) { console.error('[email] resolveRecipient professional lookup error:', profErr); return { error: `Professional lookup failed: ${profErr.message}` } }
     if (!prof?.email) return { error: 'Professional has no email on file' }
     return { to: prof.email }
   }
