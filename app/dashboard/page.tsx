@@ -1291,12 +1291,10 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
   const [policyForm, setPolicyForm] = useState<{ id:string|null, name:string, type:'none'|'fixed'|'percent'|'full', fixed_value:string, percent:string }>({ id:null, name:'', type:'percent', fixed_value:'', percent:'50' })
   const [savingPolicy, setSavingPolicy] = useState(false)
   const [policyError, setPolicyError] = useState('')
-  const [paymentAccounts, setPaymentAccounts] = useState<{ id:string, provider:string, status:string, manual_link:string|null, connected_at:string }[]>([])
+  const [paymentAccounts, setPaymentAccounts] = useState<{ id:string, provider:string, status:string, connected_at:string }[]>([])
   const [mpToken, setMpToken] = useState('')
   const [savingMp, setSavingMp] = useState(false)
   const [mpError, setMpError] = useState('')
-  const [manualLinkForm, setManualLinkForm] = useState('')
-  const [savingManualLink, setSavingManualLink] = useState(false)
   const [mod, setMod] = useState({
     online: false, in_person: false,
     online_platform: 'Google Meet',
@@ -1442,10 +1440,8 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
 
   async function loadPaymentAccounts() {
     if (!profile) return
-    const { data } = await supabase.from('payment_accounts').select('id, provider, status, manual_link, connected_at').eq('professional_id', profile.id)
+    const { data } = await supabase.from('payment_accounts').select('id, provider, status, connected_at').eq('professional_id', profile.id).eq('provider', 'mercadopago')
     setPaymentAccounts(data || [])
-    const manual = (data || []).find(p => p.provider === 'manual')
-    setManualLinkForm(manual?.manual_link || '')
   }
   useEffect(() => { loadPaymentAccounts() }, [profile?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -1461,19 +1457,6 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
   }
   async function disconnectProvider(id: string) {
     await supabase.from('payment_accounts').delete().eq('id', id)
-    await loadPaymentAccounts()
-  }
-  async function saveManualLink() {
-    if (!profile) return
-    setSavingManualLink(true)
-    const link = manualLinkForm.trim()
-    if (!link) {
-      await supabase.from('payment_accounts').delete().eq('professional_id', profile.id).eq('provider', 'manual')
-    } else {
-      await supabase.from('payment_accounts')
-        .upsert({ professional_id: profile.id, provider: 'manual', manual_link: link, status: 'active', connected_at: new Date().toISOString() }, { onConflict: 'professional_id,provider' })
-    }
-    setSavingManualLink(false)
     await loadPaymentAccounts()
   }
 
@@ -1930,7 +1913,7 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
           Conecte sua própria conta para receber pagamentos de cobranças diretamente. O dinheiro vai direto para você — o Organiza+ nunca retém valores.
         </p>
 
-        {paymentAccounts.filter(p => p.provider !== 'manual').map(acc => (
+        {paymentAccounts.map(acc => (
           <div key={acc.id} style={{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'12px 14px', borderRadius:T.r12, border:`1.5px solid ${T.sageP}`, background:T.sageG, marginBottom:10 }}>
             <div>
               <p style={{ fontSize:13, fontWeight:700, color:T.dark, margin:0 }}>
@@ -1953,18 +1936,6 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
             </button>
           </div>
           {mpError && <p style={{ fontSize:12, color:T.red, margin:'6px 0 0' }}>{mpError}</p>}
-        </div>
-
-        <div>
-          <label style={{ display:'block', fontSize:13, fontWeight:700, color:T.dark, marginBottom:6 }}>Link de pagamento manual <span style={{ fontSize:11, color:T.muted, fontWeight:400 }}>(alternativa — cartão, boleto, outro provedor)</span></label>
-          <p style={{ fontSize:11, color:T.muted, margin:'0 0 8px' }}>Cole aqui um link de cobrança (Asaas, Stripe, PagSeguro, etc.). Ele é usado como opção de pagamento quando não há Pix configurado, ou em conjunto com ele.</p>
-          <div style={{ display:'flex', gap:8 }}>
-            <input value={manualLinkForm} onChange={e=>setManualLinkForm(e.target.value)} placeholder="https://..."
-              style={{ flex:1, padding:'11px 14px', fontSize:13, color:T.dark, background:T.off, border:`2px solid ${T.nude}`, borderRadius:T.r12, outline:'none', fontFamily:T.fontSans, boxSizing:'border-box' }}/>
-            <button type="button" onClick={saveManualLink} disabled={savingManualLink} style={{ padding:'0 18px', fontSize:13, fontWeight:700, color:T.dark, background:T.off, border:`1.5px solid ${T.nude}`, borderRadius:T.r12, cursor:'pointer', fontFamily:T.fontSans, whiteSpace:'nowrap' }}>
-              {savingManualLink ? 'Salvando...' : 'Salvar'}
-            </button>
-          </div>
         </div>
       </div>
 

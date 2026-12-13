@@ -53,16 +53,14 @@ export async function POST(req: NextRequest) {
     const { data: profile } = await supabase.from('profiles').select('name, pix_key').eq('id', user.id).single()
 
     const { data: account } = await supabase
-      .from('payment_accounts').select('provider, access_token, manual_link, status')
-      .eq('professional_id', user.id).eq('status', 'active').order('provider', { ascending: true })
+      .from('payment_accounts').select('provider, access_token, status')
+      .eq('professional_id', user.id).eq('provider', 'mercadopago').eq('status', 'active').maybeSingle()
 
-    const mpAccount = account?.find(a => a.provider === 'mercadopago' && a.access_token)
-    const manualAccount = account?.find(a => a.provider === 'manual' && a.manual_link)
+    const mpAccount = account?.access_token ? account : null
 
     const token = randomBytes(24).toString('hex')
-    let provider: 'pix_manual' | 'mercadopago' | 'manual_link' = 'pix_manual'
+    let provider: 'pix_manual' | 'mercadopago' = 'pix_manual'
     let pixCopyPaste: string | null = null
-    let manualLink: string | null = null
     let providerChargeId: string | null = null
 
     if (mpAccount) {
@@ -101,12 +99,8 @@ export async function POST(req: NextRequest) {
     if (provider === 'pix_manual' && profile?.pix_key) {
       pixCopyPaste = buildPixPayload({ pixKey: profile.pix_key, merchantName: profile.name || 'Organiza+', amount })
     }
-    if (!pixCopyPaste && manualAccount?.manual_link) {
-      provider = 'manual_link'
-      manualLink = manualAccount.manual_link
-    }
-    if (!pixCopyPaste && !manualLink) {
-      return NextResponse.json({ error: 'Nenhuma forma de recebimento configurada. Cadastre uma chave Pix ou um link de pagamento em Contas e integrações de pagamento.' }, { status: 422 })
+    if (!pixCopyPaste) {
+      return NextResponse.json({ error: 'Nenhuma forma de recebimento configurada. Cadastre uma chave Pix ou conecte o Mercado Pago em Contas e integrações de pagamento.' }, { status: 422 })
     }
 
     const { data: charge, error: chargeErr } = await supabase.from('charges').insert({
@@ -119,7 +113,6 @@ export async function POST(req: NextRequest) {
       provider,
       provider_charge_id: providerChargeId,
       pix_copy_paste: pixCopyPaste,
-      manual_link: manualLink,
       expires_at: new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString(),
     }).select('token').single()
 
