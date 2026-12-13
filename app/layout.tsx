@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from 'next'
 import './globals.css'
-import { RegisterServiceWorker } from './register-sw'
 
 export const metadata: Metadata = {
   title: 'Organiza+ | Agendamento profissional online',
@@ -37,7 +36,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         MozOsxFontSmoothing: 'grayscale',
       }}>
         {children}
-        <RegisterServiceWorker/>
       </body>
     </html>
   )
