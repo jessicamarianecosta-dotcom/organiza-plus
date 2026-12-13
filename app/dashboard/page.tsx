@@ -4,7 +4,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
-import { supabase, getUserSafe, withTimeout, Profile, Appointment, Testimonial, PAYMENT_METHOD_LABELS } from '@/lib/supabase'
+import { supabase, getUserSafe, withTimeout, Profile, Appointment, Testimonial, PAYMENT_METHOD_LABELS, BillingPolicy, computeAdvanceAmount } from '@/lib/supabase'
 import { PALETTE_GROUPS } from '@/lib/palettes'
 import { FONT_OPTIONS } from '@/lib/fonts'
 import { T, GlobalStyles, Btn, Badge, Input, Alert, ProgressBar } from '@/lib/ds'
@@ -68,8 +68,8 @@ function DashboardContent() {
   const [paymentModal, setPaymentModal] = useState<{appt:Appointment, kind:'advance'|'balance'}|null>(null)
   const [paymentSaving, setPaymentSaving] = useState(false)
   const [chargeOn, setChargeOn] = useState(false)
-  const [chargeMode, setChargeMode] = useState<'percent'|'fixed'|'full'>('percent')
-  const [chargeValue, setChargeValue] = useState('')
+  const [policies, setPolicies] = useState<BillingPolicy[]>([])
+  const [chargePolicyId, setChargePolicyId] = useState<string>('')
   const [chargeMethods, setChargeMethods] = useState<string[]>(['pix'])
 
   const load = useCallback(async () => {
@@ -82,8 +82,12 @@ function DashboardContent() {
       if (!p) { router.push('/onboarding'); return }
       if (!p.onboarding_done) { router.push('/onboarding'); return }
       setProfile(p)
-      const { data: a } = await supabase.from('appointments').select('*').eq('professional_id', user.id).order('appt_date',{ascending:true}).order('appt_time',{ascending:true}).limit(100)
+      const [{ data: a }, { data: bp }] = await Promise.all([
+        supabase.from('appointments').select('*').eq('professional_id', user.id).order('appt_date',{ascending:true}).order('appt_time',{ascending:true}).limit(100),
+        supabase.from('billing_policies').select('*').eq('professional_id', user.id).order('sort_order',{ascending:true}).order('created_at',{ascending:true}),
+      ])
       setAppointments(a || [])
+      setPolicies(bp || [])
       setLoading(false)
       if (params.get('payment') === 'success') setToast('🎉 Pagamento confirmado! Plano ativado.')
     } catch {
@@ -97,7 +101,7 @@ function DashboardContent() {
     window.open(buildWaLink(phone, type, data), '_blank')
   }
 
-  async function updateStatus(id: string, status: string, mLink?: string, modalityOverride?: string, sendWa?: boolean, billing?: { amount: number, methodsLabel?: string, pixCopiaCola?: string }) {
+  async function updateStatus(id: string, status: string, mLink?: string, modalityOverride?: string, sendWa?: boolean, billing?: { amount: number, methodsLabel?: string, pixCopiaCola?: string, policy?: BillingPolicy }) {
     const updates: Record<string, unknown> = { status }
     if (status === 'confirmed') {
       updates.confirmed_at = new Date().toISOString()
@@ -152,8 +156,15 @@ function DashboardContent() {
 
       // Cobrança é uma escolha explícita no momento da confirmação (modal), não automática.
       if (billing && billing.amount > 0) {
-        await supabase.from('appointments').update({ advance_requested: billing.amount, payment_status: 'pending_advance' }).eq('id', id)
-        setAppointments(prev => prev.map(a => a.id===id ? {...a, advance_requested: billing.amount, payment_status:'pending_advance'} : a))
+        const snapshot = billing.policy ? {
+          id: billing.policy.id, name: billing.policy.name, type: billing.policy.type,
+          fixed_value: billing.policy.fixed_value, percent: billing.policy.percent,
+        } : null
+        await supabase.from('appointments').update({
+          advance_requested: billing.amount, payment_status: 'pending_advance',
+          billing_policy_id: billing.policy?.id || null, billing_policy_snapshot: snapshot,
+        }).eq('id', id)
+        setAppointments(prev => prev.map(a => a.id===id ? {...a, advance_requested: billing.amount, payment_status:'pending_advance', billing_policy_id: billing.policy?.id || null, billing_policy_snapshot: snapshot} : a))
         if (sendWa && profile.whatsapp && appt.client_phone) {
           openWa(appt.client_phone, 'confirmed_with_charge', {
             client_name: appt.client_name,
@@ -274,22 +285,19 @@ function DashboardContent() {
     setMeetingLink(a.meeting_link || '')
     setMlError('')
     const hasBillable = profile?.plan === 'premium' && !!a.appointment_price && a.payment_status === 'none'
-    const defaultPolicy = profile?.advance_policy && profile.advance_policy !== 'none' ? profile.advance_policy : 'percent'
-    setChargeOn(!!hasBillable && profile?.advance_policy !== 'none')
-    setChargeMode(defaultPolicy as 'percent'|'fixed'|'full')
-    setChargeValue(
-      defaultPolicy === 'fixed' ? String(profile?.advance_fixed_value ?? '').replace('.',',')
-      : defaultPolicy === 'percent' ? String(profile?.advance_percent ?? '50') : ''
-    )
+    const billablePolicies = policies.filter(p => p.type !== 'none')
+    const defaultPolicy = policies.find(p => p.is_default && p.type !== 'none') || billablePolicies[0]
+    setChargeOn(!!hasBillable && !!defaultPolicy)
+    setChargePolicyId(defaultPolicy?.id || '')
     setChargeMethods(['pix'])
   }
 
   function computeChargeAmount(appt: Appointment): number {
     const price = appt.appointment_price || 0
-    if (chargeMode === 'full') return price
-    if (chargeMode === 'fixed') return Math.min(parseFloat(chargeValue.replace(',','.')) || 0, price)
-    if (chargeMode === 'percent') return Math.round(price * ((parseFloat(chargeValue) || 0) / 100) * 100) / 100
-    return 0
+    const policy = policies.find(p => p.id === chargePolicyId)
+    if (!policy) return 0
+    const r = computeAdvanceAmount(policy.type, policy.fixed_value, policy.percent, price)
+    return r?.amount || 0
   }
 
   function onClickCancel(a: Appointment) {
@@ -319,7 +327,6 @@ function DashboardContent() {
   const today = now.toISOString().split('T')[0]
   const todayAppts = appointments.filter(a => a.appt_date === today)
   const pending = appointments.filter(a => a.status === 'pending')
-  const totalClients = new Set(appointments.map(a => a.client_phone)).size
 
   const in7Str = new Date(now.getTime() + 7*24*60*60*1000).toISOString().split('T')[0]
   const upcomingAppts = appointments.filter(a => a.appt_date > today && a.appt_date <= in7Str && a.status !== 'cancelled')
@@ -405,20 +412,22 @@ function DashboardContent() {
                   💸 Incluir cobrança junto com a confirmação
                 </label>
                 {chargeOn && (
+                  policies.length === 0 ? (
+                    <p style={{ fontSize:12, color:T.amber, margin:0 }}>Cadastre uma política de cobrança em Meu perfil → Política de Cobrança.</p>
+                  ) : (
                   <>
-                    <div style={{ display:'flex', gap:8, marginBottom:10 }}>
-                      {([['percent','%'],['fixed','R$'],['full','Integral']] as const).map(([m,l]) => (
-                        <button key={m} type="button" onClick={()=>setChargeMode(m)}
-                          style={{ flex:1, padding:'8px 6px', borderRadius:T.r10, border:`1.5px solid ${chargeMode===m?T.sage:T.nude}`, background:chargeMode===m?T.sageG:T.white, color:chargeMode===m?T.sage:T.muted, fontSize:12, fontWeight:600, cursor:'pointer', fontFamily:T.fontSans }}>
-                          {l}
+                    <p style={{ fontSize:11, fontWeight:700, color:T.muted, margin:'0 0 6px', textTransform:'uppercase', letterSpacing:'0.05em' }}>Política de cobrança para este agendamento</p>
+                    <div style={{ display:'flex', flexDirection:'column', gap:6, marginBottom:12 }}>
+                      {policies.map(p => (
+                        <button key={p.id} type="button" onClick={()=>setChargePolicyId(p.id)}
+                          style={{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'9px 12px', borderRadius:T.r10, border:`1.5px solid ${chargePolicyId===p.id?T.sage:T.nude}`, background:chargePolicyId===p.id?T.sageG:T.white, color:chargePolicyId===p.id?T.sage:T.dark, fontSize:12, fontWeight:600, cursor:'pointer', fontFamily:T.fontSans, textAlign:'left' }}>
+                          <span>{p.name}</span>
+                          <span style={{ fontSize:11, fontWeight:700 }}>
+                            {p.type==='none' ? 'Sem cobrança' : p.type==='full' ? 'Integral' : p.type==='percent' ? `${p.percent}%` : `R$ ${(p.fixed_value||0).toLocaleString('pt-BR',{minimumFractionDigits:2})}`}
+                          </span>
                         </button>
                       ))}
                     </div>
-                    {chargeMode !== 'full' && (
-                      <input value={chargeValue} onChange={e=>setChargeValue(e.target.value)}
-                        placeholder={chargeMode==='percent' ? '50' : '100,00'}
-                        style={{ width:'100%', padding:'10px 14px', fontSize:13, color:T.dark, background:T.white, border:`1.5px solid ${T.nude}`, borderRadius:T.r10, outline:'none', fontFamily:T.fontSans, boxSizing:'border-box', marginBottom:10 }}/>
-                    )}
                     <p style={{ fontSize:12, color:T.sage, fontWeight:700, margin:'0 0 10px' }}>
                       Valor a cobrar: R$ {computeChargeAmount(confirmModal).toLocaleString('pt-BR',{minimumFractionDigits:2})}
                     </p>
@@ -439,6 +448,7 @@ function DashboardContent() {
                       )
                     )}
                   </>
+                  )
                 )}
               </div>
             )}
@@ -447,13 +457,14 @@ function DashboardContent() {
               {profile?.whatsapp && (
                 <button onClick={async()=>{
                   const id = confirmModal.id; const mLink = confirmType==='online' ? meetingLink.trim()||undefined : undefined
+                  const policy = policies.find(p => p.id === chargePolicyId)
                   const amt = chargeOn ? computeChargeAmount(confirmModal) : 0
                   const methodsLabel = chargeMethods.map(m=>PAYMENT_METHOD_LABELS[m]).join(', ')
                   const pixCopiaCola = chargeOn && chargeMethods.includes('pix') && profile?.pix_key
                     ? buildPixPayload({ pixKey: profile.pix_key, merchantName: profile.name, amount: amt }) : undefined
                   setConfirmModal(null)
                   await updateStatus(id, 'confirmed', mLink, confirmType==='online'?'Online':'Presencial', true,
-                    chargeOn && amt > 0 ? { amount: amt, methodsLabel, pixCopiaCola } : undefined)
+                    chargeOn && amt > 0 ? { amount: amt, methodsLabel, pixCopiaCola, policy } : undefined)
                 }} style={{ padding:14, fontSize:14, fontWeight:700, color:T.cream, background:T.sage, border:'none', borderRadius:T.r12, cursor:'pointer', fontFamily:T.fontSans, display:'flex', alignItems:'center', justifyContent:'center', gap:8 }}>
                   <MessageCircle size={16}/> {chargeOn ? 'Confirmar + cobrança no WhatsApp' : 'Confirmar e enviar WhatsApp'}
                 </button>
@@ -1261,9 +1272,13 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
   const [savingFont, setSavingFont] = useState(false)
   const [hiddenSections, setHiddenSections] = useState<string[]>([])
   const [savingSections, setSavingSections] = useState(false)
-  const [billing, setBilling] = useState({ advance_policy: 'none', advance_fixed_value: '', advance_percent: '', pix_key: '' })
-  const [savingBilling, setSavingBilling] = useState(false)
-  const [savedBilling, setSavedBilling] = useState(false)
+  const [pixKey, setPixKey] = useState('')
+  const [savingPix, setSavingPix] = useState(false)
+  const [savedPix, setSavedPix] = useState(false)
+  const [policies, setPolicies] = useState<BillingPolicy[]>([])
+  const [policyForm, setPolicyForm] = useState<{ id:string|null, name:string, type:'none'|'fixed'|'percent'|'full', fixed_value:string, percent:string }>({ id:null, name:'', type:'percent', fixed_value:'', percent:'50' })
+  const [savingPolicy, setSavingPolicy] = useState(false)
+  const [policyError, setPolicyError] = useState('')
   const [mod, setMod] = useState({
     online: false, in_person: false,
     online_platform: 'Google Meet',
@@ -1281,12 +1296,7 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
     setThemeColor(profile.theme_color||'sage')
     setFontStyle(profile.font_style||'default')
     setHiddenSections(profile.hidden_sections||[])
-    setBilling({
-      advance_policy: profile.advance_policy || 'none',
-      advance_fixed_value: profile.advance_fixed_value ? String(profile.advance_fixed_value).replace('.',',') : '',
-      advance_percent: profile.advance_percent ? String(profile.advance_percent) : '',
-      pix_key: profile.pix_key || '',
-    })
+    setPixKey(profile.pix_key || '')
     setMod({
       online:           profile.online            ?? false,
       in_person:        profile.in_person         ?? false,
@@ -1405,18 +1415,64 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
     onSave()
   }
 
-  async function saveBilling() {
+  async function loadPolicies() {
     if (!profile) return
-    setSavingBilling(true)
-    const { error } = await supabase.from('profiles').update({
-      advance_policy: billing.advance_policy,
-      advance_fixed_value: billing.advance_fixed_value ? parseFloat(billing.advance_fixed_value.replace(',','.')) : null,
-      advance_percent: billing.advance_percent ? parseFloat(billing.advance_percent) : null,
-      pix_key: billing.pix_key.trim() || null,
-    }).eq('id', profile.id)
-    setSavingBilling(false)
-    if (error) { setMediaError('Não foi possível salvar a política de cobrança.'); return }
-    setSavedBilling(true); setTimeout(()=>setSavedBilling(false), 2000)
+    const { data } = await supabase.from('billing_policies').select('*').eq('professional_id', profile.id).order('sort_order',{ascending:true}).order('created_at',{ascending:true})
+    setPolicies(data || [])
+  }
+  useEffect(() => { loadPolicies() }, [profile?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function savePixKey() {
+    if (!profile) return
+    setSavingPix(true)
+    const { error } = await supabase.from('profiles').update({ pix_key: pixKey.trim() || null }).eq('id', profile.id)
+    setSavingPix(false)
+    if (error) { setMediaError('Não foi possível salvar a chave Pix.'); return }
+    setSavedPix(true); setTimeout(()=>setSavedPix(false), 2000)
+    onSave()
+  }
+
+  function resetPolicyForm() {
+    setPolicyForm({ id:null, name:'', type:'percent', fixed_value:'', percent:'50' })
+    setPolicyError('')
+  }
+  function startEditPolicy(p: BillingPolicy) {
+    setPolicyForm({ id:p.id, name:p.name, type:p.type, fixed_value:p.fixed_value?String(p.fixed_value).replace('.',','):'', percent:p.percent?String(p.percent):'' })
+    setPolicyError('')
+  }
+  async function savePolicy() {
+    if (!profile) return
+    const name = policyForm.name.trim()
+    if (!name) { setPolicyError('Dê um nome para a política.'); return }
+    if (policyForm.type === 'fixed' && !(parseFloat(policyForm.fixed_value.replace(',','.')) > 0)) { setPolicyError('Informe o valor fixo do adiantamento.'); return }
+    if (policyForm.type === 'percent' && !(parseFloat(policyForm.percent) > 0)) { setPolicyError('Informe o percentual do adiantamento.'); return }
+    setSavingPolicy(true); setPolicyError('')
+    const payload = {
+      professional_id: profile.id,
+      name,
+      type: policyForm.type,
+      fixed_value: policyForm.type === 'fixed' ? parseFloat(policyForm.fixed_value.replace(',','.')) : null,
+      percent: policyForm.type === 'percent' ? parseFloat(policyForm.percent) : null,
+    }
+    const { error } = policyForm.id
+      ? await supabase.from('billing_policies').update(payload).eq('id', policyForm.id)
+      : await supabase.from('billing_policies').insert(payload)
+    setSavingPolicy(false)
+    if (error) { setPolicyError('Não foi possível salvar a política.'); return }
+    resetPolicyForm()
+    await loadPolicies()
+    onSave()
+  }
+  async function deletePolicy(id: string) {
+    await supabase.from('billing_policies').delete().eq('id', id)
+    await loadPolicies()
+    onSave()
+  }
+  async function setDefaultPolicy(id: string) {
+    if (!profile) return
+    await supabase.from('billing_policies').update({ is_default: false }).eq('professional_id', profile.id)
+    await supabase.from('billing_policies').update({ is_default: true }).eq('id', id)
+    await loadPolicies()
     onSave()
   }
 
@@ -1737,38 +1793,74 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
           </div>
         ) : (
           <>
-            <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))', gap:10, marginBottom:16 }}>
-              {([
-                ['none','Sem adiantamento'],['fixed','Valor fixo'],['percent','Percentual'],['full','Integral antecipado'],
-              ] as const).map(([id,label]) => (
-                <button key={id} type="button" onClick={()=>setBilling(b=>({...b, advance_policy:id}))}
-                  style={{ padding:'11px 10px', borderRadius:T.r12, border:`2px solid ${billing.advance_policy===id?T.sage:T.nude}`, background:billing.advance_policy===id?T.sageG:T.white, color:billing.advance_policy===id?T.sage:T.muted, fontSize:12, fontWeight:600, cursor:'pointer', fontFamily:T.fontSans }}>
-                  {label}
-                </button>
+            {/* Lista de políticas cadastradas */}
+            <div style={{ display:'flex', flexDirection:'column', gap:8, marginBottom:18 }}>
+              {policies.length === 0 && (
+                <p style={{ fontSize:13, color:T.muted, fontStyle:'italic', margin:0 }}>Nenhuma política cadastrada ainda.</p>
+              )}
+              {policies.map(p => (
+                <div key={p.id} style={{ display:'flex', alignItems:'center', gap:10, padding:'11px 14px', background:T.off, border:`1.5px solid ${p.is_default?T.sage:T.nude}`, borderRadius:T.r12, flexWrap:'wrap' }}>
+                  <div style={{ flex:1, minWidth:140 }}>
+                    <p style={{ fontSize:13, fontWeight:700, color:T.dark, margin:0 }}>{p.name} {p.is_default && <span style={{ fontSize:10, color:T.sage, fontWeight:700 }}>· padrão</span>}</p>
+                    <p style={{ fontSize:12, color:T.muted, margin:'2px 0 0' }}>
+                      {p.type==='none' ? 'Sem adiantamento' : p.type==='full' ? 'Pagamento integral antecipado' : p.type==='percent' ? `${p.percent}% de adiantamento` : `R$ ${(p.fixed_value||0).toLocaleString('pt-BR',{minimumFractionDigits:2})} de adiantamento`}
+                    </p>
+                  </div>
+                  <div style={{ display:'flex', gap:6, flexWrap:'wrap' }}>
+                    {!p.is_default && (
+                      <button type="button" onClick={()=>setDefaultPolicy(p.id)} style={{ padding:'6px 10px', fontSize:11, fontWeight:600, color:T.sage, background:T.sageG, border:`1px solid ${T.sageP}`, borderRadius:T.r8, cursor:'pointer', fontFamily:T.fontSans }}>Tornar padrão</button>
+                    )}
+                    <button type="button" onClick={()=>startEditPolicy(p)} style={{ padding:'6px 10px', fontSize:11, fontWeight:600, color:T.dark, background:T.white, border:`1px solid ${T.nude}`, borderRadius:T.r8, cursor:'pointer', fontFamily:T.fontSans }}>Editar</button>
+                    <button type="button" onClick={()=>deletePolicy(p.id)} style={{ padding:'6px 10px', fontSize:11, fontWeight:600, color:T.red, background:T.redL, border:'none', borderRadius:T.r8, cursor:'pointer', fontFamily:T.fontSans }}>Excluir</button>
+                  </div>
+                </div>
               ))}
             </div>
-            {billing.advance_policy === 'fixed' && (
-              <div style={{ marginBottom:16 }}>
-                <label style={{ display:'block', fontSize:13, fontWeight:700, color:T.dark, marginBottom:8 }}>Valor fixo do adiantamento (R$)</label>
-                <input value={billing.advance_fixed_value} onChange={e=>setBilling(b=>({...b, advance_fixed_value:e.target.value}))} placeholder="100,00"
-                  style={{ width:'100%', maxWidth:220, padding:'12px 16px', fontSize:14, color:T.dark, background:T.off, border:`2px solid ${T.nude}`, borderRadius:T.r12, outline:'none', fontFamily:T.fontSans, boxSizing:'border-box' }}/>
+
+            {/* Form de nova política / edição */}
+            <div style={{ background:T.off, border:`1px dashed ${T.nude}`, borderRadius:T.r16, padding:16, marginBottom:18 }}>
+              <p style={{ fontSize:12, fontWeight:700, color:T.muted, margin:'0 0 10px', textTransform:'uppercase', letterSpacing:'0.05em' }}>
+                {policyForm.id ? 'Editar política' : 'Nova política de cobrança'}
+              </p>
+              <input value={policyForm.name} onChange={e=>setPolicyForm(f=>({...f, name:e.target.value}))} placeholder="Nome da política (ex: 30% antecipado)"
+                style={{ width:'100%', padding:'11px 14px', fontSize:13, color:T.dark, background:T.white, border:`1.5px solid ${T.nude}`, borderRadius:T.r10, outline:'none', fontFamily:T.fontSans, boxSizing:'border-box', marginBottom:10 }}/>
+              <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(130px,1fr))', gap:8, marginBottom:10 }}>
+                {([
+                  ['none','Sem adiantamento'],['fixed','Valor fixo'],['percent','Percentual'],['full','Integral antecipado'],
+                ] as const).map(([id,label]) => (
+                  <button key={id} type="button" onClick={()=>setPolicyForm(f=>({...f, type:id}))}
+                    style={{ padding:'9px 8px', borderRadius:T.r10, border:`2px solid ${policyForm.type===id?T.sage:T.nude}`, background:policyForm.type===id?T.sageG:T.white, color:policyForm.type===id?T.sage:T.muted, fontSize:12, fontWeight:600, cursor:'pointer', fontFamily:T.fontSans }}>
+                    {label}
+                  </button>
+                ))}
               </div>
-            )}
-            {billing.advance_policy === 'percent' && (
-              <div style={{ marginBottom:16 }}>
-                <label style={{ display:'block', fontSize:13, fontWeight:700, color:T.dark, marginBottom:8 }}>Percentual de adiantamento (%)</label>
-                <input value={billing.advance_percent} onChange={e=>setBilling(b=>({...b, advance_percent:e.target.value}))} placeholder="50"
-                  style={{ width:'100%', maxWidth:220, padding:'12px 16px', fontSize:14, color:T.dark, background:T.off, border:`2px solid ${T.nude}`, borderRadius:T.r12, outline:'none', fontFamily:T.fontSans, boxSizing:'border-box' }}/>
+              {policyForm.type === 'fixed' && (
+                <input value={policyForm.fixed_value} onChange={e=>setPolicyForm(f=>({...f, fixed_value:e.target.value}))} placeholder="Valor fixo (R$) — ex: 100,00"
+                  style={{ width:'100%', maxWidth:240, padding:'11px 14px', fontSize:13, color:T.dark, background:T.white, border:`1.5px solid ${T.nude}`, borderRadius:T.r10, outline:'none', fontFamily:T.fontSans, boxSizing:'border-box', marginBottom:10 }}/>
+              )}
+              {policyForm.type === 'percent' && (
+                <input value={policyForm.percent} onChange={e=>setPolicyForm(f=>({...f, percent:e.target.value}))} placeholder="Percentual (%) — ex: 50"
+                  style={{ width:'100%', maxWidth:240, padding:'11px 14px', fontSize:13, color:T.dark, background:T.white, border:`1.5px solid ${T.nude}`, borderRadius:T.r10, outline:'none', fontFamily:T.fontSans, boxSizing:'border-box', marginBottom:10 }}/>
+              )}
+              {policyError && <p style={{ fontSize:12, color:T.red, margin:'0 0 10px', fontWeight:500 }}>{policyError}</p>}
+              <div style={{ display:'flex', gap:8 }}>
+                <button type="button" onClick={savePolicy} disabled={savingPolicy} style={{ flex:1, padding:'11px', fontSize:13, fontWeight:700, color:T.cream, background:T.dark, border:'none', borderRadius:T.r10, cursor:'pointer', fontFamily:T.fontSans }}>
+                  {savingPolicy ? 'Salvando...' : policyForm.id ? 'Salvar alterações' : '+ Adicionar política'}
+                </button>
+                {policyForm.id && (
+                  <button type="button" onClick={resetPolicyForm} style={{ padding:'11px 16px', fontSize:13, fontWeight:600, color:T.muted, background:T.white, border:`1px solid ${T.nude}`, borderRadius:T.r10, cursor:'pointer', fontFamily:T.fontSans }}>Cancelar</button>
+                )}
               </div>
-            )}
-            <div style={{ marginBottom:16 }}>
-              <label style={{ display:'block', fontSize:13, fontWeight:700, color:T.dark, marginBottom:8 }}>Chave Pix <span style={{ fontSize:11, color:T.muted, fontWeight:400 }}>(para gerar Copia e Cola e QR Code nas cobranças)</span></label>
-              <input value={billing.pix_key} onChange={e=>setBilling(b=>({...b, pix_key:e.target.value}))} placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória"
-                style={{ width:'100%', padding:'12px 16px', fontSize:14, color:T.dark, background:T.off, border:`2px solid ${T.nude}`, borderRadius:T.r12, outline:'none', fontFamily:T.fontSans, boxSizing:'border-box' }}/>
             </div>
-            <button type="button" onClick={saveBilling} disabled={savingBilling} style={{ width:'100%', padding:'14px', fontSize:15, fontWeight:700, color:T.cream, background:savedBilling?T.sage:T.dark, border:'none', borderRadius:T.r14, cursor:'pointer', fontFamily:T.fontSans, transition:'background 0.2s' }}>
-              {savedBilling ? '✓ Política salva!' : savingBilling ? 'Salvando...' : 'Salvar política de cobrança'}
-            </button>
+
+            <div style={{ marginBottom:4 }}>
+              <label style={{ display:'block', fontSize:13, fontWeight:700, color:T.dark, marginBottom:8 }}>Chave Pix <span style={{ fontSize:11, color:T.muted, fontWeight:400 }}>(para gerar Copia e Cola e QR Code nas cobranças)</span></label>
+              <input value={pixKey} onChange={e=>setPixKey(e.target.value)} placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória"
+                style={{ width:'100%', padding:'12px 16px', fontSize:14, color:T.dark, background:T.off, border:`2px solid ${T.nude}`, borderRadius:T.r12, outline:'none', fontFamily:T.fontSans, boxSizing:'border-box', marginBottom:12 }}/>
+              <button type="button" onClick={savePixKey} disabled={savingPix} style={{ width:'100%', padding:'14px', fontSize:15, fontWeight:700, color:T.cream, background:savedPix?T.sage:T.dark, border:'none', borderRadius:T.r14, cursor:'pointer', fontFamily:T.fontSans, transition:'background 0.2s' }}>
+                {savedPix ? '✓ Chave Pix salva!' : savingPix ? 'Salvando...' : 'Salvar chave Pix'}
+              </button>
+            </div>
           </>
         )}
       </div>

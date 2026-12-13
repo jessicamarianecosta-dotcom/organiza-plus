@@ -102,6 +102,21 @@ export type Appointment = {
   payment_status: 'none' | 'pending_advance' | 'advance_paid' | 'paid_full'
   payment_method: 'pix' | 'dinheiro' | 'transferencia' | 'cartao' | 'link' | 'outro' | null
   payment_date: string | null
+  billing_policy_id: string | null
+  billing_policy_snapshot: { id: string, name: string, type: BillingPolicy['type'], fixed_value: number | null, percent: number | null } | null
+}
+
+export type BillingPolicy = {
+  id: string
+  professional_id: string
+  name: string
+  type: 'none' | 'fixed' | 'percent' | 'full'
+  fixed_value: number | null
+  percent: number | null
+  is_default: boolean
+  sort_order: number
+  created_at: string
+  updated_at: string
 }
 
 export type FinancialTransaction = {
