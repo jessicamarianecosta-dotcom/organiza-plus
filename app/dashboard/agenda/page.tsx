@@ -60,6 +60,16 @@ export default function AgendaPage() {
   const [drawerSearch, setDrawerSearch] = useState('')
   const [taskFilter, setTaskFilter] = useState<'all'|'today'|'pending'|'done'>('all')
 
+  const [showApptModal, setShowApptModal] = useState(false)
+  const [apptName, setApptName]   = useState('')
+  const [apptPhone, setApptPhone] = useState('')
+  const [apptDate, setApptDate]   = useState('')
+  const [apptTime, setApptTime]   = useState('')
+  const [apptType, setApptType]   = useState<''|'online'|'presencial'>('')
+  const [apptNotes, setApptNotes] = useState('')
+  const [apptSaving, setApptSaving] = useState(false)
+  const [apptError, setApptError]   = useState('')
+
   const load = useCallback(async () => {
     const { user } = await getUserSafe()
     if (!user) { router.push('/login'); return }
@@ -150,6 +160,35 @@ export default function AgendaPage() {
   async function deleteReminder(id:string) { await supabase.from('reminders').delete().eq('id',id); setRem(p=>p.filter(r=>r.id!==id)) }
 
   function getDayAppts(d:Date) { const ds=format(d,'yyyy-MM-dd'); return appts.filter(a=>a.appt_date===ds) }
+
+  function openApptModal() {
+    setApptName(''); setApptPhone(''); setApptNotes(''); setApptType(''); setApptError('')
+    setApptDate(selDay ? format(selDay,'yyyy-MM-dd') : format(new Date(),'yyyy-MM-dd'))
+    setApptTime('')
+    setShowApptModal(true)
+  }
+
+  async function addAppointment() {
+    if (!apptName.trim() || !apptPhone.trim() || !apptDate || !apptTime) return
+    setApptSaving(true); setApptError('')
+    const { data, error } = await supabase.from('appointments').insert({
+      professional_id: uid,
+      client_name: apptName.trim(),
+      client_phone: apptPhone.trim(),
+      appt_date: apptDate,
+      appt_time: apptTime.length===5 ? apptTime+':00' : apptTime,
+      appointment_type: apptType || null,
+      notes: apptNotes.trim() || null,
+      status: 'confirmed',
+    }).select('id,appt_date,appt_time,client_name,status').single()
+    setApptSaving(false)
+    if (error) {
+      setApptError(error.code === '23505' ? 'Já existe um agendamento neste horário.' : 'Não foi possível salvar. Tente novamente.')
+      return
+    }
+    if (data) setAppts(p=>[...p, data as Appt].sort((a,b)=> a.appt_date===b.appt_date ? a.appt_time.localeCompare(b.appt_time) : a.appt_date.localeCompare(b.appt_date)))
+    setShowApptModal(false)
+  }
 
   function buildCalDays() {
     const start = startOfWeek(startOfMonth(currentMonth),{weekStartsOn:0})
@@ -322,9 +361,14 @@ export default function AgendaPage() {
                     </h3>
                     {isToday(selDay) && <span style={{ fontSize:11, color:T.sage, fontWeight:700 }}>Hoje</span>}
                   </div>
-                  <span style={{ background:T.sageG, color:T.sage, border:`1px solid ${T.sageP}`, fontSize:11, fontWeight:700, padding:'4px 11px', borderRadius:T.r100 }}>
-                    {selDayAppts.length} agendamento{selDayAppts.length!==1?'s':''}
-                  </span>
+                  <div style={{ display:'flex', alignItems:'center', gap:8 }}>
+                    <span style={{ background:T.sageG, color:T.sage, border:`1px solid ${T.sageP}`, fontSize:11, fontWeight:700, padding:'4px 11px', borderRadius:T.r100 }}>
+                      {selDayAppts.length} agendamento{selDayAppts.length!==1?'s':''}
+                    </span>
+                    <button onClick={openApptModal} style={{ display:'flex', alignItems:'center', gap:5, background:T.sage, color:T.cream, border:'none', borderRadius:T.r100, padding:'6px 13px', fontSize:12, fontWeight:700, cursor:'pointer', fontFamily:T.fontSans }}>
+                      <Plus size={13}/> Paciente
+                    </button>
+                  </div>
                 </div>
                 {selDayAppts.length===0 ? (
                   <div style={{ padding:'36px 24px', textAlign:'center', color:T.muted }}>
@@ -481,6 +525,55 @@ export default function AgendaPage() {
           </div>
         </div>
       </div>
+
+      {/* ── MODAL: NOVO AGENDAMENTO ── */}
+      {showApptModal && (<>
+        <div onClick={()=>!apptSaving && setShowApptModal(false)} style={{ position:'fixed', inset:0, background:'rgba(0,0,0,0.35)', zIndex:110, backdropFilter:'blur(2px)', cursor:'pointer' }}/>
+        <div style={{ position:'fixed', top:'50%', left:'50%', transform:'translate(-50%,-50%)', width:420, maxWidth:'90vw', maxHeight:'88vh', overflowY:'auto', background:T.white, borderRadius:T.r20, zIndex:111, boxShadow:'0 20px 60px rgba(0,0,0,0.25)', fontFamily:T.fontSans }} className="fade">
+          <div style={{ padding:'18px 22px', borderBottom:`1px solid ${T.nude}`, display:'flex', alignItems:'center', justifyContent:'space-between' }}>
+            <h2 style={{ fontFamily:T.fontSerif, fontSize:18, color:T.dark, margin:0 }}>Novo agendamento</h2>
+            <button onClick={()=>setShowApptModal(false)} style={{ background:'none', border:'none', cursor:'pointer', color:T.muted, display:'flex', padding:4, borderRadius:T.r8 }}><X size={18}/></button>
+          </div>
+          <div style={{ padding:'18px 22px', display:'flex', flexDirection:'column', gap:10 }}>
+            <div>
+              <label style={{ fontSize:11, fontWeight:700, color:T.muted, display:'block', marginBottom:5 }}>Nome do paciente *</label>
+              <FI value={apptName} set={setApptName} placeholder="Ex: Maria Silva" style={{ width:'100%' }}/>
+            </div>
+            <div>
+              <label style={{ fontSize:11, fontWeight:700, color:T.muted, display:'block', marginBottom:5 }}>Telefone / WhatsApp *</label>
+              <FI value={apptPhone} set={setApptPhone} placeholder="Ex: (11) 99999-9999" style={{ width:'100%' }}/>
+            </div>
+            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8 }}>
+              <div>
+                <label style={{ fontSize:11, fontWeight:700, color:T.muted, display:'block', marginBottom:5 }}>Data *</label>
+                <FI value={apptDate} set={setApptDate} type="date" style={{ width:'100%' }}/>
+              </div>
+              <div>
+                <label style={{ fontSize:11, fontWeight:700, color:T.muted, display:'block', marginBottom:5 }}>Hora *</label>
+                <FI value={apptTime} set={setApptTime} type="time" style={{ width:'100%' }}/>
+              </div>
+            </div>
+            <div>
+              <label style={{ fontSize:11, fontWeight:700, color:T.muted, display:'block', marginBottom:5 }}>Modalidade</label>
+              <select value={apptType} onChange={e=>setApptType(e.target.value as any)} style={{ width:'100%', padding:'9px 12px', fontSize:13, color:T.dark, background:T.off, border:`1.5px solid ${T.nude}`, borderRadius:T.r10, outline:'none', fontFamily:T.fontSans, cursor:'pointer' }}>
+                <option value="">Não especificar</option>
+                <option value="presencial">📍 Presencial</option>
+                <option value="online">💻 Online</option>
+              </select>
+            </div>
+            <div>
+              <label style={{ fontSize:11, fontWeight:700, color:T.muted, display:'block', marginBottom:5 }}>Observações</label>
+              <textarea rows={2} value={apptNotes} onChange={e=>setApptNotes(e.target.value)} placeholder="Opcional..."
+                style={{ width:'100%', padding:'9px 11px', fontSize:13, color:T.dark, background:T.off, border:`1.5px solid ${T.nude}`, borderRadius:T.r12, outline:'none', resize:'vertical', fontFamily:T.fontSans, boxSizing:'border-box' }}/>
+            </div>
+            {apptError && <p style={{ fontSize:12, color:'#e05252', margin:0, fontWeight:600 }}>{apptError}</p>}
+            <button onClick={addAppointment} disabled={apptSaving || !apptName.trim() || !apptPhone.trim() || !apptDate || !apptTime}
+              style={{ width:'100%', padding:'11px', background:T.sage, color:T.cream, border:'none', borderRadius:T.r10, fontSize:13, fontWeight:700, cursor:(apptSaving || !apptName.trim() || !apptPhone.trim() || !apptDate || !apptTime)?'not-allowed':'pointer', fontFamily:T.fontSans, display:'flex', alignItems:'center', justifyContent:'center', gap:6, opacity:(apptSaving || !apptName.trim() || !apptPhone.trim() || !apptDate || !apptTime)?0.45:1, marginTop:4 }}>
+              <Plus size={14}/> {apptSaving ? 'Salvando...' : 'Adicionar agendamento'}
+            </button>
+          </div>
+        </div>
+      </>)}
 
       {/* ── DRAWER ── */}
       {drawerType && (<>
