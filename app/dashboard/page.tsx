@@ -21,12 +21,20 @@ const DAYS = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb']
 
 type Tab = 'dashboard'|'agenda'|'clientes'|'horarios'|'perfil'
 
-const NAV_ITEMS: [Tab, string, any][] = [
-  ['dashboard', 'Dashboard', LayoutDashboard],
-  ['agenda',    'Agenda',    Calendar],
-  ['clientes',  'Pacientes', Users],
-  ['horarios',  'Horários',  Clock],
-  ['perfil',    'Meu perfil',Settings],
+// Menu único: mesmos itens, mesma ordem, no lateral (desktop) e no de
+// baixo (mobile) — nada que exista em um e não exista no outro.
+// 'route' navega para uma página própria; 'tab' troca a aba interna do
+// dashboard (sem tela própria).
+const NAV_ITEMS: { id:string, label:string, icon:any, kind:'route'|'tab', href?:string }[] = [
+  { id:'dashboard', label:'Dashboard',  icon:LayoutDashboard, kind:'tab',   href:'dashboard' },
+  { id:'agenda',    label:'Agenda',     icon:Calendar,        kind:'route', href:'/dashboard/agenda' },
+  { id:'pacientes', label:'Pacientes',  icon:Users,           kind:'route', href:'/dashboard/pacientes' },
+  { id:'jornada',   label:'Jornada',    icon:Sparkles,        kind:'route', href:'/dashboard/jornada' },
+  { id:'servicos',  label:'Serviços',   icon:Briefcase,       kind:'route', href:'/dashboard/servicos' },
+  { id:'financeiro',label:'Financeiro', icon:Wallet,          kind:'route', href:'/dashboard/financeiro' },
+  { id:'analytics', label:'Analytics',  icon:TrendingUp,      kind:'route', href:'/dashboard/analytics' },
+  { id:'horarios',  label:'Horários',   icon:Clock,           kind:'tab',   href:'horarios' },
+  { id:'perfil',    label:'Meu perfil', icon:Settings,        kind:'tab',   href:'perfil' },
 ]
 
 function StatusBadge({ status }: { status: string }) {
@@ -646,13 +654,12 @@ function DashboardContent() {
           <img src="/brand/logo-square-light.png" alt="Organiza+" style={{ height:112, width:'auto', maxWidth:'100%' }}/>
         </div>
 
-        {/* Nav items */}
-        <div style={{ flex:1, padding:'4px 10px', display:'flex', flexDirection:'column', gap:2 }}>
-          {NAV_ITEMS.map(([id, label, Icon]) => (
+        {/* Nav items — exatamente os mesmos do menu de baixo (mobile) */}
+        <div style={{ flex:1, padding:'4px 10px', display:'flex', flexDirection:'column', gap:2, overflowY:'auto' }}>
+          {NAV_ITEMS.map(({id, label, icon:Icon, kind, href}) => (
             <button key={id} onClick={()=>{
-                if (id==='agenda') { router.push('/dashboard/agenda'); return }
-                if (id==='clientes') { router.push('/dashboard/pacientes'); return }
-                setTab(id);setSidebarOpen(false)
+                if (kind==='route') { router.push(href!); setSidebarOpen(false); return }
+                setTab(href as Tab); setSidebarOpen(false)
               }}
               style={{ display:'flex', alignItems:'center', gap:10, padding:'10px 12px', borderRadius:T.r12, fontSize:13, fontWeight:500, border:'none', cursor:'pointer', textAlign:'left', transition:'all 0.15s', background:tab===id?'rgba(122,158,135,0.2)':'transparent', color:tab===id?T.sageL:'rgba(255,255,255,0.38)' }}
               onMouseEnter={e=>{ if(tab!==id) e.currentTarget.style.background='rgba(255,255,255,0.06)'; if(tab!==id) e.currentTarget.style.color='rgba(255,255,255,0.7)' }}
@@ -662,33 +669,8 @@ function DashboardContent() {
           ))}
         </div>
 
-        {/* Footer */}
+        {/* Footer — ações de conta, não telas de navegação */}
         <div style={{ padding:'10px 10px 20px', borderTop:'1px solid rgba(255,255,255,0.06)', display:'flex', flexDirection:'column', gap:1 }}>
-          <Link href="/dashboard/agenda" style={{ display:'flex', alignItems:'center', gap:10, padding:'9px 12px', borderRadius:T.r12, fontSize:12, fontWeight:500, color:'rgba(255,255,255,0.32)', textDecoration:'none', transition:'all 0.15s' }}
-            onMouseEnter={e=>{e.currentTarget.style.background='rgba(255,255,255,0.05)';e.currentTarget.style.color=T.sageL}}
-            onMouseLeave={e=>{e.currentTarget.style.background='transparent';e.currentTarget.style.color='rgba(255,255,255,0.32)'}}>
-            <Calendar size={14}/> Agenda & Workspace
-          </Link>
-          <Link href="/dashboard/jornada" style={{ display:'flex', alignItems:'center', gap:10, padding:'9px 12px', borderRadius:T.r12, fontSize:12, fontWeight:700, color:T.sageL, textDecoration:'none', transition:'all 0.15s' }}
-            onMouseEnter={e=>{e.currentTarget.style.background='rgba(255,255,255,0.05)'}}
-            onMouseLeave={e=>{e.currentTarget.style.background='transparent'}}>
-            <Sparkles size={14}/> Jornada
-          </Link>
-          <Link href="/dashboard/servicos" style={{ display:'flex', alignItems:'center', gap:10, padding:'9px 12px', borderRadius:T.r12, fontSize:12, fontWeight:500, color:'rgba(255,255,255,0.32)', textDecoration:'none', transition:'all 0.15s' }}
-            onMouseEnter={e=>{e.currentTarget.style.background='rgba(255,255,255,0.05)';e.currentTarget.style.color=T.sageL}}
-            onMouseLeave={e=>{e.currentTarget.style.background='transparent';e.currentTarget.style.color='rgba(255,255,255,0.32)'}}>
-            <Briefcase size={14}/> Serviços
-          </Link>
-          <Link href="/dashboard/analytics" style={{ display:'flex', alignItems:'center', gap:10, padding:'9px 12px', borderRadius:T.r12, fontSize:12, fontWeight:500, color:'rgba(255,255,255,0.32)', textDecoration:'none', transition:'all 0.15s' }}
-            onMouseEnter={e=>{e.currentTarget.style.background='rgba(255,255,255,0.05)';e.currentTarget.style.color=T.sageL}}
-            onMouseLeave={e=>{e.currentTarget.style.background='transparent';e.currentTarget.style.color='rgba(255,255,255,0.32)'}}>
-            <TrendingUp size={14}/> Analytics
-          </Link>
-          <Link href="/dashboard/financeiro" style={{ display:'flex', alignItems:'center', gap:10, padding:'9px 12px', borderRadius:T.r12, fontSize:12, fontWeight:500, color:'rgba(255,255,255,0.32)', textDecoration:'none', transition:'all 0.15s' }}
-            onMouseEnter={e=>{e.currentTarget.style.background='rgba(255,255,255,0.05)';e.currentTarget.style.color=T.sageL}}
-            onMouseLeave={e=>{e.currentTarget.style.background='transparent';e.currentTarget.style.color='rgba(255,255,255,0.32)'}}>
-            <Wallet size={14}/> Financeiro
-          </Link>
           <Link href="/planos" style={{ display:'flex', alignItems:'center', gap:10, padding:'9px 12px', borderRadius:T.r12, fontSize:12, fontWeight:500, color:'rgba(255,255,255,0.32)', textDecoration:'none', transition:'all 0.15s' }}
             onMouseEnter={e=>{e.currentTarget.style.background='rgba(255,255,255,0.05)';e.currentTarget.style.color=T.sageL}}
             onMouseLeave={e=>{e.currentTarget.style.background='transparent';e.currentTarget.style.color='rgba(255,255,255,0.32)'}}>
@@ -727,27 +709,18 @@ function DashboardContent() {
         {profile && <Link href={`/p/${profile.slug}`} target="_blank" style={{ color:'rgba(255,255,255,0.4)', display:'flex' }}><Globe size={18}/></Link>}
       </header>
 
-      {/* ── BOTTOM NAV (mobile) ── */}
+      {/* ── BOTTOM NAV (mobile) — exatamente os mesmos itens do menu lateral ── */}
       <nav style={{ position:'fixed', bottom:0, left:0, right:0, background:T.dark, borderTop:'1px solid rgba(255,255,255,0.08)', display:'flex', justifyContent:'space-around', padding:'6px 0 8px', zIndex:30, overflowX:'auto' }} className="md-hide">
-        {NAV_ITEMS.map(([id, label, Icon]) => (
+        {NAV_ITEMS.map(({id, label, icon:Icon, kind, href}) => (
           <button key={id} onClick={()=>{
-              if (id==='agenda') { router.push('/dashboard/agenda'); return }
-              if (id==='clientes') { router.push('/dashboard/pacientes'); return }
-              setTab(id)
+              if (kind==='route') { router.push(href!); return }
+              setTab(href as Tab)
             }}
             style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:2, padding:'6px 10px', background:'none', border:'none', cursor:'pointer', color:tab===id?T.sageL:'rgba(255,255,255,0.3)', transition:'color 0.15s', flexShrink:0 }}>
             <Icon size={20}/>
-            <span style={{ fontSize:9, fontWeight:600 }}>{label}</span>
+            <span style={{ fontSize:9, fontWeight:600, whiteSpace:'nowrap' }}>{label}</span>
           </button>
         ))}
-        <Link href="/dashboard/servicos" style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:2, padding:'6px 10px', color:'rgba(255,255,255,0.3)', textDecoration:'none', flexShrink:0 }}>
-          <Briefcase size={20}/>
-          <span style={{ fontSize:9, fontWeight:600 }}>Serviços</span>
-        </Link>
-        <Link href="/dashboard/jornada" style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:2, padding:'6px 10px', color:T.sageL, textDecoration:'none', flexShrink:0 }}>
-          <Sparkles size={20}/>
-          <span style={{ fontSize:9, fontWeight:600 }}>Jornada</span>
-        </Link>
       </nav>
 
       {/* ── MAIN CONTENT ── */}
