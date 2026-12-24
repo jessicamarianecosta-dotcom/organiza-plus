@@ -14,7 +14,7 @@ import { AgendaBlocksSection, AgendaBlock } from '@/lib/ScheduleConfig'
 import { buildWaLink } from '@/lib/whatsapp'
 import { buildPixPayload } from '@/lib/pix'
 import type { WaMessageType, WaData } from '@/lib/whatsapp'
-import { LayoutDashboard, Calendar, Users, Clock, Settings, Globe, LogOut, TrendingUp, CreditCard, ExternalLink, X, Menu, ChevronRight, ChevronDown, Bell, MessageCircle, Wallet } from 'lucide-react'
+import { LayoutDashboard, Calendar, Users, Clock, Settings, Globe, LogOut, TrendingUp, CreditCard, ExternalLink, X, Menu, ChevronRight, ChevronDown, Bell, MessageCircle, Wallet, Sparkles, Briefcase } from 'lucide-react'
 
 const DAYS = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb']
 
@@ -650,6 +650,21 @@ function DashboardContent() {
             onMouseLeave={e=>{e.currentTarget.style.background='transparent';e.currentTarget.style.color='rgba(255,255,255,0.32)'}}>
             <Calendar size={14}/> Agenda & Workspace
           </Link>
+          <Link href="/dashboard/jornada" style={{ display:'flex', alignItems:'center', gap:10, padding:'9px 12px', borderRadius:T.r12, fontSize:12, fontWeight:700, color:T.sageL, textDecoration:'none', transition:'all 0.15s' }}
+            onMouseEnter={e=>{e.currentTarget.style.background='rgba(255,255,255,0.05)'}}
+            onMouseLeave={e=>{e.currentTarget.style.background='transparent'}}>
+            <Sparkles size={14}/> Jornada
+          </Link>
+          <Link href="/dashboard/pacientes" style={{ display:'flex', alignItems:'center', gap:10, padding:'9px 12px', borderRadius:T.r12, fontSize:12, fontWeight:500, color:'rgba(255,255,255,0.32)', textDecoration:'none', transition:'all 0.15s' }}
+            onMouseEnter={e=>{e.currentTarget.style.background='rgba(255,255,255,0.05)';e.currentTarget.style.color=T.sageL}}
+            onMouseLeave={e=>{e.currentTarget.style.background='transparent';e.currentTarget.style.color='rgba(255,255,255,0.32)'}}>
+            <Users size={14}/> Pacientes
+          </Link>
+          <Link href="/dashboard/servicos" style={{ display:'flex', alignItems:'center', gap:10, padding:'9px 12px', borderRadius:T.r12, fontSize:12, fontWeight:500, color:'rgba(255,255,255,0.32)', textDecoration:'none', transition:'all 0.15s' }}
+            onMouseEnter={e=>{e.currentTarget.style.background='rgba(255,255,255,0.05)';e.currentTarget.style.color=T.sageL}}
+            onMouseLeave={e=>{e.currentTarget.style.background='transparent';e.currentTarget.style.color='rgba(255,255,255,0.32)'}}>
+            <Briefcase size={14}/> Serviços
+          </Link>
           <Link href="/dashboard/analytics" style={{ display:'flex', alignItems:'center', gap:10, padding:'9px 12px', borderRadius:T.r12, fontSize:12, fontWeight:500, color:'rgba(255,255,255,0.32)', textDecoration:'none', transition:'all 0.15s' }}
             onMouseEnter={e=>{e.currentTarget.style.background='rgba(255,255,255,0.05)';e.currentTarget.style.color=T.sageL}}
             onMouseLeave={e=>{e.currentTarget.style.background='transparent';e.currentTarget.style.color='rgba(255,255,255,0.32)'}}>
@@ -1007,9 +1022,12 @@ function DashboardContent() {
         {/* ── TAB: CLIENTES ── */}
         {tab==='clientes' && (
           <div className="anim-fade">
-            <h1 style={{ fontFamily:T.fontSerif, fontSize:28, color:T.dark, marginBottom:20 }}>
-              Clientes <span style={{ fontSize:18, color:T.muted, fontWeight:400 }}>({new Set(appointments.map(a=>a.client_phone)).size})</span>
-            </h1>
+            <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', flexWrap:'wrap', gap:10, marginBottom:20 }}>
+              <h1 style={{ fontFamily:T.fontSerif, fontSize:28, color:T.dark, margin:0 }}>
+                Clientes <span style={{ fontSize:18, color:T.muted, fontWeight:400 }}>({new Set(appointments.map(a=>a.client_phone)).size})</span>
+              </h1>
+              <Link href="/dashboard/pacientes" style={{ fontSize:13, fontWeight:700, color:T.sage, textDecoration:'none' }}>Ver cadastro completo de pacientes →</Link>
+            </div>
             <div style={{ background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, overflow:'hidden' }}>
               {(() => {
                 const map = new Map<string, Appointment[]>()

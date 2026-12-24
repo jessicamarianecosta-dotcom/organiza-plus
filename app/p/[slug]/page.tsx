@@ -331,6 +331,12 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
       // address is resolved server-side from appointment_id/professional_id
       // (never trusted from this request) — see app/api/email/route.ts.
       if (apptId) {
+        // Liga o novo agendamento ao cadastro de paciente (cria se for a
+        // primeira vez). Fire-and-forget: não bloqueia a confirmação da
+        // reserva se falhar.
+        fetch('/api/patients/link-appointment', { method:'POST', headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({ appointment_id:apptId }) }).catch(()=>{})
+
         fetch('/api/email', { method:'POST', headers:{'Content-Type':'application/json'},
           body:JSON.stringify({ type:'new_booking', appointment_id:apptId, professional_id:profile.id, client:clientName, phone:clientPhone, date:selDate, time:selTime, notes:notes||undefined, modality:modalityLabel, price:fmtPrice }) })
 

@@ -203,3 +203,156 @@ export type Integration = {
   created_at: string
   updated_at: string
 }
+
+// ── Serviços ─────────────────────────────────────────────────────────────
+export type Service = {
+  id: string
+  professional_id: string
+  name: string
+  description: string | null
+  duration_minutes: number
+  price: number | null
+  modality: 'presencial' | 'online' | 'ambos'
+  active: boolean
+  sort_order: number
+  created_at: string
+  updated_at: string
+}
+
+// ── Pacientes ────────────────────────────────────────────────────────────
+export type Patient = {
+  id: string
+  professional_id: string
+  name: string
+  phone: string
+  email: string | null
+  birth_date: string | null
+  notes: string | null
+  status: 'active' | 'archived'
+  created_at: string
+  updated_at: string
+}
+
+export type PatientDocument = {
+  id: string
+  patient_id: string
+  professional_id: string
+  file_url: string
+  file_name: string
+  file_type: string | null
+  file_size_bytes: number | null
+  created_at: string
+}
+
+// ── Organiza+ Jornada ────────────────────────────────────────────────────
+export type Journey = {
+  id: string
+  professional_id: string
+  patient_id: string
+  profession_template: string
+  status: 'active' | 'archived'
+  access_token: string
+  token_expires_at: string | null
+  gamification_enabled: boolean
+  verification_method: 'none' | 'birth_date' | 'phone_last4'
+  consent_accepted_at: string | null
+  consent_version: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type JourneyActivityType = {
+  id: string
+  journey_id: string
+  type_key: string
+  label: string
+  enabled: boolean
+  sort_order: number
+}
+
+export type JourneyEntry = {
+  id: string
+  journey_id: string
+  type_key: string
+  entry_date: string
+  data: Record<string, unknown>
+  note: string | null
+  created_at: string
+}
+
+export type JourneyPhoto = {
+  id: string
+  journey_id: string
+  entry_id: string | null
+  storage_path: string
+  caption: string | null
+  file_size_bytes: number
+  created_at: string
+}
+
+export type JourneyGoal = {
+  id: string
+  journey_id: string
+  kind: 'goal' | 'challenge'
+  title: string
+  description: string | null
+  target_value: number | null
+  unit: string | null
+  frequency: 'daily' | 'weekly' | 'monthly' | 'once'
+  status: 'active' | 'completed' | 'archived'
+  created_at: string
+}
+
+export type JourneyAchievement = {
+  id: string
+  journey_id: string
+  achievement_key: string
+  label: string
+  icon: string | null
+  earned_at: string
+}
+
+// ── Comercial: planos, limites e adicionais ─────────────────────────────
+export type PlanEntitlement = {
+  plan: 'basic' | 'premium'
+  display_name: string
+  monthly_price_cents: number
+  journey_patient_limit: number
+  storage_limit_mb: number
+  photos_per_patient_per_month: number
+}
+
+export type AddonCatalogItem = {
+  id: string
+  label: string
+  description: string | null
+  kind: 'patient_slots' | 'storage_mb'
+  amount: number
+  monthly_price_cents: number | null
+  active: boolean
+  sort_order: number
+}
+
+export type SubscriptionAddon = {
+  id: string
+  professional_id: string
+  addon_id: string
+  status: 'active' | 'cancelled'
+  quantity: number
+  created_at: string
+  cancelled_at: string | null
+}
+
+export type AccountEntitlements = {
+  professional_id: string
+  plan: 'basic' | 'premium'
+  journey_patient_limit: number
+  storage_limit_mb: number
+  photos_per_patient_per_month: number
+}
+
+export type AccountUsage = {
+  professional_id: string
+  active_journeys: number
+  storage_used_bytes: number
+}

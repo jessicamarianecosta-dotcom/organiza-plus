@@ -56,7 +56,11 @@ export default function AgendaPage() {
   const [remTitle, setRemTitle] = useState('')
   const [remDate, setRemDate]   = useState('')
   const [remTime, setRemTime]   = useState('')
-  const [drawerType, setDrawerType] = useState<'tasks'|'notes'|'reminders'|null>(null)
+  const [drawerType, setDrawerType] = useState<'tasks'|'notes'|'reminders'|'waitlist'|null>(null)
+  const [waitlist, setWaitlist] = useState<{id:string,client_name:string,client_phone:string,preferred_date:string|null,preferred_period:string|null,notes:string|null}[]>([])
+  const [wlName, setWlName] = useState(''); const [wlPhone, setWlPhone] = useState('')
+  const [wlDate, setWlDate] = useState(''); const [wlPeriod, setWlPeriod] = useState('qualquer')
+  const [wlSaving, setWlSaving] = useState(false)
   const [drawerSearch, setDrawerSearch] = useState('')
   const [taskFilter, setTaskFilter] = useState<'all'|'today'|'pending'|'done'>('all')
 
@@ -67,6 +71,9 @@ export default function AgendaPage() {
   const [apptTime, setApptTime]   = useState('')
   const [apptType, setApptType]   = useState<''|'online'|'presencial'>('')
   const [apptNotes, setApptNotes] = useState('')
+  const [apptRecur, setApptRecur] = useState(false)
+  const [apptRecurWeeks, setApptRecurWeeks] = useState('4')
+  const [apptRecurResult, setApptRecurResult] = useState('')
   const [apptSaving, setApptSaving] = useState(false)
   const [apptError, setApptError]   = useState('')
 
@@ -82,13 +89,14 @@ export default function AgendaPage() {
     const now = new Date()
     const m0 = format(startOfMonth(now),'yyyy-MM-dd')
     const m1 = format(endOfMonth(addMonths(now,2)),'yyyy-MM-dd')
-    const [{ data:a },{ data:tk },{ data:no },{ data:rm }] = await Promise.all([
+    const [{ data:a },{ data:tk },{ data:no },{ data:rm },{ data:wl }] = await Promise.all([
       supabase.from('appointments').select('id,appt_date,appt_time,client_name,status').eq('professional_id',user.id).gte('appt_date',m0).lte('appt_date',m1).order('appt_date').order('appt_time'),
       supabase.from('tasks').select('*').eq('user_id',user.id).order('created_at',{ascending:false}),
       supabase.from('notes').select('*').eq('user_id',user.id).order('updated_at',{ascending:false}),
       supabase.from('reminders').select('*').eq('user_id',user.id).order('remind_at'),
+      supabase.from('waitlist').select('*').eq('professional_id',user.id).eq('status','waiting').order('created_at'),
     ])
-    setAppts(a||[]); setTasks(tk||[]); setNotes(no||[]); setRem(rm||[])
+    setAppts(a||[]); setTasks(tk||[]); setNotes(no||[]); setRem(rm||[]); setWaitlist(wl||[])
     setLoading(false)
   }, [router])
 
@@ -112,10 +120,25 @@ export default function AgendaPage() {
     setEditNoteId(null); setNoteText(''); setNoteColor('sage')
   }
 
-  function openDrawer(type: 'tasks'|'notes'|'reminders') {
+  function openDrawer(type: 'tasks'|'notes'|'reminders'|'waitlist') {
     setDrawerSearch(search)
     setDrawerType(type)
     if (type === 'tasks') setTaskFilter('all')
+  }
+
+  async function addToWaitlist() {
+    if (!wlName.trim() || !wlPhone.trim() || !uid) return
+    setWlSaving(true)
+    const { data } = await supabase.from('waitlist').insert({
+      professional_id: uid, client_name: wlName.trim(), client_phone: wlPhone.trim(),
+      preferred_date: wlDate || null, preferred_period: wlPeriod,
+    }).select().single()
+    setWlSaving(false)
+    if (data) { setWaitlist(p=>[...p, data as any]); setWlName(''); setWlPhone(''); setWlDate('') }
+  }
+  async function removeFromWaitlist(id: string, status: 'booked'|'cancelled') {
+    await supabase.from('waitlist').update({ status }).eq('id', id)
+    setWaitlist(p => p.filter(w => w.id !== id))
   }
 
   async function addTask() {
@@ -170,24 +193,41 @@ export default function AgendaPage() {
 
   async function addAppointment() {
     if (!apptName.trim() || !apptPhone.trim() || !apptDate || !apptTime) return
-    setApptSaving(true); setApptError('')
-    const { data, error } = await supabase.from('appointments').insert({
-      professional_id: uid,
-      client_name: apptName.trim(),
-      client_phone: apptPhone.trim(),
-      appt_date: apptDate,
-      appt_time: apptTime.length===5 ? apptTime+':00' : apptTime,
-      appointment_type: apptType || null,
-      notes: apptNotes.trim() || null,
-      status: 'confirmed',
-    }).select('id,appt_date,appt_time,client_name,status').single()
-    setApptSaving(false)
-    if (error) {
-      setApptError(error.code === '23505' ? 'Já existe um agendamento neste horário.' : 'Não foi possível salvar. Tente novamente.')
-      return
+    setApptSaving(true); setApptError(''); setApptRecurResult('')
+
+    const normTime = apptTime.length===5 ? apptTime+':00' : apptTime
+    const weeks = apptRecur ? Math.max(1, Math.min(52, parseInt(apptRecurWeeks,10) || 1)) : 1
+    // Mesmo horário/dia da semana repetido por N semanas. Cada data é uma
+    // linha independente — conflito em uma não cancela as demais.
+    const recurGroupId = weeks > 1 ? crypto.randomUUID() : null
+    const base = new Date(apptDate + 'T12:00:00')
+    let created = 0, skipped = 0
+    let firstRow: Appt | null = null
+
+    for (let i = 0; i < weeks; i++) {
+      const d = new Date(base); d.setDate(d.getDate() + i*7)
+      const dateStr = format(d, 'yyyy-MM-dd')
+      const { data, error } = await supabase.from('appointments').insert({
+        professional_id: uid,
+        client_name: apptName.trim(),
+        client_phone: apptPhone.trim(),
+        appt_date: dateStr,
+        appt_time: normTime,
+        appointment_type: apptType || null,
+        notes: apptNotes.trim() || null,
+        status: 'confirmed',
+        recurrence_group_id: recurGroupId,
+      }).select('id,appt_date,appt_time,client_name,status').single()
+      if (error) { skipped++; continue }
+      created++
+      if (data) { if (!firstRow) firstRow = data as Appt; setAppts(p=>[...p, data as Appt]) }
     }
-    if (data) setAppts(p=>[...p, data as Appt].sort((a,b)=> a.appt_date===b.appt_date ? a.appt_time.localeCompare(b.appt_time) : a.appt_date.localeCompare(b.appt_date)))
-    setShowApptModal(false)
+
+    setApptSaving(false)
+    if (!created) { setApptError('Não foi possível salvar — todos os horários já estavam ocupados.'); return }
+    setAppts(p=>[...p].sort((a,b)=> a.appt_date===b.appt_date ? a.appt_time.localeCompare(b.appt_time) : a.appt_date.localeCompare(b.appt_date)))
+    if (weeks > 1) setApptRecurResult(`${created} agendamento(s) criado(s)${skipped ? `, ${skipped} pulado(s) por conflito de horário` : ''}.`)
+    if (weeks === 1 || skipped === 0) setShowApptModal(false)
   }
 
   function buildCalDays() {
@@ -515,6 +555,23 @@ export default function AgendaPage() {
               </button>
             </div>
 
+            {/* Lista de espera */}
+            <div style={{ background:T.white, borderRadius:T.r14, boxShadow:T.shadowCard, overflow:'hidden' }}>
+              <div style={{ padding:'12px 18px', borderBottom:`1px solid ${T.nude}` }}>
+                <h3 style={{ fontFamily:T.fontSerif, fontSize:14, color:T.dark, margin:0 }}>⏳ Lista de espera</h3>
+              </div>
+              {!waitlist.length ? (
+                <p style={{ padding:'14px 18px', fontSize:12, color:T.muted, margin:0 }}>Ninguém na lista de espera.</p>
+              ) : waitlist.slice(0,3).map(w => (
+                <div key={w.id} style={{ padding:'9px 18px', borderBottom:`1px solid ${T.nude}`, fontSize:12, color:T.dark }}>{w.client_name}</div>
+              ))}
+              <button onClick={()=>openDrawer('waitlist')} style={{ width:'100%', padding:'9px 18px', background:'none', border:'none', cursor:'pointer', fontFamily:T.fontSans, display:'flex', alignItems:'center', justifyContent:'space-between' }}
+                onMouseEnter={e=>(e.currentTarget as HTMLElement).style.background=T.sageG} onMouseLeave={e=>(e.currentTarget as HTMLElement).style.background='none'}>
+                <span style={{ fontSize:11, color:T.muted, fontWeight:500 }}>{waitlist.length} aguardando</span>
+                <span style={{ fontSize:12, fontWeight:700, color:T.sage }}>Ver todos →</span>
+              </button>
+            </div>
+
             {/* Stats */}
             <div style={{ background:T.white, borderRadius:T.r14, padding:'10px 16px', boxShadow:T.shadowCard, display:'flex', justifyContent:'space-around', flexWrap:'wrap', gap:6 }}>
               <span style={{ fontSize:11, fontWeight:700, color:T.sage, display:'flex', alignItems:'center', gap:4 }}><Check size={11}/> {tasks.length} tarefa{tasks.length!==1?'s':''}</span>
@@ -566,7 +623,20 @@ export default function AgendaPage() {
               <textarea rows={2} value={apptNotes} onChange={e=>setApptNotes(e.target.value)} placeholder="Opcional..."
                 style={{ width:'100%', padding:'9px 11px', fontSize:13, color:T.dark, background:T.off, border:`1.5px solid ${T.nude}`, borderRadius:T.r12, outline:'none', resize:'vertical', fontFamily:T.fontSans, boxSizing:'border-box' }}/>
             </div>
+            <div style={{ display:'flex', alignItems:'center', gap:10 }}>
+              <label style={{ display:'flex', alignItems:'center', gap:7, fontSize:12, fontWeight:600, color:T.dark, cursor:'pointer' }}>
+                <input type="checkbox" checked={apptRecur} onChange={e=>setApptRecur(e.target.checked)}/> Repetir semanalmente
+              </label>
+              {apptRecur && (
+                <div style={{ display:'flex', alignItems:'center', gap:6 }}>
+                  <input type="number" min={2} max={52} value={apptRecurWeeks} onChange={e=>setApptRecurWeeks(e.target.value)}
+                    style={{ width:54, padding:'6px 8px', fontSize:12, border:`1.5px solid ${T.nude}`, borderRadius:T.r8, fontFamily:T.fontSans }}/>
+                  <span style={{ fontSize:11, color:T.muted }}>semanas</span>
+                </div>
+              )}
+            </div>
             {apptError && <p style={{ fontSize:12, color:'#e05252', margin:0, fontWeight:600 }}>{apptError}</p>}
+            {apptRecurResult && <p style={{ fontSize:12, color:T.sage, margin:0, fontWeight:600 }}>{apptRecurResult}</p>}
             <button onClick={addAppointment} disabled={apptSaving || !apptName.trim() || !apptPhone.trim() || !apptDate || !apptTime}
               style={{ width:'100%', padding:'11px', background:T.sage, color:T.cream, border:'none', borderRadius:T.r10, fontSize:13, fontWeight:700, cursor:(apptSaving || !apptName.trim() || !apptPhone.trim() || !apptDate || !apptTime)?'not-allowed':'pointer', fontFamily:T.fontSans, display:'flex', alignItems:'center', justifyContent:'center', gap:6, opacity:(apptSaving || !apptName.trim() || !apptPhone.trim() || !apptDate || !apptTime)?0.45:1, marginTop:4 }}>
               <Plus size={14}/> {apptSaving ? 'Salvando...' : 'Adicionar agendamento'}
@@ -586,6 +656,7 @@ export default function AgendaPage() {
               {drawerType==='tasks' && <><Check size={16} style={{color:T.sage}}/> Tarefas</>}
               {drawerType==='notes' && <>📝 Notas</>}
               {drawerType==='reminders' && <><Bell size={16} style={{color:T.sage}}/> Lembretes</>}
+              {drawerType==='waitlist' && <>⏳ Lista de espera</>}
             </h2>
             <button onClick={closeDrawer} style={{ background:'none', border:'none', cursor:'pointer', color:T.muted, display:'flex', padding:4, borderRadius:T.r8, transition:'background 0.15s' }}
               onMouseEnter={e=>(e.currentTarget as HTMLElement).style.background=T.off} onMouseLeave={e=>(e.currentTarget as HTMLElement).style.background='none'}>
@@ -741,6 +812,27 @@ export default function AgendaPage() {
               </>
             )}
 
+            {drawerType==='waitlist' && (
+              <>
+                {waitlist.length===0 && (
+                  <div style={{ padding:'36px 24px', textAlign:'center', color:T.muted }}>
+                    <div style={{ fontSize:32, marginBottom:8 }}>⏳</div>
+                    <p style={{ fontSize:13, margin:0, fontWeight:600, color:T.dark }}>Ninguém na lista de espera.</p>
+                  </div>
+                )}
+                {waitlist.map(w=>(
+                  <div key={w.id} style={{ display:'flex', alignItems:'center', gap:10, padding:'12px 20px', borderBottom:`1px solid ${T.nude}` }}>
+                    <div style={{ flex:1, minWidth:0 }}>
+                      <p style={{ fontWeight:600, fontSize:13, color:T.dark, margin:0 }}>{w.client_name}</p>
+                      <p style={{ fontSize:11, color:T.muted, margin:0 }}>{w.client_phone}{w.preferred_date?` · pref. ${format(parseISO(w.preferred_date),'dd/MM')}`:''}{w.preferred_period&&w.preferred_period!=='qualquer'?` · ${w.preferred_period}`:''}</p>
+                    </div>
+                    <button onClick={()=>removeFromWaitlist(w.id,'booked')} title="Marcar como agendado" style={{ background:'none',border:'none',cursor:'pointer',color:T.sage,padding:2 }}><Check size={14}/></button>
+                    <button onClick={()=>removeFromWaitlist(w.id,'cancelled')} title="Remover" style={{ background:'none',border:'none',cursor:'pointer',color:T.nude,padding:2 }} onMouseEnter={e=>e.currentTarget.style.color='#ef4444'} onMouseLeave={e=>e.currentTarget.style.color=T.nude}><Trash2 size={12}/></button>
+                  </div>
+                ))}
+              </>
+            )}
+
           </div>
 
           {/* Drawer add form */}
@@ -800,6 +892,26 @@ export default function AgendaPage() {
                 <button onClick={addReminder} disabled={!remTitle.trim()||!remDate||!remTime}
                   style={{ width:'100%', padding:'9px', background:T.sage, color:T.cream, border:'none', borderRadius:T.r10, fontSize:13, fontWeight:700, cursor:(remTitle.trim()&&remDate&&remTime)?'pointer':'not-allowed', fontFamily:T.fontSans, display:'flex', alignItems:'center', justifyContent:'center', gap:5, opacity:(remTitle.trim()&&remDate&&remTime)?1:0.45 }}>
                   <Plus size={14}/> Adicionar lembrete
+                </button>
+              </div>
+            )}
+
+            {drawerType==='waitlist' && (
+              <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
+                <FI value={wlName} set={setWlName} placeholder="Nome do paciente" style={{ width:'100%' }}/>
+                <FI value={wlPhone} set={setWlPhone} placeholder="Telefone / WhatsApp" style={{ width:'100%' }}/>
+                <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:7 }}>
+                  <FI value={wlDate} set={setWlDate} type="date" style={{ width:'100%' }}/>
+                  <select value={wlPeriod} onChange={e=>setWlPeriod(e.target.value)} style={{ padding:'7px 10px', fontSize:12, color:T.dark, background:T.off, border:`1.5px solid ${T.nude}`, borderRadius:T.r10, outline:'none', fontFamily:T.fontSans, cursor:'pointer' }}>
+                    <option value="qualquer">Qualquer período</option>
+                    <option value="manha">Manhã</option>
+                    <option value="tarde">Tarde</option>
+                    <option value="noite">Noite</option>
+                  </select>
+                </div>
+                <button onClick={addToWaitlist} disabled={wlSaving || !wlName.trim() || !wlPhone.trim()}
+                  style={{ width:'100%', padding:'9px', background:T.sage, color:T.cream, border:'none', borderRadius:T.r10, fontSize:13, fontWeight:700, cursor:(wlName.trim()&&wlPhone.trim())?'pointer':'not-allowed', fontFamily:T.fontSans, display:'flex', alignItems:'center', justifyContent:'center', gap:5, opacity:(wlName.trim()&&wlPhone.trim())?1:0.45 }}>
+                  <Plus size={14}/> Adicionar à lista de espera
                 </button>
               </div>
             )}

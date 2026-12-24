@@ -7,24 +7,22 @@ import { T, GlobalStyles } from '@/lib/ds'
 import { Check, ArrowLeft, Zap, Shield, Star } from 'lucide-react'
 
 const BASIC_FEATURES = [
-  'Página profissional personalizada',
-  'Link público para agendamento',
-  'Cadastro de serviços e horários',
-  'Gerenciamento de agendamentos',
-  'Integração com WhatsApp',
-  'Até 200 agendamentos por mês',
+  '1 profissional, 1 página personalizada',
+  'Agendamentos ilimitados',
+  'Pacientes e serviços ilimitados',
+  'Agenda completa (bloqueios, intervalos, recorrência)',
+  'WhatsApp por link pré-preenchido',
+  'Controle financeiro e relatórios básicos',
 ]
 const PREMIUM_FEATURES = [
-  'Tudo do Basic',
-  'Agendamentos ilimitados',
-  'Controle financeiro completo',
-  'Receitas e despesas',
-  'Acompanhamento de pagamentos',
-  'Faturamento mensal',
-  'Histórico financeiro',
+  'Tudo do Essencial',
+  '✨ Organiza+ Jornada — acompanhe pacientes entre consultas',
+  'Até 30 pacientes com Jornada ativa',
+  'Diários, fotos, metas e desafios configuráveis',
+  'Gamificação (pontos, conquistas, sequências)',
+  'Painel de acompanhamento da evolução',
   '8 temas de cores + galeria de fotos/vídeo',
-  'Analytics e métricas',
-  'Suporte prioritário',
+  'Analytics e métricas avançadas',
 ]
 
 export default function Planos() {
@@ -34,9 +32,18 @@ export default function Planos() {
   const [loading, setLoading] = useState<string|null>(null)
   const [mounted, setMounted] = useState(false)
   const [annual, setAnnual] = useState(false)
+  const [prices, setPrices] = useState<{ basic: number, premium: number }>({ basic: 27.9, premium: 37.9 })
 
   useEffect(() => {
     setMounted(true)
+    // Preço vem sempre do banco (plan_entitlements), nunca fixo no código —
+    // é configuração comercial, pode mudar sem precisar de deploy.
+    supabase.from('plan_entitlements').select('plan, monthly_price_cents').then(({ data }) => {
+      if (!data) return
+      const basic = data.find(p => p.plan === 'basic')?.monthly_price_cents
+      const premium = data.find(p => p.plan === 'premium')?.monthly_price_cents
+      setPrices(p => ({ basic: basic ? basic/100 : p.basic, premium: premium ? premium/100 : p.premium }))
+    })
     getUserSafe().then(({ user }) => {
       if (!user) return
       setUser({ id: user.id, email: user.email || '' })
@@ -57,8 +64,8 @@ export default function Planos() {
     if (url) { window.location.href = url } else { alert('Stripe não configurado ainda. ' + (error||'')); setLoading(null) }
   }
 
-  const basicPrice  = annual ? 14 : 17
-  const premiumPrice = annual ? 22 : 27
+  const basicPrice  = annual ? Math.round(prices.basic * 0.8 * 100)/100 : prices.basic
+  const premiumPrice = annual ? Math.round(prices.premium * 0.8 * 100)/100 : prices.premium
 
   if (!mounted) return <div style={{ minHeight:'100vh', background:T.off }}><GlobalStyles/></div>
 
@@ -112,32 +119,32 @@ export default function Planos() {
         {/* Plan cards */}
         <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(320px,1fr))', gap:24, marginBottom:56 }}>
 
-          {/* BASIC */}
+          {/* ESSENCIAL (basic) */}
           <PlanCard
-            name="🌿 Basic"
+            name="🌿 Essencial"
             price={basicPrice}
             period={annual?'mês (cobrado anualmente)':'mês'}
-            desc="Para começar a receber agendamentos online."
+            desc="Para organizar sua agenda e seus pacientes."
             features={BASIC_FEATURES}
-            cta={currentPlan==='basic'?'Plano atual':'Começar Basic'}
+            cta={currentPlan==='basic'?'Plano atual':'Começar Essencial'}
             featured={false}
             current={currentPlan==='basic'}
             loading={loading==='basic'}
             onSubscribe={()=>subscribe('basic')}
           />
 
-          {/* PREMIUM */}
+          {/* JORNADA (premium) */}
           <PlanCard
-            name="💎 Premium"
+            name="✨ Jornada"
             price={premiumPrice}
             period={annual?'mês (cobrado anualmente)':'mês'}
-            desc="Para profissionais que querem crescer e automatizar tudo."
+            desc="Tudo do Essencial + acompanhe seus pacientes entre as consultas."
             features={PREMIUM_FEATURES}
-            cta={currentPlan==='premium'?'Plano atual':'Começar Premium →'}
+            cta={currentPlan==='premium'?'Plano atual':'Começar Jornada →'}
             featured={true}
             current={currentPlan==='premium'}
             loading={loading==='premium'}
-            badge="Mais popular"
+            badge="Diferencial"
             onSubscribe={()=>subscribe('premium')}
           />
         </div>
@@ -241,7 +248,7 @@ function PlanCard({ name, price, period, desc, features, cta, featured, current,
       )}
       <p style={{ fontSize:12, fontWeight:700, color:featured?T.sageL:T.muted, textTransform:'uppercase', letterSpacing:'0.1em', marginBottom:12 }}>{name}</p>
       <div style={{ display:'flex', alignItems:'flex-end', gap:6, marginBottom:6 }}>
-        <span style={{ fontFamily:T.fontSerif, fontSize:54, color:featured?T.cream:T.dark, lineHeight:1 }}>R${price}</span>
+        <span style={{ fontFamily:T.fontSerif, fontSize:54, color:featured?T.cream:T.dark, lineHeight:1 }}>R${price.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})}</span>
         <span style={{ fontSize:13, color:featured?'rgba(255,255,255,0.4)':T.muted, marginBottom:8 }}>/{period}</span>
       </div>
       <p style={{ fontSize:14, color:featured?'rgba(255,255,255,0.5)':T.muted, marginBottom:28, lineHeight:1.5 }}>{desc}</p>

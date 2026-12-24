@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import Stripe from 'stripe'
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
+import { supabaseAdmin } from '@/lib/supabaseAdmin'
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://organizaplusapp.com.br'
 
@@ -33,22 +34,24 @@ export async function POST(req: NextRequest) {
     const userId = user.id
     const email = user.email
 
-    const PLANS: Record<string, { name: string; amount: number; priceId?: string }> = {
-      basic:   { name: '🌿 Organiza+ Basic',   amount: 1700, priceId: process.env.STRIPE_PRICE_BASIC },
-      premium: { name: '💎 Organiza+ Premium', amount: 2700, priceId: process.env.STRIPE_PRICE_PREMIUM },
-    }
+    if (plan !== 'basic' && plan !== 'premium') return NextResponse.json({ error: 'Plano inválido.' }, { status: 400 })
 
-    const planData = PLANS[plan]
-    if (!planData) return NextResponse.json({ error: 'Plano inválido.' }, { status: 400 })
+    // O valor cobrado vem sempre de plan_entitlements (configuração
+    // comercial centralizada), nunca de um número fixo aqui — evita que o
+    // preço mostrado em /planos fique dessincronizado do que é cobrado.
+    const admin = supabaseAdmin()
+    const { data: entitlement } = await admin.from('plan_entitlements').select('display_name, monthly_price_cents').eq('plan', plan).single()
+    if (!entitlement) return NextResponse.json({ error: 'Plano não configurado.' }, { status: 500 })
 
-    const lineItem: Stripe.Checkout.SessionCreateParams.LineItem = planData.priceId
-      ? { price: planData.priceId, quantity: 1 }
+    const priceIdEnv = plan === 'basic' ? process.env.STRIPE_PRICE_BASIC : process.env.STRIPE_PRICE_PREMIUM
+    const lineItem: Stripe.Checkout.SessionCreateParams.LineItem = priceIdEnv
+      ? { price: priceIdEnv, quantity: 1 }
       : {
           price_data: {
             currency: 'brl',
-            product_data: { name: planData.name },
+            product_data: { name: `Organiza+ ${entitlement.display_name}` },
             recurring: { interval: 'month' },
-            unit_amount: planData.amount,
+            unit_amount: entitlement.monthly_price_cents,
           },
           quantity: 1,
         }
