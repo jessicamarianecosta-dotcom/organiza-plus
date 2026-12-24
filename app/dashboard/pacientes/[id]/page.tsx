@@ -2,9 +2,19 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import Link from 'next/link'
-import { supabase, getUserSafe, Patient, Appointment, FinancialTransaction, PatientDocument, Journey } from '@/lib/supabase'
+import { supabase, getUserSafe, Patient, Appointment, FinancialTransaction, PatientDocument, Journey, ClinicalRecord, PrivateNote } from '@/lib/supabase'
 import { T, GlobalStyles, Btn, Input, Alert, Badge } from '@/lib/ds'
-import { ArrowLeft, Calendar, Wallet, FileText, Sparkles, Upload, Trash2 } from 'lucide-react'
+import { ArrowLeft, Calendar, Wallet, FileText, Sparkles, Upload, Trash2, ClipboardList, Lock, Phone } from 'lucide-react'
+
+const DOC_TYPE_LABELS: Record<string,string> = {
+  documento: 'Documento', encaminhamento: 'Encaminhamento', relatorio: 'Relatório',
+  consentimento: 'Consentimento', contrato: 'Contrato',
+}
+const FOLLOW_UP_LABELS: Record<string,{label:string,color:'green'|'amber'|'red'}> = {
+  active: { label:'Em acompanhamento', color:'green' },
+  paused: { label:'Pausado', color:'amber' },
+  ended:  { label:'Encerrado', color:'red' },
+}
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 
@@ -23,6 +33,25 @@ export default function PatientDetail() {
   const [creatingJourney, setCreatingJourney] = useState(false)
   const [journeyErr, setJourneyErr] = useState('')
   const [uploading, setUploading] = useState(false)
+  const [docType, setDocType] = useState('documento')
+
+  // Prontuário clínico (documentação profissional do acompanhamento).
+  const [records, setRecords] = useState<ClinicalRecord[]>([])
+  const [newRecord, setNewRecord] = useState({ themes_worked:'', evolution:'', objectives:'', clinical_notes:'' })
+  const [savingRecord, setSavingRecord] = useState(false)
+  const [showRecordForm, setShowRecordForm] = useState(false)
+
+  // Anotações privativas — estritamente separadas do prontuário acima.
+  const [privNotes, setPrivNotes] = useState<PrivateNote[]>([])
+  const [newPrivNote, setNewPrivNote] = useState('')
+  const [savingPrivNote, setSavingPrivNote] = useState(false)
+
+  // Campos administrativos adicionais (emergência, objetivos, situação).
+  const [emName, setEmName] = useState('')
+  const [emPhone, setEmPhone] = useState('')
+  const [goals, setGoals] = useState('')
+  const [followUp, setFollowUp] = useState<'active'|'paused'|'ended'>('active')
+  const [savingExtra, setSavingExtra] = useState(false)
 
   const load = useCallback(async () => {
     const { user } = await getUserSafe()
@@ -35,18 +64,24 @@ export default function PatientDetail() {
     if (!p) { router.push('/dashboard/pacientes'); return }
     setPatient(p as Patient)
     setNotes(p.notes || '')
+    setEmName(p.emergency_contact_name || ''); setEmPhone(p.emergency_contact_phone || '')
+    setGoals(p.therapeutic_goals || ''); setFollowUp(p.follow_up_status || 'active')
     setPlanPremium(!!(prof?.plan === 'premium' && prof?.plan_active))
 
-    const [{ data: a }, { data: t }, { data: d }, { data: j }] = await Promise.all([
+    const [{ data: a }, { data: t }, { data: d }, { data: j }, { data: cr }, { data: pn }] = await Promise.all([
       supabase.from('appointments').select('*').eq('patient_id', params.id).order('appt_date', { ascending: false }),
       supabase.from('financial_transactions').select('*').eq('patient_id', params.id).order('occurred_at', { ascending: false }),
       supabase.from('patient_documents').select('*').eq('patient_id', params.id).order('created_at', { ascending: false }),
       supabase.from('journeys').select('*').eq('patient_id', params.id).maybeSingle(),
+      supabase.from('clinical_records').select('*').eq('patient_id', params.id).order('session_date', { ascending: false }),
+      supabase.from('private_notes').select('*').eq('patient_id', params.id).order('created_at', { ascending: false }),
     ])
     setAppts((a || []) as Appointment[])
     setTxs((t || []) as FinancialTransaction[])
     setDocs((d || []) as PatientDocument[])
     setJourney(j as Journey | null)
+    setRecords((cr || []) as ClinicalRecord[])
+    setPrivNotes((pn || []) as PrivateNote[])
     setLoading(false)
   }, [params.id, router])
 
@@ -57,6 +92,52 @@ export default function PatientDetail() {
     setSavingNotes(true)
     await supabase.from('patients').update({ notes: notes || null }).eq('id', patient.id)
     setSavingNotes(false)
+  }
+
+  async function saveExtra() {
+    if (!patient) return
+    setSavingExtra(true)
+    await supabase.from('patients').update({
+      emergency_contact_name: emName.trim() || null,
+      emergency_contact_phone: emPhone.trim() || null,
+      therapeutic_goals: goals.trim() || null,
+      follow_up_status: followUp,
+    }).eq('id', patient.id)
+    setSavingExtra(false)
+  }
+
+  async function addRecord() {
+    if (!patient) return
+    if (!newRecord.themes_worked.trim() && !newRecord.evolution.trim() && !newRecord.objectives.trim() && !newRecord.clinical_notes.trim()) return
+    setSavingRecord(true)
+    const { data } = await supabase.from('clinical_records').insert({
+      patient_id: patient.id, professional_id: patient.professional_id,
+      themes_worked: newRecord.themes_worked.trim() || null,
+      evolution: newRecord.evolution.trim() || null,
+      objectives: newRecord.objectives.trim() || null,
+      clinical_notes: newRecord.clinical_notes.trim() || null,
+    }).select().single()
+    setSavingRecord(false)
+    if (data) {
+      setRecords(p => [data as ClinicalRecord, ...p])
+      setNewRecord({ themes_worked:'', evolution:'', objectives:'', clinical_notes:'' })
+      setShowRecordForm(false)
+    }
+  }
+
+  async function addPrivNote() {
+    if (!patient || !newPrivNote.trim()) return
+    setSavingPrivNote(true)
+    const { data } = await supabase.from('private_notes').insert({
+      patient_id: patient.id, professional_id: patient.professional_id, content: newPrivNote.trim(),
+    }).select().single()
+    setSavingPrivNote(false)
+    if (data) { setPrivNotes(p => [data as PrivateNote, ...p]); setNewPrivNote('') }
+  }
+
+  async function deletePrivNote(id: string) {
+    await supabase.from('private_notes').delete().eq('id', id)
+    setPrivNotes(p => p.filter(n => n.id !== id))
   }
 
   async function createJourney() {
@@ -76,6 +157,7 @@ export default function PatientDetail() {
     setUploading(true)
     const body = new FormData()
     body.append('file', file)
+    body.append('document_type', docType)
     await fetch(`/api/patients/${patient.id}/documents`, { method: 'POST', body })
     await load()
     setUploading(false)
@@ -110,7 +192,91 @@ export default function PatientDetail() {
             <p style={{ fontSize:13, color:T.muted, margin:0 }}>{patient.phone}{patient.email ? ` · ${patient.email}` : ''}{patient.birth_date ? ` · nasc. ${format(new Date(patient.birth_date+'T12:00'),'dd/MM/yyyy')}` : ''}</p>
           </div>
           {patient.status === 'archived' && <Badge color="amber">Arquivado</Badge>}
+          <Badge color={FOLLOW_UP_LABELS[followUp].color}>{FOLLOW_UP_LABELS[followUp].label}</Badge>
         </div>
+
+        {/* Dados clínicos administrativos */}
+        <section style={{ background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, padding:24 }}>
+          <h2 style={{ fontFamily:T.fontSerif, fontSize:18, color:T.dark, margin:'0 0 12px', display:'flex', alignItems:'center', gap:8 }}>
+            <Phone size={17} color={T.sage}/> Contato de emergência e acompanhamento
+          </h2>
+          <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:14, marginBottom:14 }}>
+            <Input label="Contato de emergência — nome" value={emName} onChange={setEmName}/>
+            <Input label="Contato de emergência — telefone" value={emPhone} onChange={setEmPhone}/>
+          </div>
+          <div style={{ marginBottom:14 }}>
+            <label style={{ fontSize:12, fontWeight:700, color:T.muted, display:'block', marginBottom:6 }}>Situação do acompanhamento</label>
+            <select value={followUp} onChange={e=>setFollowUp(e.target.value as any)}
+              style={{ padding:'10px 14px', fontSize:13, border:`1px solid ${T.nude}`, borderRadius:T.r10, background:T.off, color:T.dark, fontFamily:T.fontSans }}>
+              <option value="active">Em acompanhamento</option>
+              <option value="paused">Pausado</option>
+              <option value="ended">Encerrado</option>
+            </select>
+          </div>
+          <div style={{ marginBottom:14 }}>
+            <Input label="Objetivos terapêuticos" value={goals} onChange={setGoals} rows={3} hint="Visão geral do que está sendo trabalhado no acompanhamento."/>
+          </div>
+          <Btn size="sm" onClick={saveExtra} loading={savingExtra}>Salvar</Btn>
+        </section>
+
+        {/* Prontuário clínico */}
+        <section style={{ background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, padding:24 }}>
+          <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:12 }}>
+            <h2 style={{ fontFamily:T.fontSerif, fontSize:18, color:T.dark, margin:0, display:'flex', alignItems:'center', gap:8 }}>
+              <ClipboardList size={17} color={T.sage}/> Prontuário clínico ({records.length})
+            </h2>
+            <Btn size="sm" variant="outline" onClick={()=>setShowRecordForm(v=>!v)}>{showRecordForm ? 'Cancelar' : 'Novo registro'}</Btn>
+          </div>
+          <p style={{ fontSize:12, color:T.muted, margin:'0 0 14px' }}>Documentação profissional do acompanhamento. Não é a mesma coisa que as anotações privativas abaixo.</p>
+          {showRecordForm && (
+            <div style={{ background:T.off, borderRadius:T.r14, padding:16, marginBottom:16, display:'flex', flexDirection:'column', gap:10 }}>
+              <Input label="Temas trabalhados" value={newRecord.themes_worked} onChange={v=>setNewRecord(r=>({...r,themes_worked:v}))} rows={2}/>
+              <Input label="Evolução" value={newRecord.evolution} onChange={v=>setNewRecord(r=>({...r,evolution:v}))} rows={2}/>
+              <Input label="Objetivos da sessão" value={newRecord.objectives} onChange={v=>setNewRecord(r=>({...r,objectives:v}))} rows={2}/>
+              <Input label="Observações clínicas" value={newRecord.clinical_notes} onChange={v=>setNewRecord(r=>({...r,clinical_notes:v}))} rows={3}/>
+              <Btn size="sm" onClick={addRecord} loading={savingRecord}>Salvar registro</Btn>
+            </div>
+          )}
+          {!records.length ? <p style={{ fontSize:13, color:T.muted }}>Nenhum registro de prontuário ainda.</p> : (
+            <div style={{ display:'flex', flexDirection:'column', gap:14 }}>
+              {records.map(r => (
+                <div key={r.id} style={{ borderLeft:`3px solid ${T.sageP}`, paddingLeft:14 }}>
+                  <p style={{ fontSize:12, fontWeight:700, color:T.sage, margin:'0 0 4px' }}>{format(new Date(r.session_date+'T12:00'), "dd 'de' MMM yyyy", { locale: ptBR })}</p>
+                  {r.themes_worked && <p style={{ fontSize:13, color:T.dark, margin:'0 0 4px' }}><b>Temas:</b> {r.themes_worked}</p>}
+                  {r.evolution && <p style={{ fontSize:13, color:T.dark, margin:'0 0 4px' }}><b>Evolução:</b> {r.evolution}</p>}
+                  {r.objectives && <p style={{ fontSize:13, color:T.dark, margin:'0 0 4px' }}><b>Objetivos:</b> {r.objectives}</p>}
+                  {r.clinical_notes && <p style={{ fontSize:13, color:T.mid, margin:0, fontStyle:'italic' }}>{r.clinical_notes}</p>}
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* Anotações privativas — nunca misturadas com o prontuário acima */}
+        <section style={{ background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, padding:24, border:`1px dashed ${T.nude}` }}>
+          <h2 style={{ fontFamily:T.fontSerif, fontSize:18, color:T.dark, margin:'0 0 6px', display:'flex', alignItems:'center', gap:8 }}>
+            <Lock size={17} color={T.muted}/> Anotações privativas ({privNotes.length})
+          </h2>
+          <p style={{ fontSize:12, color:T.muted, margin:'0 0 14px' }}>Acesso restrito a você. Nunca aparece para o paciente, na Jornada ou em relatórios compartilhados.</p>
+          <div style={{ display:'flex', gap:8, marginBottom:16 }}>
+            <input value={newPrivNote} onChange={e=>setNewPrivNote(e.target.value)} placeholder="Adicionar anotação privativa..."
+              style={{ flex:1, padding:'10px 14px', fontSize:13, border:`1px solid ${T.nude}`, borderRadius:T.r10 }}/>
+            <Btn size="sm" onClick={addPrivNote} loading={savingPrivNote}>Adicionar</Btn>
+          </div>
+          {!privNotes.length ? <p style={{ fontSize:13, color:T.muted }}>Nenhuma anotação privativa ainda.</p> : (
+            <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
+              {privNotes.map(n => (
+                <div key={n.id} style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', gap:10, padding:'10px 0', borderBottom:`1px solid ${T.nude}` }}>
+                  <div>
+                    <p style={{ fontSize:13, color:T.dark, margin:0 }}>{n.content}</p>
+                    <p style={{ fontSize:11, color:T.muted, margin:'3px 0 0' }}>{format(new Date(n.created_at), 'dd/MM/yyyy HH:mm')}</p>
+                  </div>
+                  <button onClick={()=>deletePrivNote(n.id)} style={{ background:'none', border:'none', cursor:'pointer', color:T.red, flexShrink:0 }}><Trash2 size={14}/></button>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
 
         {/* Jornada */}
         <section style={{ background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, padding:24 }}>
@@ -183,16 +349,26 @@ export default function PatientDetail() {
             <h2 style={{ fontFamily:T.fontSerif, fontSize:18, color:T.dark, margin:0, display:'flex', alignItems:'center', gap:8 }}>
               <FileText size={17} color={T.sage}/> Documentos ({docs.length})
             </h2>
-            <label style={{ display:'flex', alignItems:'center', gap:6, fontSize:12, fontWeight:600, color:T.sage, cursor:'pointer' }}>
-              <Upload size={13}/> {uploading ? 'Enviando...' : 'Anexar'}
-              <input type="file" hidden disabled={uploading} onChange={e => e.target.files?.[0] && uploadDoc(e.target.files[0])}/>
-            </label>
+            <div style={{ display:'flex', alignItems:'center', gap:10 }}>
+              <select value={docType} onChange={e=>setDocType(e.target.value)}
+                style={{ padding:'6px 10px', fontSize:12, border:`1px solid ${T.nude}`, borderRadius:T.r10, background:T.off, color:T.dark, fontFamily:T.fontSans }}>
+                {Object.entries(DOC_TYPE_LABELS).map(([k,v]) => <option key={k} value={k}>{v}</option>)}
+              </select>
+              <label style={{ display:'flex', alignItems:'center', gap:6, fontSize:12, fontWeight:600, color:T.sage, cursor:'pointer' }}>
+                <Upload size={13}/> {uploading ? 'Enviando...' : 'Anexar'}
+                <input type="file" hidden disabled={uploading} onChange={e => e.target.files?.[0] && uploadDoc(e.target.files[0])}/>
+              </label>
+            </div>
           </div>
+          <p style={{ fontSize:11, color:T.muted, margin:'0 0 12px' }}>Armazenamento privado. Documentos nunca ficam acessíveis por link público — a visualização gera uma URL temporária.</p>
           {!docs.length ? <p style={{ fontSize:13, color:T.muted }}>Nenhum documento administrativo anexado.</p> : (
             <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
               {docs.map(d => (
-                <button key={d.id} onClick={() => openDoc(d.id)} style={{ display:'flex', justifyContent:'space-between', fontSize:13, padding:'8px 0', borderTop:'none', borderLeft:'none', borderRight:'none', borderBottom:`1px solid ${T.nude}`, color:T.dark, background:'none', cursor:'pointer', width:'100%', textAlign:'left' }}>
-                  <span>{d.file_name}</span>
+                <button key={d.id} onClick={() => openDoc(d.id)} style={{ display:'flex', justifyContent:'space-between', alignItems:'center', fontSize:13, padding:'8px 0', borderTop:'none', borderLeft:'none', borderRight:'none', borderBottom:`1px solid ${T.nude}`, color:T.dark, background:'none', cursor:'pointer', width:'100%', textAlign:'left' }}>
+                  <span style={{ display:'flex', alignItems:'center', gap:8 }}>
+                    {d.file_name}
+                    <Badge color="sage">{DOC_TYPE_LABELS[d.document_type] || 'Documento'}</Badge>
+                  </span>
                   <span style={{ color:T.muted }}>{format(new Date(d.created_at), 'dd/MM/yyyy')}</span>
                 </button>
               ))}

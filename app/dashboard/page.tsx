@@ -23,7 +23,7 @@ type Tab = 'dashboard'|'agenda'|'clientes'|'horarios'|'perfil'
 const NAV_ITEMS: [Tab, string, any][] = [
   ['dashboard', 'Dashboard', LayoutDashboard],
   ['agenda',    'Agenda',    Calendar],
-  ['clientes',  'Clientes',  Users],
+  ['clientes',  'Pacientes', Users],
   ['horarios',  'Horários',  Clock],
   ['perfil',    'Meu perfil',Settings],
 ]
@@ -634,7 +634,11 @@ function DashboardContent() {
         {/* Nav items */}
         <div style={{ flex:1, padding:'4px 10px', display:'flex', flexDirection:'column', gap:2 }}>
           {NAV_ITEMS.map(([id, label, Icon]) => (
-            <button key={id} onClick={()=>{setTab(id);setSidebarOpen(false)}}
+            <button key={id} onClick={()=>{
+                if (id==='agenda') { router.push('/dashboard/agenda'); return }
+                if (id==='clientes') { router.push('/dashboard/pacientes'); return }
+                setTab(id);setSidebarOpen(false)
+              }}
               style={{ display:'flex', alignItems:'center', gap:10, padding:'10px 12px', borderRadius:T.r12, fontSize:13, fontWeight:500, border:'none', cursor:'pointer', textAlign:'left', transition:'all 0.15s', background:tab===id?'rgba(122,158,135,0.2)':'transparent', color:tab===id?T.sageL:'rgba(255,255,255,0.38)' }}
               onMouseEnter={e=>{ if(tab!==id) e.currentTarget.style.background='rgba(255,255,255,0.06)'; if(tab!==id) e.currentTarget.style.color='rgba(255,255,255,0.7)' }}
               onMouseLeave={e=>{ if(tab!==id) e.currentTarget.style.background='transparent'; if(tab!==id) e.currentTarget.style.color='rgba(255,255,255,0.38)' }}>
@@ -654,11 +658,6 @@ function DashboardContent() {
             onMouseEnter={e=>{e.currentTarget.style.background='rgba(255,255,255,0.05)'}}
             onMouseLeave={e=>{e.currentTarget.style.background='transparent'}}>
             <Sparkles size={14}/> Jornada
-          </Link>
-          <Link href="/dashboard/pacientes" style={{ display:'flex', alignItems:'center', gap:10, padding:'9px 12px', borderRadius:T.r12, fontSize:12, fontWeight:500, color:'rgba(255,255,255,0.32)', textDecoration:'none', transition:'all 0.15s' }}
-            onMouseEnter={e=>{e.currentTarget.style.background='rgba(255,255,255,0.05)';e.currentTarget.style.color=T.sageL}}
-            onMouseLeave={e=>{e.currentTarget.style.background='transparent';e.currentTarget.style.color='rgba(255,255,255,0.32)'}}>
-            <Users size={14}/> Pacientes
           </Link>
           <Link href="/dashboard/servicos" style={{ display:'flex', alignItems:'center', gap:10, padding:'9px 12px', borderRadius:T.r12, fontSize:12, fontWeight:500, color:'rgba(255,255,255,0.32)', textDecoration:'none', transition:'all 0.15s' }}
             onMouseEnter={e=>{e.currentTarget.style.background='rgba(255,255,255,0.05)';e.currentTarget.style.color=T.sageL}}
@@ -716,16 +715,16 @@ function DashboardContent() {
       {/* ── BOTTOM NAV (mobile) ── */}
       <nav style={{ position:'fixed', bottom:0, left:0, right:0, background:T.dark, borderTop:'1px solid rgba(255,255,255,0.08)', display:'flex', justifyContent:'space-around', padding:'6px 0 8px', zIndex:30, overflowX:'auto' }} className="md-hide">
         {NAV_ITEMS.map(([id, label, Icon]) => (
-          <button key={id} onClick={()=>setTab(id)}
+          <button key={id} onClick={()=>{
+              if (id==='agenda') { router.push('/dashboard/agenda'); return }
+              if (id==='clientes') { router.push('/dashboard/pacientes'); return }
+              setTab(id)
+            }}
             style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:2, padding:'6px 10px', background:'none', border:'none', cursor:'pointer', color:tab===id?T.sageL:'rgba(255,255,255,0.3)', transition:'color 0.15s', flexShrink:0 }}>
             <Icon size={20}/>
             <span style={{ fontSize:9, fontWeight:600 }}>{label}</span>
           </button>
         ))}
-        <Link href="/dashboard/pacientes" style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:2, padding:'6px 10px', color:'rgba(255,255,255,0.3)', textDecoration:'none', flexShrink:0 }}>
-          <Users size={20}/>
-          <span style={{ fontSize:9, fontWeight:600 }}>Pacientes</span>
-        </Link>
         <Link href="/dashboard/servicos" style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:2, padding:'6px 10px', color:'rgba(255,255,255,0.3)', textDecoration:'none', flexShrink:0 }}>
           <Briefcase size={20}/>
           <span style={{ fontSize:9, fontWeight:600 }}>Serviços</span>
@@ -778,7 +777,7 @@ function DashboardContent() {
               <h3 style={{ fontFamily:T.fontSerif, fontSize:15, color:T.dark, margin:'0 0 14px' }}>Atalhos rápidos</h3>
               <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(120px,1fr))', gap:8 }}>
                 {[
-                  { icon:'📅', label:'Nova consulta',   fn:()=>setTab('agenda')    },
+                  { icon:'📅', label:'Nova consulta',   fn:()=>router.push('/dashboard/agenda') },
                   { icon:'🧑‍⚕️', label:'Pacientes',       fn:()=>router.push('/dashboard/pacientes') },
                   { icon:'✨', label:'Jornada',          fn:()=>router.push('/dashboard/jornada')    },
                   { icon:'💼', label:'Serviços',         fn:()=>router.push('/dashboard/servicos')   },
@@ -935,143 +934,6 @@ function DashboardContent() {
                   })()}
                 </div>
 
-            </div>
-          </div>
-        )}
-
-        {/* ── TAB: AGENDA ── */}
-        {tab==='agenda' && (
-          <div className="anim-fade">
-            <h1 style={{ fontFamily:T.fontSerif, fontSize:28, color:T.dark, marginBottom:20 }}>Agenda completa</h1>
-            <div style={{ background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, overflow:'hidden' }}>
-              {appointments.length === 0 ? (
-                <div style={{ padding:'64px 24px', textAlign:'center' }}>
-                  <p style={{ fontSize:40, marginBottom:12 }}>📅</p>
-                  <p style={{ fontWeight:600, color:T.dark }}>Nenhum agendamento ainda</p>
-                  {profile && <Link href={`/p/${profile.slug}`} target="_blank" style={{ color:T.sage, fontSize:13, fontWeight:600 }}>Ver minha página →</Link>}
-                </div>
-              ) : appointments.map(a=>(
-                <div key={a.id} className="appt-card">
-                  {/* Data/horário */}
-                  <div className="appt-date" style={{ minWidth:76 }}>
-                    <span style={{ fontSize:11, color:T.muted, fontWeight:600 }}>{DAYS[new Date(a.appt_date+'T12:00').getDay()]} {a.appt_date.split('-')[2]}</span>
-                    <span style={{ background:T.sageG, color:T.sage, fontSize:13, fontWeight:800, padding:'3px 9px', borderRadius:T.r10 }}>{a.appt_time.slice(0,5)}</span>
-                  </div>
-
-                  {/* Paciente: nome com espaço próprio, telefone e e-mail em linhas separadas */}
-                  <div style={{ flex:'1 1 200px', minWidth:160 }}>
-                    <p style={{ fontWeight:700, fontSize:14, color:T.dark, margin:0, wordBreak:'break-word' }}>{a.client_name}</p>
-                    <div style={{ display:'flex', flexDirection:'column', gap:2, marginTop:3 }}>
-                      {a.client_phone && <span style={{ fontSize:12, color:T.muted }}>📞 {a.client_phone}</span>}
-                      {a.client_email && <span style={{ fontSize:12, color:T.muted, wordBreak:'break-all' }}>✉️ {a.client_email}</span>}
-                    </div>
-                    {a.notes && <p style={{ fontSize:12, color:T.mid, fontStyle:'italic', margin:'4px 0 0' }}>"{a.notes}"</p>}
-                  </div>
-
-                  {/* Modalidade + valor, em destaque */}
-                  <div style={{ display:'flex', flexDirection:'column', gap:5, alignItems:'flex-start', minWidth:110 }}>
-                    {a.appointment_type && <span style={{ fontSize:11, fontWeight:700, padding:'3px 9px', borderRadius:T.r100, background:a.appointment_type==='online'?T.blueL:T.sageG, color:a.appointment_type==='online'?T.blue:T.sage }}>{a.appointment_type==='online'?'💻 Online':'📍 Presencial'}</span>}
-                    {a.appointment_price && <span style={{ fontSize:13, color:T.dark, fontWeight:700 }}>R$ {a.appointment_price.toLocaleString('pt-BR',{minimumFractionDigits:2})}</span>}
-                  </div>
-
-                  {/* Status do agendamento e do pagamento, separados */}
-                  <div className="appt-badges" style={{ display:'flex', flexDirection:'column', alignItems:'flex-end', gap:6, minWidth:100 }}>
-                    <StatusBadge status={a.status}/>
-                    {profile?.plan==='premium' && a.payment_status && a.payment_status !== 'none' && (
-                      <span style={{ fontSize:10, fontWeight:700, padding:'3px 9px', borderRadius:T.r100, whiteSpace:'nowrap',
-                        background: a.payment_status==='paid_full' ? T.sageG : T.amberL,
-                        color: a.payment_status==='paid_full' ? T.sage : T.amber }}>
-                        {a.payment_status==='pending_advance' ? '💸 Adiantam. pendente' : a.payment_status==='advance_paid' ? '💸 Saldo pendente' : '✅ Pago'}
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Ações */}
-                  <div className="appt-actions">
-                    {a.status==='pending' && <>
-                      <button onClick={()=>onClickConfirm(a)} style={{ background:T.sage, color:T.cream, border:'none', borderRadius:T.r10, padding:'7px 13px', cursor:'pointer', fontSize:12, fontWeight:600 }}>✓ Confirmar</button>
-                      <button onClick={()=>onClickCancel(a)} style={{ background:T.redL, color:T.red, border:'none', borderRadius:T.r10, padding:'7px 13px', cursor:'pointer', fontSize:12, fontWeight:600 }}>✗ Recusar</button>
-                    </>}
-                    {a.status==='confirmed' && <>
-                      {a.appointment_type==='online' && (
-                        <button onClick={()=>setEditingLink({id:a.id,value:a.meeting_link||''})} style={{ background:T.blueL, color:T.blue, border:'none', borderRadius:T.r10, padding:'7px 13px', cursor:'pointer', fontSize:12, fontWeight:600 }}>🔗 Link</button>
-                      )}
-                      <button onClick={()=>updateStatus(a.id,'completed')} style={{ background:T.blueL, color:T.blue, border:'none', borderRadius:T.r10, padding:'7px 13px', cursor:'pointer', fontSize:12, fontWeight:600 }}>Concluir</button>
-                    </>}
-                    {profile?.plan==='premium' && a.payment_status==='pending_advance' && (
-                      <button onClick={()=>setPaymentModal({appt:a, kind:'advance'})} style={{ background:T.sage, color:T.cream, border:'none', borderRadius:T.r10, padding:'7px 13px', cursor:'pointer', fontSize:12, fontWeight:600 }}>💰 Marcar pago</button>
-                    )}
-                    {profile?.plan==='premium' && a.payment_status==='advance_paid' && (
-                      <button onClick={()=>setPaymentModal({appt:a, kind:'balance'})} style={{ background:T.sage, color:T.cream, border:'none', borderRadius:T.r10, padding:'7px 13px', cursor:'pointer', fontSize:12, fontWeight:600 }}>💰 Marcar saldo pago</button>
-                    )}
-                    {profile?.whatsapp && a.client_phone && a.status !== 'cancelled' && (profile?.plan==='premium' && (a.payment_status==='pending_advance' || a.payment_status==='advance_paid') ? (
-                      <button title="Lembrete de pagamento" onClick={()=>openWa(a.client_phone, 'payment_reminder', {
-                        client_name:a.client_name, professional_name:profile.name,
-                        appt_date:format(new Date(a.appt_date+'T12:00'),"dd/MM/yyyy",{locale:ptBR}),
-                        appt_time:a.appt_time.slice(0,5),
-                        price: a.appointment_price ? `R$ ${a.appointment_price.toLocaleString('pt-BR',{minimumFractionDigits:2})}` : undefined,
-                        balance_value: `R$ ${((a.payment_status==='pending_advance' ? (a.advance_requested||0) : (a.appointment_price||0)-(a.advance_paid||0))).toLocaleString('pt-BR',{minimumFractionDigits:2})}`,
-                      })} style={{ background:T.amberL, color:T.amber, border:`1px solid ${T.amber}`, borderRadius:T.r10, padding:'7px 11px', cursor:'pointer', fontSize:12, display:'flex', alignItems:'center', gap:4, fontFamily:T.fontSans, fontWeight:600 }}>
-                        <MessageCircle size={13}/> Cobrar
-                      </button>
-                    ) : (
-                      <button title="Lembrete WhatsApp" onClick={()=>openWa(a.client_phone, 'reminder_24h', {
-                        client_name:a.client_name, professional_name:profile.name,
-                        appt_date:format(new Date(a.appt_date+'T12:00'),"dd/MM/yyyy",{locale:ptBR}),
-                        appt_time:a.appt_time.slice(0,5),
-                        modality: a.appointment_type==='online'?'Online':a.appointment_type==='presencial'?'Presencial':undefined,
-                        meeting_link: a.meeting_link||undefined,
-                        address: profile.clinic_address||undefined,
-                      })} style={{ background:T.sageG, color:T.sage, border:`1px solid ${T.sageP}`, borderRadius:T.r10, padding:'7px 11px', cursor:'pointer', fontSize:12, display:'flex', alignItems:'center', gap:4, fontFamily:T.fontSans, fontWeight:600 }}>
-                        <MessageCircle size={13}/> Lembrete
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* ── TAB: CLIENTES ── */}
-        {tab==='clientes' && (
-          <div className="anim-fade">
-            <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', flexWrap:'wrap', gap:10, marginBottom:20 }}>
-              <h1 style={{ fontFamily:T.fontSerif, fontSize:28, color:T.dark, margin:0 }}>
-                Clientes <span style={{ fontSize:18, color:T.muted, fontWeight:400 }}>({new Set(appointments.map(a=>a.client_phone)).size})</span>
-              </h1>
-              <Link href="/dashboard/pacientes" style={{ fontSize:13, fontWeight:700, color:T.sage, textDecoration:'none' }}>Ver cadastro completo de pacientes →</Link>
-            </div>
-            <div style={{ background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, overflow:'hidden' }}>
-              {(() => {
-                const map = new Map<string, Appointment[]>()
-                appointments.forEach(a => { if (!map.has(a.client_phone)) map.set(a.client_phone, []); map.get(a.client_phone)!.push(a) })
-                const clients = Array.from(map.entries())
-                if (!clients.length) return <div style={{ padding:'64px', textAlign:'center', color:T.muted }}>Nenhum cliente ainda.</div>
-                return clients.map(([phone, appts]) => (
-                  <div key={phone} style={{ display:'flex', alignItems:'center', gap:14, padding:'14px 20px', borderBottom:`1px solid ${T.nude}` }}>
-                    <div style={{ width:42, height:42, borderRadius:'50%', background:T.sageG, display:'flex', alignItems:'center', justifyContent:'center', fontWeight:700, color:T.sage, fontSize:16, flexShrink:0 }}>
-                      {appts[0].client_name.charAt(0).toUpperCase()}
-                    </div>
-                    <div style={{ flex:1 }}>
-                      <p style={{ fontWeight:600, fontSize:14, color:T.dark, margin:0 }}>{appts[0].client_name}</p>
-                      <p style={{ fontSize:12, color:T.muted, margin:0 }}>{phone}{appts[0].client_email?` · ${appts[0].client_email}`:''}</p>
-                    </div>
-                    <div style={{ textAlign:'right', display:'flex', alignItems:'center', gap:12 }}>
-                      <div>
-                        <p style={{ fontWeight:700, fontSize:18, color:T.dark, margin:0 }}>{appts.length}</p>
-                        <p style={{ fontSize:11, color:T.muted, margin:0 }}>consulta{appts.length!==1?'s':''}</p>
-                      </div>
-                      {profile?.whatsapp && (
-                        <button onClick={()=>window.open(`https://wa.me/55${phone.replace(/\D/g,'')}`, '_blank')}
-                          style={{ background:T.sageG, color:T.sage, border:`1px solid ${T.sageP}`, borderRadius:T.r10, padding:'8px 12px', cursor:'pointer', display:'flex', alignItems:'center', gap:5, fontSize:12, fontWeight:600, fontFamily:T.fontSans }}>
-                          <MessageCircle size={14}/> WhatsApp
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))
-              })()}
             </div>
           </div>
         )}

@@ -229,6 +229,10 @@ export type Patient = {
   birth_date: string | null
   notes: string | null
   status: 'active' | 'archived'
+  emergency_contact_name: string | null
+  emergency_contact_phone: string | null
+  therapeutic_goals: string | null
+  follow_up_status: 'active' | 'paused' | 'ended'
   created_at: string
   updated_at: string
 }
@@ -241,7 +245,32 @@ export type PatientDocument = {
   file_name: string
   file_type: string | null
   file_size_bytes: number | null
+  document_type: 'documento' | 'encaminhamento' | 'relatorio' | 'consentimento' | 'contrato'
   created_at: string
+}
+
+// ── Painel de Psicologia: prontuário clínico e anotações privativas ──────
+export type ClinicalRecord = {
+  id: string
+  patient_id: string
+  professional_id: string
+  appointment_id: string | null
+  session_date: string
+  themes_worked: string | null
+  evolution: string | null
+  objectives: string | null
+  clinical_notes: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type PrivateNote = {
+  id: string
+  patient_id: string
+  professional_id: string
+  content: string
+  created_at: string
+  updated_at: string
 }
 
 // ── Organiza+ Jornada ────────────────────────────────────────────────────

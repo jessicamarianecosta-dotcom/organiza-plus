@@ -25,6 +25,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (!file) return NextResponse.json({ error: 'Nenhum arquivo enviado.' }, { status: 400 })
   if (file.size > 10 * 1024 * 1024) return NextResponse.json({ error: 'Arquivo muito grande. Máximo 10MB.' }, { status: 400 })
 
+  const ALLOWED_TYPES = ['documento','encaminhamento','relatorio','consentimento','contrato']
+  const rawType = formData.get('document_type')
+  const document_type = typeof rawType === 'string' && ALLOWED_TYPES.includes(rawType) ? rawType : 'documento'
+
   const bytes = await file.arrayBuffer()
   const path = `${user.id}/${patientId}/${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`
   const { error: upErr } = await admin.storage.from('patient-documents').upload(path, bytes, { contentType: file.type || 'application/octet-stream' })
@@ -33,6 +37,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const { data: doc, error: insErr } = await admin.from('patient_documents').insert({
     patient_id: patientId, professional_id: user.id,
     file_url: path, file_name: file.name, file_type: file.type || null, file_size_bytes: file.size,
+    document_type,
   }).select('*').single()
   if (insErr) return NextResponse.json({ error: 'Erro ao registrar documento.' }, { status: 500 })
 
