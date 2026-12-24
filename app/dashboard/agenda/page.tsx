@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { supabase, getUserSafe, withTimeout } from '@/lib/supabase'
 import { T, GlobalStyles } from '@/lib/ds'
 import { ChevronLeft, ChevronRight, Plus, Check, Trash2, Bell, Clock, ArrowLeft, Flag, X, Edit2, Save, Search } from 'lucide-react'
-import { format, startOfMonth, endOfMonth, startOfWeek, endOfWeek, addDays, addMonths, subMonths, isSameMonth, isSameDay, isToday, parseISO, isBefore } from 'date-fns'
+import { format, startOfMonth, endOfMonth, startOfWeek, endOfWeek, startOfYear, endOfYear, addDays, addMonths, subMonths, addYears, subYears, isSameMonth, isSameDay, isToday, parseISO, isBefore } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 
 type Task     = { id:string; title:string; done:boolean; priority:'low'|'normal'|'high'; due_date:string|null }
@@ -39,6 +39,7 @@ export default function AgendaPage() {
   const [profId, setProfId]   = useState('')
   const [loading, setLoading] = useState(true)
   const [currentMonth, setMon] = useState(new Date())
+  const [viewMode, setViewMode] = useState<'day'|'week'|'month'|'year'>('month')
   const [appts, setAppts]     = useState<Appt[]>([])
   const [tasks, setTasks]     = useState<Task[]>([])
   const [notes, setNotes]     = useState<Note[]>([])
@@ -86,21 +87,60 @@ export default function AgendaPage() {
     ).catch(() => ({ data: null }))
     if (!profile) { router.push('/onboarding'); return }
     setProfId(profile.id)
-    const now = new Date()
-    const m0 = format(startOfMonth(now),'yyyy-MM-dd')
-    const m1 = format(endOfMonth(addMonths(now,2)),'yyyy-MM-dd')
-    const [{ data:a },{ data:tk },{ data:no },{ data:rm },{ data:wl }] = await Promise.all([
-      supabase.from('appointments').select('id,appt_date,appt_time,client_name,status').eq('professional_id',user.id).gte('appt_date',m0).lte('appt_date',m1).order('appt_date').order('appt_time'),
+    const [{ data:tk },{ data:no },{ data:rm },{ data:wl }] = await Promise.all([
       supabase.from('tasks').select('*').eq('user_id',user.id).order('created_at',{ascending:false}),
       supabase.from('notes').select('*').eq('user_id',user.id).order('updated_at',{ascending:false}),
       supabase.from('reminders').select('*').eq('user_id',user.id).order('remind_at'),
       supabase.from('waitlist').select('*').eq('professional_id',user.id).eq('status','waiting').order('created_at'),
     ])
-    setAppts(a||[]); setTasks(tk||[]); setNotes(no||[]); setRem(rm||[]); setWaitlist(wl||[])
+    setTasks(tk||[]); setNotes(no||[]); setRem(rm||[]); setWaitlist(wl||[])
     setLoading(false)
   }, [router])
 
   useEffect(()=>{ load() },[load])
+
+  // Intervalo de datas visível em cada modo de visualização.
+  function getRangeForView(view: 'day'|'week'|'month'|'year', anchor: Date) {
+    if (view === 'day')   return { start: anchor, end: anchor }
+    if (view === 'week')  return { start: startOfWeek(anchor,{weekStartsOn:0}), end: endOfWeek(anchor,{weekStartsOn:0}) }
+    if (view === 'year')  return { start: startOfYear(anchor), end: endOfYear(anchor) }
+    return { start: startOfWeek(startOfMonth(anchor),{weekStartsOn:0}), end: endOfWeek(endOfMonth(anchor),{weekStartsOn:0}) }
+  }
+
+  // Recarrega os agendamentos sempre que a visão ou a data de referência muda
+  // (em vez de um range fixo de 3 meses, que não cobria visão por ano/navegação livre).
+  useEffect(() => {
+    if (!profId) return
+    const { start, end } = getRangeForView(viewMode, currentMonth)
+    let cancelled = false
+    ;(async () => {
+      const { data } = await supabase.from('appointments')
+        .select('id,appt_date,appt_time,client_name,status')
+        .eq('professional_id', profId)
+        .gte('appt_date', format(start,'yyyy-MM-dd'))
+        .lte('appt_date', format(end,'yyyy-MM-dd'))
+        .order('appt_date').order('appt_time')
+      if (!cancelled) setAppts(data||[])
+    })()
+    return () => { cancelled = true }
+  }, [profId, viewMode, currentMonth])
+
+  // No modo "dia", o painel do dia selecionado (já existente) passa a ser a
+  // própria visão principal — mantém selDay sincronizado com a navegação.
+  useEffect(() => { if (viewMode === 'day') setSelDay(currentMonth) }, [viewMode, currentMonth])
+
+  function goPrev() {
+    if (viewMode==='day') setMon(d=>addDays(d,-1))
+    else if (viewMode==='week') setMon(d=>addDays(d,-7))
+    else if (viewMode==='year') setMon(d=>subYears(d,1))
+    else setMon(d=>subMonths(d,1))
+  }
+  function goNext() {
+    if (viewMode==='day') setMon(d=>addDays(d,1))
+    else if (viewMode==='week') setMon(d=>addDays(d,7))
+    else if (viewMode==='year') setMon(d=>addYears(d,1))
+    else setMon(d=>addMonths(d,1))
+  }
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeDrawer() }
@@ -334,26 +374,40 @@ export default function AgendaPage() {
           <div>
             <div style={{ background:T.white, borderRadius:T.r24, boxShadow:T.shadowCard, overflow:'hidden', marginBottom:16 }}>
               {/* Cal header */}
-              <div style={{ padding:'18px 22px', display:'flex', alignItems:'center', justifyContent:'space-between', borderBottom:`1px solid ${T.nude}`, gap:12 }}>
-                <div style={{ display:'flex', alignItems:'center', gap:10 }}>
+              <div style={{ padding:'18px 22px', display:'flex', alignItems:'center', justifyContent:'space-between', borderBottom:`1px solid ${T.nude}`, gap:12, flexWrap:'wrap' }}>
+                <div style={{ display:'flex', alignItems:'center', gap:10, flexWrap:'wrap' }}>
                   <h2 style={{ fontFamily:T.fontSerif, fontSize:20, color:T.dark, margin:0, textTransform:'capitalize' }}>
-                    {format(currentMonth,'MMMM yyyy',{locale:ptBR})}
+                    {viewMode==='day'   ? format(currentMonth,"dd 'de' MMMM yyyy",{locale:ptBR})
+                    : viewMode==='week' ? `${format(startOfWeek(currentMonth,{weekStartsOn:0}),'dd/MM')} – ${format(endOfWeek(currentMonth,{weekStartsOn:0}),'dd/MM')}`
+                    : viewMode==='year' ? format(currentMonth,'yyyy')
+                    : format(currentMonth,'MMMM yyyy',{locale:ptBR})}
                   </h2>
                   <button onClick={()=>setMon(new Date())} style={{ background:T.sageG, color:T.sage, border:`1px solid ${T.sageP}`, borderRadius:T.r100, padding:'3px 10px', fontSize:11, fontWeight:700, cursor:'pointer', fontFamily:T.fontSans }}>
                     Hoje
                   </button>
                 </div>
-                <div style={{ display:'flex', gap:6 }}>
-                  {[{icon:<ChevronLeft size={16}/>,fn:()=>setMon(subMonths(currentMonth,1))},{icon:<ChevronRight size={16}/>,fn:()=>setMon(addMonths(currentMonth,1))}].map((b,i)=>(
-                    <button key={i} onClick={b.fn} style={{ width:32,height:32,borderRadius:T.r10,border:`1px solid ${T.nude}`,background:T.off,color:T.mid,cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',transition:'all 0.15s' }}
-                      onMouseEnter={e=>{e.currentTarget.style.background=T.sageG;e.currentTarget.style.color=T.sage;e.currentTarget.style.borderColor=T.sageL}}
-                      onMouseLeave={e=>{e.currentTarget.style.background=T.off;e.currentTarget.style.color=T.mid;e.currentTarget.style.borderColor=T.nude}}>
-                      {b.icon}
-                    </button>
-                  ))}
+                <div style={{ display:'flex', alignItems:'center', gap:10, flexWrap:'wrap' }}>
+                  <div style={{ display:'flex', background:T.off, borderRadius:T.r100, padding:3, gap:2 }}>
+                    {([['day','Dia'],['week','Semana'],['month','Mês'],['year','Ano']] as const).map(([id,label])=>(
+                      <button key={id} onClick={()=>setViewMode(id)}
+                        style={{ padding:'6px 12px', borderRadius:T.r100, border:'none', fontSize:12, fontWeight:700, cursor:'pointer', fontFamily:T.fontSans, background:viewMode===id?T.sage:'transparent', color:viewMode===id?T.cream:T.muted, transition:'all 0.15s' }}>
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  <div style={{ display:'flex', gap:6 }}>
+                    {[{icon:<ChevronLeft size={16}/>,fn:goPrev},{icon:<ChevronRight size={16}/>,fn:goNext}].map((b,i)=>(
+                      <button key={i} onClick={b.fn} style={{ width:32,height:32,borderRadius:T.r10,border:`1px solid ${T.nude}`,background:T.off,color:T.mid,cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',transition:'all 0.15s' }}
+                        onMouseEnter={e=>{e.currentTarget.style.background=T.sageG;e.currentTarget.style.color=T.sage;e.currentTarget.style.borderColor=T.sageL}}
+                        onMouseLeave={e=>{e.currentTarget.style.background=T.off;e.currentTarget.style.color=T.mid;e.currentTarget.style.borderColor=T.nude}}>
+                        {b.icon}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
 
+              {viewMode==='month' && (<>
               {/* Day labels */}
               <div style={{ display:'grid', gridTemplateColumns:'repeat(7,1fr)', padding:'12px 14px 0', gap:4 }}>
                 {['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map(d=>(
@@ -389,6 +443,64 @@ export default function AgendaPage() {
                 <span style={{ fontSize:11, color:T.muted, display:'flex', alignItems:'center', gap:5 }}><div style={{ width:8,height:8,borderRadius:'50%',background:T.sage }}/> Com agendamentos</span>
                 <span style={{ fontSize:11, color:T.muted, display:'flex', alignItems:'center', gap:5 }}><div style={{ width:8,height:8,borderRadius:'50%',background:T.sageL }}/> Hoje</span>
               </div>
+              </>)}
+
+              {viewMode==='week' && (
+                <div style={{ display:'grid', gridTemplateColumns:'repeat(7,1fr)', padding:14, gap:8 }} className="week-grid">
+                  <style>{`@media(max-width:900px){.week-grid{grid-template-columns:1fr!important}}`}</style>
+                  {Array.from({length:7},(_,i)=>addDays(startOfWeek(currentMonth,{weekStartsOn:0}),i)).map((d,i)=>{
+                    const da = getDayAppts(d)
+                    const tod = isToday(d)
+                    const sel = selDay && isSameDay(d,selDay)
+                    return (
+                      <div key={i} onClick={()=>setSelDay(d)} style={{ cursor:'pointer', borderRadius:T.r14, border:`1.5px solid ${sel?T.sage:T.nude}`, background:tod?T.sageG:T.white, padding:'10px 8px', minHeight:120 }}>
+                        <div style={{ textAlign:'center', marginBottom:8 }}>
+                          <p style={{ margin:0, fontSize:10, fontWeight:700, color:T.muted, textTransform:'uppercase' }}>{format(d,'EEE',{locale:ptBR})}</p>
+                          <p style={{ margin:0, fontSize:16, fontWeight:700, color:tod?T.sage:T.dark }}>{format(d,'d')}</p>
+                        </div>
+                        <div style={{ display:'flex', flexDirection:'column', gap:4 }}>
+                          {da.slice(0,4).map(a=>(
+                            <div key={a.id} style={{ fontSize:10, fontWeight:600, color:T.sage, background:T.sageG, borderRadius:T.r10, padding:'3px 6px', overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>
+                              {a.appt_time.slice(0,5)} {a.client_name}
+                            </div>
+                          ))}
+                          {da.length>4 && <p style={{ fontSize:10, color:T.muted, margin:0, textAlign:'center' }}>+{da.length-4}</p>}
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+
+              {viewMode==='year' && (
+                <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(220px,1fr))', padding:14, gap:14 }}>
+                  {Array.from({length:12},(_,m)=>new Date(currentMonth.getFullYear(), m, 1)).map((monthDate,mi)=>{
+                    const mStart = startOfWeek(startOfMonth(monthDate),{weekStartsOn:0})
+                    const mEnd   = endOfWeek(endOfMonth(monthDate),{weekStartsOn:0})
+                    const days:Date[] = []; let c=mStart; while(c<=mEnd){days.push(c);c=addDays(c,1)}
+                    return (
+                      <div key={mi} style={{ border:`1px solid ${T.nude}`, borderRadius:T.r14, padding:10 }}>
+                        <button onClick={()=>{setMon(monthDate);setViewMode('month')}} style={{ background:'none', border:'none', cursor:'pointer', fontFamily:T.fontSerif, fontSize:14, color:T.dark, textTransform:'capitalize', padding:0, marginBottom:6 }}>
+                          {format(monthDate,'MMMM',{locale:ptBR})}
+                        </button>
+                        <div style={{ display:'grid', gridTemplateColumns:'repeat(7,1fr)', gap:2 }}>
+                          {days.map((d,di)=>{
+                            const da = getDayAppts(d)
+                            const inMonth = isSameMonth(d,monthDate)
+                            const tod = isToday(d)
+                            return (
+                              <button key={di} onClick={()=>{setMon(d);setViewMode('day')}}
+                                style={{ aspectRatio:'1', border:'none', background:tod?T.sage:da.length>0?T.sageG:'transparent', color:tod?'#fff':inMonth?T.dark:`${T.nude}`, fontSize:9, borderRadius:4, cursor:'pointer', fontFamily:T.fontSans }}>
+                                {format(d,'d')}
+                              </button>
+                            )
+                          })}
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
             </div>
 
             {/* Selected day panel */}
