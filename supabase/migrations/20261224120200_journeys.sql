@@ -41,7 +41,7 @@ create policy "journeys_owner_rw" on journeys
 drop trigger if exists journeys_set_updated_at on journeys;
 create trigger journeys_set_updated_at
   before update on journeys
-  for each row execute function set_updated_at();
+  for each row execute function update_updated_at();
 
 -- Quais tipos de atividade esta Jornada usa (configurável pelo profissional,
 -- varia por profissão — nunca o mesmo formulário para todos).

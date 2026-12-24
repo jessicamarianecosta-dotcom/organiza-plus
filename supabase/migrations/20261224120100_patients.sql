@@ -35,7 +35,7 @@ create policy "patients_owner_rw" on patients
 drop trigger if exists patients_set_updated_at on patients;
 create trigger patients_set_updated_at
   before update on patients
-  for each row execute function set_updated_at();
+  for each row execute function update_updated_at();
 
 -- Documentos/anexos administrativos do paciente (não prontuário clínico).
 create table if not exists patient_documents (
