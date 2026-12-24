@@ -13,6 +13,11 @@ type Note     = { id:string; content:string; color:string; updated_at:string }
 type Reminder = { id:string; title:string; remind_at:string; done:boolean }
 type Appt     = { id:string; appt_date:string; appt_time:string; client_name:string; status:string }
 
+const STATUS_OPTIONS: [string,string][] = [
+  ['pending','Pendente'], ['confirmed','Confirmado'], ['completed','Concluído'],
+  ['no_show','Falta'], ['cancelled','Cancelado'],
+]
+
 const PRIORITY_MAP = {
   low:    { label:'Baixa',  color:'#8A9690', bg:'#F7F5F0' },
   normal: { label:'Normal', color:T.sage,    bg:T.sageG   },
@@ -268,6 +273,11 @@ export default function AgendaPage() {
     setAppts(p=>[...p].sort((a,b)=> a.appt_date===b.appt_date ? a.appt_time.localeCompare(b.appt_time) : a.appt_date.localeCompare(b.appt_date)))
     if (weeks > 1) setApptRecurResult(`${created} agendamento(s) criado(s)${skipped ? `, ${skipped} pulado(s) por conflito de horário` : ''}.`)
     if (weeks === 1 || skipped === 0) setShowApptModal(false)
+  }
+
+  async function updateApptStatus(id: string, status: string) {
+    setAppts(p => p.map(a => a.id === id ? { ...a, status } : a))
+    await supabase.from('appointments').update({ status }).eq('id', id)
   }
 
   function buildCalDays() {
@@ -529,8 +539,7 @@ export default function AgendaPage() {
                     <p style={{ fontSize:13, margin:0 }}>Nenhum agendamento neste dia.</p>
                   </div>
                 ) : selDayAppts.map(a=>{
-                  const sc = {pending:'#d97706',confirmed:T.sage,cancelled:'#ef4444',completed:T.blue} as any
-                  const sl = {pending:'Pendente',confirmed:'Confirmado',cancelled:'Cancelado',completed:'Concluído'} as any
+                  const sc = {pending:'#d97706',confirmed:T.sage,cancelled:'#ef4444',completed:T.blue,no_show:'#9333ea'} as any
                   return (
                     <div key={a.id} style={{ display:'flex', alignItems:'center', gap:12, padding:'13px 20px', borderBottom:`1px solid ${T.nude}` }}>
                       <div style={{ background:T.sageG, color:T.sage, fontWeight:700, fontSize:13, padding:'6px 11px', borderRadius:T.r12, flexShrink:0, minWidth:54, textAlign:'center' }}>
@@ -539,9 +548,10 @@ export default function AgendaPage() {
                       <div style={{ flex:1 }}>
                         <p style={{ fontWeight:600, fontSize:14, color:T.dark, margin:0 }}>{a.client_name}</p>
                       </div>
-                      <span style={{ fontSize:10, fontWeight:700, padding:'3px 9px', borderRadius:T.r100, background:`${(sc[a.status]||T.sage)}18`, color:sc[a.status]||T.sage }}>
-                        {sl[a.status]||a.status}
-                      </span>
+                      <select value={a.status} onChange={e=>updateApptStatus(a.id, e.target.value)}
+                        style={{ fontSize:11, fontWeight:700, padding:'4px 8px', borderRadius:T.r100, background:`${(sc[a.status]||T.sage)}18`, color:sc[a.status]||T.sage, border:'none', cursor:'pointer', fontFamily:T.fontSans }}>
+                        {STATUS_OPTIONS.map(([v,l])=> <option key={v} value={v}>{l}</option>)}
+                      </select>
                     </div>
                   )
                 })}

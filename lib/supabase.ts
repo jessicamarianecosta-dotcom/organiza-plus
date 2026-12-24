@@ -90,7 +90,7 @@ export type Appointment = {
   appt_date: string
   appt_time: string
   notes: string | null
-  status: 'pending' | 'confirmed' | 'cancelled' | 'completed'
+  status: 'pending' | 'confirmed' | 'cancelled' | 'completed' | 'no_show'
   notified_wpp: boolean
   confirmed_at: string | null
   appointment_type: 'online' | 'presencial' | null

@@ -2,9 +2,10 @@
 import { useState, useEffect, useCallback, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import { format } from 'date-fns'
+import { format, startOfMonth } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { supabase, getUserSafe, withTimeout, Profile, Appointment, Testimonial, PAYMENT_METHOD_LABELS, BillingPolicy, computeAdvanceAmount } from '@/lib/supabase'
+import { panelForProfession } from '@/lib/panels'
 import { PALETTE_GROUPS } from '@/lib/palettes'
 import { FONT_OPTIONS } from '@/lib/fonts'
 import { T, GlobalStyles, Btn, Badge, Input, Alert, ProgressBar } from '@/lib/ds'
@@ -34,6 +35,7 @@ function StatusBadge({ status }: { status: string }) {
     confirmed: { bg:T.sageG,                color:T.sage,  label:'Confirmado' },
     cancelled: { bg:T.redL,                 color:T.red,   label:'Cancelado' },
     completed: { bg:T.blueL,                color:T.blue,  label:'Concluído' },
+    no_show:   { bg:'rgba(147,51,234,0.1)', color:'#9333ea', label:'Falta' },
   }
   const s = map[status] || map.pending
   return (
@@ -71,6 +73,8 @@ function DashboardContent() {
   const [policies, setPolicies] = useState<BillingPolicy[]>([])
   const [chargePolicyId, setChargePolicyId] = useState<string>('')
   const [chargeMethods, setChargeMethods] = useState<string[]>(['pix'])
+  const [isPsych, setIsPsych] = useState(false)
+  const [patientStats, setPatientStats] = useState({ activePatients:0, newThisMonth:0, pendencias:0 })
 
   const load = useCallback(async () => {
     try {
@@ -82,6 +86,8 @@ function DashboardContent() {
       if (!p) { router.push('/onboarding'); return }
       if (!p.onboarding_done) { router.push('/onboarding'); return }
       setProfile(p)
+      const psych = panelForProfession(p.profession) === 'psicologia'
+      setIsPsych(psych)
       const [{ data: a }, { data: bp }] = await Promise.all([
         supabase.from('appointments').select('*').eq('professional_id', user.id).order('appt_date',{ascending:true}).order('appt_time',{ascending:true}).limit(100),
         supabase.from('billing_policies').select('*').eq('professional_id', user.id).order('sort_order',{ascending:true}).order('created_at',{ascending:true}),
@@ -89,6 +95,15 @@ function DashboardContent() {
       setAppointments(a || [])
       setPolicies(bp || [])
       setLoading(false)
+      if (psych) {
+        const monthStart = format(startOfMonth(new Date()), 'yyyy-MM-dd')
+        const [{ count: activePatients }, { count: newThisMonth }, { count: pendencias }] = await Promise.all([
+          supabase.from('patients').select('id', { count:'exact', head:true }).eq('professional_id', user.id).eq('status','active').eq('follow_up_status','active'),
+          supabase.from('patients').select('id', { count:'exact', head:true }).eq('professional_id', user.id).gte('created_at', monthStart),
+          supabase.from('patients').select('id', { count:'exact', head:true }).eq('professional_id', user.id).eq('follow_up_status','paused'),
+        ])
+        setPatientStats({ activePatients: activePatients||0, newThisMonth: newThisMonth||0, pendencias: pendencias||0 })
+      }
       if (params.get('payment') === 'success') setToast('🎉 Pagamento confirmado! Plano ativado.')
     } catch {
       router.push('/login')
@@ -797,6 +812,34 @@ function DashboardContent() {
               </div>
             </div>
 
+            {/* Métricas do painel de Psicologia — sempre dados reais */}
+            {isPsych && (() => {
+              const now = new Date()
+              const monthStr = format(now, 'yyyy-MM')
+              const monthAppts = appointments.filter(a => a.appt_date.startsWith(monthStr))
+              const sessionsCompleted = monthAppts.filter(a => a.status === 'completed').length
+              const faltasCancelamentos = monthAppts.filter(a => a.status === 'no_show' || a.status === 'cancelled').length
+              const cards = [
+                { label:'Sessões hoje', value: todayAppts.length, icon:'🗓️' },
+                { label:'Sessões concluídas (mês)', value: sessionsCompleted, icon:'✅' },
+                { label:'Faltas/cancelamentos (mês)', value: faltasCancelamentos, icon:'⚠️' },
+                { label:'Pacientes em acompanhamento', value: patientStats.activePatients, icon:'🧑‍⚕️' },
+                { label:'Novos pacientes (mês)', value: patientStats.newThisMonth, icon:'🌱' },
+                { label:'Acompanhamentos pausados', value: patientStats.pendencias, icon:'⏸️' },
+              ]
+              return (
+                <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))', gap:12, marginBottom:20 }}>
+                  {cards.map(c => (
+                    <div key={c.label} style={{ background:T.white, borderRadius:T.r16, boxShadow:T.shadowCard, padding:'14px 16px' }}>
+                      <p style={{ fontSize:20, margin:'0 0 4px' }}>{c.icon}</p>
+                      <p style={{ fontFamily:T.fontSerif, fontSize:24, color:T.dark, margin:'0 0 2px' }}>{c.value}</p>
+                      <p style={{ fontSize:11, color:T.muted, margin:0, fontWeight:600 }}>{c.label}</p>
+                    </div>
+                  ))}
+                </div>
+              )
+            })()}
+
             {/* Agenda de hoje + Próximos 7 dias */}
             <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:20, alignItems:'start' }} className="dash-cols">
 
@@ -824,6 +867,7 @@ function DashboardContent() {
                               pending:  { color:T.amber, bg:T.amberL, label:'Aguardando' },
                               completed:{ color:T.blue,  bg:T.blueL,  label:'Concluído'  },
                               cancelled:{ color:T.red,   bg:T.redL,   label:'Cancelado'  },
+                              no_show:  { color:'#9333ea', bg:'rgba(147,51,234,0.1)', label:'Falta' },
                             } as any)[a.status] || { color:T.muted, bg:T.off, label:a.status }
                             return (
                               <div key={a.id} style={{ display:'flex', gap:14, alignItems:'flex-start' }}>

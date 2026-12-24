@@ -4,6 +4,7 @@ import { useRouter, useParams } from 'next/navigation'
 import Link from 'next/link'
 import { supabase, getUserSafe, Patient, Appointment, FinancialTransaction, PatientDocument, Journey, ClinicalRecord, PrivateNote } from '@/lib/supabase'
 import { T, GlobalStyles, Btn, Input, Alert, Badge } from '@/lib/ds'
+import { panelForProfession } from '@/lib/panels'
 import { ArrowLeft, Calendar, Wallet, FileText, Sparkles, Upload, Trash2, ClipboardList, Lock, Phone } from 'lucide-react'
 
 const DOC_TYPE_LABELS: Record<string,string> = {
@@ -28,6 +29,7 @@ export default function PatientDetail() {
   const [docs, setDocs] = useState<PatientDocument[]>([])
   const [journey, setJourney] = useState<Journey | null>(null)
   const [planPremium, setPlanPremium] = useState(false)
+  const [isPsych, setIsPsych] = useState(false)
   const [notes, setNotes] = useState('')
   const [savingNotes, setSavingNotes] = useState(false)
   const [creatingJourney, setCreatingJourney] = useState(false)
@@ -59,7 +61,7 @@ export default function PatientDetail() {
 
     const [{ data: p }, { data: prof }] = await Promise.all([
       supabase.from('patients').select('*').eq('id', params.id).eq('professional_id', user.id).single(),
-      supabase.from('profiles').select('plan, plan_active').eq('id', user.id).single(),
+      supabase.from('profiles').select('plan, plan_active, profession').eq('id', user.id).single(),
     ])
     if (!p) { router.push('/dashboard/pacientes'); return }
     setPatient(p as Patient)
@@ -67,6 +69,7 @@ export default function PatientDetail() {
     setEmName(p.emergency_contact_name || ''); setEmPhone(p.emergency_contact_phone || '')
     setGoals(p.therapeutic_goals || ''); setFollowUp(p.follow_up_status || 'active')
     setPlanPremium(!!(prof?.plan === 'premium' && prof?.plan_active))
+    setIsPsych(panelForProfession(prof?.profession) === 'psicologia')
 
     const [{ data: a }, { data: t }, { data: d }, { data: j }, { data: cr }, { data: pn }] = await Promise.all([
       supabase.from('appointments').select('*').eq('patient_id', params.id).order('appt_date', { ascending: false }),
@@ -192,10 +195,11 @@ export default function PatientDetail() {
             <p style={{ fontSize:13, color:T.muted, margin:0 }}>{patient.phone}{patient.email ? ` · ${patient.email}` : ''}{patient.birth_date ? ` · nasc. ${format(new Date(patient.birth_date+'T12:00'),'dd/MM/yyyy')}` : ''}</p>
           </div>
           {patient.status === 'archived' && <Badge color="amber">Arquivado</Badge>}
-          <Badge color={FOLLOW_UP_LABELS[followUp].color}>{FOLLOW_UP_LABELS[followUp].label}</Badge>
+          {isPsych && <Badge color={FOLLOW_UP_LABELS[followUp].color}>{FOLLOW_UP_LABELS[followUp].label}</Badge>}
         </div>
 
-        {/* Dados clínicos administrativos */}
+        {/* Seções clínicas — só no painel de Psicologia/Psicoterapia/Psicanálise */}
+        {isPsych && <>
         <section style={{ background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, padding:24 }}>
           <h2 style={{ fontFamily:T.fontSerif, fontSize:18, color:T.dark, margin:'0 0 12px', display:'flex', alignItems:'center', gap:8 }}>
             <Phone size={17} color={T.sage}/> Contato de emergência e acompanhamento
@@ -277,6 +281,7 @@ export default function PatientDetail() {
             </div>
           )}
         </section>
+        </>}
 
         {/* Jornada */}
         <section style={{ background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, padding:24 }}>
