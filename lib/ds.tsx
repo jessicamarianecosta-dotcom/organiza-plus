@@ -33,6 +33,10 @@ export const T = {
   blue:    '#3b82f6',
   blueL:   '#eff6ff',
   blueB:   '#bfdbfe',
+  lime:    '#6B7A2E',
+  limeL:   '#ECEFB5',
+  limeB:   '#D9DE8A',
+  whatsapp:'#25D366',
   // Font — CSS variables so a public page can override the pairing per
   // professional (see lib/fonts.ts); falls back to the defaults below
   // everywhere nothing sets --font-sans/--font-serif (dashboard included).

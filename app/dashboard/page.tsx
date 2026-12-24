@@ -2,7 +2,7 @@
 import { useState, useEffect, useCallback, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
-import { format, startOfMonth } from 'date-fns'
+import { format, startOfMonth, addDays as addDaysLocal } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { supabase, getUserSafe, withTimeout, Profile, Appointment, Testimonial, PAYMENT_METHOD_LABELS, BillingPolicy, computeAdvanceAmount } from '@/lib/supabase'
 import { panelForProfession } from '@/lib/panels'
@@ -15,7 +15,8 @@ import { AgendaBlocksSection, AgendaBlock } from '@/lib/ScheduleConfig'
 import { buildWaLink } from '@/lib/whatsapp'
 import { buildPixPayload } from '@/lib/pix'
 import type { WaMessageType, WaData } from '@/lib/whatsapp'
-import { LayoutDashboard, Calendar, Users, Clock, Settings, Globe, LogOut, TrendingUp, CreditCard, ExternalLink, X, Menu, ChevronRight, ChevronDown, Bell, MessageCircle, Wallet, Sparkles, Briefcase } from 'lucide-react'
+import { LayoutDashboard, Calendar, Users, Clock, Settings, Globe, LogOut, TrendingUp, CreditCard, ExternalLink, X, Menu, ChevronRight, ChevronDown, Bell, MessageCircle, Wallet, Sparkles, Briefcase, Lock } from 'lucide-react'
+import { useDiscreteMode, maskName } from '@/lib/discreteMode'
 
 const DAYS = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb']
 
@@ -83,6 +84,7 @@ function DashboardContent() {
   const [chargeMethods, setChargeMethods] = useState<string[]>(['pix'])
   const [isPsych, setIsPsych] = useState(false)
   const [patientStats, setPatientStats] = useState({ activePatients:0, newThisMonth:0, pendencias:0 })
+  const [discreet, setDiscreet] = useDiscreteMode()
 
   const load = useCallback(async () => {
     try {
@@ -671,6 +673,16 @@ function DashboardContent() {
 
         {/* Footer — ações de conta, não telas de navegação */}
         <div style={{ padding:'10px 10px 20px', borderTop:'1px solid rgba(255,255,255,0.06)', display:'flex', flexDirection:'column', gap:1 }}>
+          {isPsych && (
+            <button onClick={()=>setDiscreet(!discreet)} style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:10, padding:'9px 12px', borderRadius:T.r12, fontSize:12, fontWeight:500, color: discreet?T.sageL:'rgba(255,255,255,0.32)', background:'none', border:'none', cursor:'pointer', width:'100%', textAlign:'left', transition:'all 0.15s' }}
+              onMouseEnter={e=>{e.currentTarget.style.background='rgba(255,255,255,0.05)'}}
+              onMouseLeave={e=>{e.currentTarget.style.background='transparent'}}>
+              <span style={{ display:'flex', alignItems:'center', gap:10 }}><Lock size={14}/> Modo discreto</span>
+              <span style={{ width:30, height:16, borderRadius:100, background: discreet?T.sage:'rgba(255,255,255,0.15)', position:'relative', transition:'background 0.15s' }}>
+                <span style={{ position:'absolute', top:2, left: discreet?16:2, width:12, height:12, borderRadius:'50%', background:'white', transition:'left 0.15s' }}/>
+              </span>
+            </button>
+          )}
           <Link href="/planos" style={{ display:'flex', alignItems:'center', gap:10, padding:'9px 12px', borderRadius:T.r12, fontSize:12, fontWeight:500, color:'rgba(255,255,255,0.32)', textDecoration:'none', transition:'all 0.15s' }}
             onMouseEnter={e=>{e.currentTarget.style.background='rgba(255,255,255,0.05)';e.currentTarget.style.color=T.sageL}}
             onMouseLeave={e=>{e.currentTarget.style.background='transparent';e.currentTarget.style.color='rgba(255,255,255,0.32)'}}>
@@ -800,7 +812,28 @@ function DashboardContent() {
                 { label:'Novos pacientes (mês)', value: patientStats.newThisMonth, icon:'🌱' },
                 { label:'Acompanhamentos pausados', value: patientStats.pendencias, icon:'⏸️' },
               ]
-              return (
+
+              // "Mês pronto para fechar": só olha pro mês anterior, e só
+              // enquanto ainda não foi todo marcado como pago.
+              const prevMonthDate = new Date(now.getFullYear(), now.getMonth()-1, 1)
+              const prevMonthStr = format(prevMonthDate, 'yyyy-MM')
+              const prevAppts = appointments.filter(a => a.appt_date.startsWith(prevMonthStr) && a.status === 'completed')
+              const prevPatients = new Set(prevAppts.map(a => a.client_phone)).size
+              const prevRevenue = prevAppts.reduce((s,a) => s + (a.appointment_price || 0), 0)
+              const prevPending = prevAppts.some(a => a.payment_status && a.payment_status !== 'paid_full')
+
+              const tomorrow = format(addDaysLocal(now, 1), 'yyyy-MM-dd')
+              const tomorrowAppts = appointments.filter(a => a.appt_date === tomorrow && a.status === 'confirmed')
+
+              return (<>
+                {prevAppts.length > 0 && prevPending && (
+                  <div style={{ background:T.limeL, border:`1px solid ${T.limeB}`, borderRadius:T.r16, padding:'16px 20px', marginBottom:16, display:'flex', alignItems:'center', justifyContent:'space-between', flexWrap:'wrap', gap:10 }}>
+                    <p style={{ fontSize:13, color:T.lime, margin:0, fontWeight:600 }}>
+                      {format(prevMonthDate, "MMMM", {locale:ptBR})} está pronto para fechar — {prevPatients} pessoa{prevPatients!==1?'s':''}, {prevAppts.length} sessõe{prevAppts.length!==1?'s':''}, R$ {prevRevenue.toLocaleString('pt-BR',{minimumFractionDigits:2})}
+                    </p>
+                    <Btn size="sm" onClick={()=>router.push('/dashboard/financeiro')}>Fechar {format(prevMonthDate,"MMMM",{locale:ptBR})}</Btn>
+                  </div>
+                )}
                 <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))', gap:12, marginBottom:20 }}>
                   {cards.map(c => (
                     <div key={c.label} style={{ background:T.white, borderRadius:T.r16, boxShadow:T.shadowCard, padding:'14px 16px' }}>
@@ -810,7 +843,32 @@ function DashboardContent() {
                     </div>
                   ))}
                 </div>
-              )
+                {tomorrowAppts.length > 0 && (
+                  <div style={{ background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, padding:'16px 20px', marginBottom:20 }}>
+                    <h3 style={{ fontFamily:T.fontSerif, fontSize:15, color:T.dark, margin:'0 0 12px' }}>Amanhã</h3>
+                    <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
+                      {tomorrowAppts.map(a => (
+                        <div key={a.id} style={{ display:'flex', alignItems:'center', gap:10, flexWrap:'wrap' }}>
+                          <span style={{ background:T.sageG, color:T.sage, fontSize:11, fontWeight:700, padding:'4px 9px', borderRadius:T.r10, flexShrink:0 }}>{a.appt_time.slice(0,5)}</span>
+                          <span style={{ fontSize:13, color:T.dark, fontWeight:600, flex:1, minWidth:80 }}>{discreet ? maskName(a.client_name) : a.client_name}</span>
+                          {profile?.whatsapp && a.client_phone && (
+                            <button onClick={()=>openWa(a.client_phone, 'reminder_24h', {
+                              client_name:a.client_name, professional_name:profile.name,
+                              appt_date:format(new Date(a.appt_date+'T12:00'),"dd/MM/yyyy",{locale:ptBR}),
+                              appt_time:a.appt_time.slice(0,5),
+                              modality: a.appointment_type==='online'?'Online':a.appointment_type==='presencial'?'Presencial':undefined,
+                              meeting_link: a.meeting_link||undefined,
+                              address: profile.clinic_address||undefined,
+                            })} style={{ background:T.whatsapp, color:'white', border:'none', borderRadius:T.r100, padding:'6px 13px', fontSize:12, fontWeight:700, cursor:'pointer', display:'flex', alignItems:'center', gap:5, fontFamily:T.fontSans }}>
+                              <MessageCircle size={13}/> Lembrar
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </>)
             })()}
 
             {/* Agenda de hoje + Próximos 7 dias */}
@@ -850,7 +908,7 @@ function DashboardContent() {
                                 <div style={{ flex:1, minWidth:0, display:'flex', flexDirection:'column', gap:6 }}>
                                   <div style={{ background:T.off, borderRadius:T.r14, padding:'10px 14px', display:'flex', alignItems:'center', gap:10, flexWrap:'wrap' }}>
                                     <div style={{ flex:1, minWidth:0 }}>
-                                      <p style={{ fontWeight:700, fontSize:14, color:T.dark, margin:0 }}>{a.client_name}</p>
+                                      <p style={{ fontWeight:700, fontSize:14, color:T.dark, margin:0 }}>{discreet ? maskName(a.client_name) : a.client_name}</p>
                                       <div style={{ display:'flex', alignItems:'center', gap:6, flexWrap:'wrap' }}>
                                         <span style={{ fontSize:11, color:T.muted }}>{a.client_phone}</span>
                                         {a.appointment_type && <span style={{ fontSize:10, fontWeight:700, padding:'1px 7px', borderRadius:T.r100, background:a.appointment_type==='online'?T.blueL:T.sageG, color:a.appointment_type==='online'?T.blue:T.sage }}>{a.appointment_type==='online'?'💻 Online':'📍 Presencial'}</span>}
@@ -936,7 +994,7 @@ function DashboardContent() {
                           <div key={a.id} style={{ display:'flex', alignItems:'center', gap:12, padding:'12px 20px', borderBottom:`1px solid ${T.nude}` }}>
                             <div style={{ background:T.sageG, color:T.sage, fontSize:12, fontWeight:700, padding:'5px 10px', borderRadius:T.r10, flexShrink:0, minWidth:46, textAlign:'center' }}>{a.appt_time.slice(0,5)}</div>
                             <div style={{ flex:1, minWidth:0 }}>
-                              <p style={{ fontWeight:600, fontSize:13, color:T.dark, margin:0, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{a.client_name}</p>
+                              <p style={{ fontWeight:600, fontSize:13, color:T.dark, margin:0, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{discreet ? maskName(a.client_name) : a.client_name}</p>
                               <div style={{ display:'flex', alignItems:'center', gap:5, flexWrap:'wrap' }}>
                                 <span style={{ fontSize:11, color:T.muted }}>{a.client_phone}</span>
                                 {a.appointment_type && <span style={{ fontSize:10, fontWeight:700, padding:'1px 7px', borderRadius:T.r100, background:a.appointment_type==='online'?T.blueL:T.sageG, color:a.appointment_type==='online'?T.blue:T.sage }}>{a.appointment_type==='online'?'💻':'📍'}</span>}

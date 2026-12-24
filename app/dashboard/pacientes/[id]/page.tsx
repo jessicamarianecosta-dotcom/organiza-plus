@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { supabase, getUserSafe, Patient, Appointment, FinancialTransaction, PatientDocument, Journey, ClinicalRecord, PrivateNote } from '@/lib/supabase'
 import { T, GlobalStyles, Btn, Input, Alert, Badge } from '@/lib/ds'
 import { panelForProfession } from '@/lib/panels'
+import { useDiscreteMode, maskName } from '@/lib/discreteMode'
 import { ArrowLeft, Calendar, Wallet, FileText, Sparkles, Upload, Trash2, ClipboardList, Lock, Phone } from 'lucide-react'
 
 const DOC_TYPE_LABELS: Record<string,string> = {
@@ -30,6 +31,7 @@ export default function PatientDetail() {
   const [journey, setJourney] = useState<Journey | null>(null)
   const [planPremium, setPlanPremium] = useState(false)
   const [isPsych, setIsPsych] = useState(false)
+  const [discreet] = useDiscreteMode()
   const [notes, setNotes] = useState('')
   const [savingNotes, setSavingNotes] = useState(false)
   const [creatingJourney, setCreatingJourney] = useState(false)
@@ -39,7 +41,7 @@ export default function PatientDetail() {
 
   // Prontuário clínico (documentação profissional do acompanhamento).
   const [records, setRecords] = useState<ClinicalRecord[]>([])
-  const [newRecord, setNewRecord] = useState({ themes_worked:'', evolution:'', objectives:'', clinical_notes:'' })
+  const [newRecord, setNewRecord] = useState({ themes_worked:'', evolution:'', objectives:'', clinical_notes:'', agreements:'' })
   const [savingRecord, setSavingRecord] = useState(false)
   const [showRecordForm, setShowRecordForm] = useState(false)
 
@@ -111,7 +113,7 @@ export default function PatientDetail() {
 
   async function addRecord() {
     if (!patient) return
-    if (!newRecord.themes_worked.trim() && !newRecord.evolution.trim() && !newRecord.objectives.trim() && !newRecord.clinical_notes.trim()) return
+    if (!newRecord.themes_worked.trim() && !newRecord.evolution.trim() && !newRecord.objectives.trim() && !newRecord.clinical_notes.trim() && !newRecord.agreements.trim()) return
     setSavingRecord(true)
     const { data } = await supabase.from('clinical_records').insert({
       patient_id: patient.id, professional_id: patient.professional_id,
@@ -119,11 +121,12 @@ export default function PatientDetail() {
       evolution: newRecord.evolution.trim() || null,
       objectives: newRecord.objectives.trim() || null,
       clinical_notes: newRecord.clinical_notes.trim() || null,
+      agreements: newRecord.agreements.trim() || null,
     }).select().single()
     setSavingRecord(false)
     if (data) {
       setRecords(p => [data as ClinicalRecord, ...p])
-      setNewRecord({ themes_worked:'', evolution:'', objectives:'', clinical_notes:'' })
+      setNewRecord({ themes_worked:'', evolution:'', objectives:'', clinical_notes:'', agreements:'' })
       setShowRecordForm(false)
     }
   }
@@ -191,7 +194,7 @@ export default function PatientDetail() {
             {patient.name.charAt(0).toUpperCase()}
           </div>
           <div>
-            <h1 style={{ fontFamily:T.fontSerif, fontSize:26, color:T.dark, margin:0 }}>{patient.name}</h1>
+            <h1 style={{ fontFamily:T.fontSerif, fontSize:26, color:T.dark, margin:0 }}>{discreet ? maskName(patient.name) : patient.name}</h1>
             <p style={{ fontSize:13, color:T.muted, margin:0 }}>{patient.phone}{patient.email ? ` · ${patient.email}` : ''}{patient.birth_date ? ` · nasc. ${format(new Date(patient.birth_date+'T12:00'),'dd/MM/yyyy')}` : ''}</p>
           </div>
           {patient.status === 'archived' && <Badge color="amber">Arquivado</Badge>}
@@ -223,6 +226,15 @@ export default function PatientDetail() {
           <Btn size="sm" onClick={saveExtra} loading={savingExtra}>Salvar</Btn>
         </section>
 
+        {/* Para a próxima sessão — vem do registro mais recente */}
+        {records.length > 0 && (records[0].objectives || records[0].agreements) && (
+          <section style={{ background:T.limeL, border:`1px solid ${T.limeB}`, borderRadius:T.r20, padding:'18px 24px' }}>
+            <h2 style={{ fontFamily:T.fontSerif, fontSize:16, color:T.lime, margin:'0 0 8px' }}>Para a próxima sessão</h2>
+            {records[0].agreements && <p style={{ fontSize:13, color:T.dark, margin:'0 0 4px' }}><b>Combinados:</b> {records[0].agreements}</p>}
+            {records[0].objectives && <p style={{ fontSize:13, color:T.dark, margin:0 }}><b>Retomar:</b> {records[0].objectives}</p>}
+          </section>
+        )}
+
         {/* Prontuário clínico */}
         <section style={{ background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, padding:24 }}>
           <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:12 }}>
@@ -234,10 +246,11 @@ export default function PatientDetail() {
           <p style={{ fontSize:12, color:T.muted, margin:'0 0 14px' }}>Documentação profissional do acompanhamento. Não é a mesma coisa que as anotações privativas abaixo.</p>
           {showRecordForm && (
             <div style={{ background:T.off, borderRadius:T.r14, padding:16, marginBottom:16, display:'flex', flexDirection:'column', gap:10 }}>
-              <Input label="Temas trabalhados" value={newRecord.themes_worked} onChange={v=>setNewRecord(r=>({...r,themes_worked:v}))} rows={2}/>
+              <Input label="Síntese da sessão" value={newRecord.themes_worked} onChange={v=>setNewRecord(r=>({...r,themes_worked:v}))} rows={2} hint="Como foi a sessão, temas trabalhados."/>
+              <Input label="Procedimentos" value={newRecord.clinical_notes} onChange={v=>setNewRecord(r=>({...r,clinical_notes:v}))} rows={2} hint="Técnicas/abordagens utilizadas."/>
+              <Input label="Combinados" value={newRecord.agreements} onChange={v=>setNewRecord(r=>({...r,agreements:v}))} rows={2} hint="O que ficou acertado com o paciente — um por linha."/>
+              <Input label="Para retomar na próxima" value={newRecord.objectives} onChange={v=>setNewRecord(r=>({...r,objectives:v}))} rows={2} hint="O que não terminou e precisa voltar na sessão seguinte — um por linha."/>
               <Input label="Evolução" value={newRecord.evolution} onChange={v=>setNewRecord(r=>({...r,evolution:v}))} rows={2}/>
-              <Input label="Objetivos da sessão" value={newRecord.objectives} onChange={v=>setNewRecord(r=>({...r,objectives:v}))} rows={2}/>
-              <Input label="Observações clínicas" value={newRecord.clinical_notes} onChange={v=>setNewRecord(r=>({...r,clinical_notes:v}))} rows={3}/>
               <Btn size="sm" onClick={addRecord} loading={savingRecord}>Salvar registro</Btn>
             </div>
           )}
@@ -246,10 +259,11 @@ export default function PatientDetail() {
               {records.map(r => (
                 <div key={r.id} style={{ borderLeft:`3px solid ${T.sageP}`, paddingLeft:14 }}>
                   <p style={{ fontSize:12, fontWeight:700, color:T.sage, margin:'0 0 4px' }}>{format(new Date(r.session_date+'T12:00'), "dd 'de' MMM yyyy", { locale: ptBR })}</p>
-                  {r.themes_worked && <p style={{ fontSize:13, color:T.dark, margin:'0 0 4px' }}><b>Temas:</b> {r.themes_worked}</p>}
-                  {r.evolution && <p style={{ fontSize:13, color:T.dark, margin:'0 0 4px' }}><b>Evolução:</b> {r.evolution}</p>}
-                  {r.objectives && <p style={{ fontSize:13, color:T.dark, margin:'0 0 4px' }}><b>Objetivos:</b> {r.objectives}</p>}
-                  {r.clinical_notes && <p style={{ fontSize:13, color:T.mid, margin:0, fontStyle:'italic' }}>{r.clinical_notes}</p>}
+                  {r.themes_worked && <p style={{ fontSize:13, color:T.dark, margin:'0 0 4px' }}><b>Síntese:</b> {r.themes_worked}</p>}
+                  {r.clinical_notes && <p style={{ fontSize:13, color:T.dark, margin:'0 0 4px' }}><b>Procedimentos:</b> {r.clinical_notes}</p>}
+                  {r.agreements && <p style={{ fontSize:13, color:T.dark, margin:'0 0 4px' }}><b>Combinados:</b> {r.agreements}</p>}
+                  {r.objectives && <p style={{ fontSize:13, color:T.dark, margin:'0 0 4px' }}><b>Para retomar:</b> {r.objectives}</p>}
+                  {r.evolution && <p style={{ fontSize:13, color:T.mid, margin:0, fontStyle:'italic' }}>{r.evolution}</p>}
                 </div>
               ))}
             </div>

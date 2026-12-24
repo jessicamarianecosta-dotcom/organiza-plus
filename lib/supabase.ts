@@ -260,6 +260,7 @@ export type ClinicalRecord = {
   evolution: string | null
   objectives: string | null
   clinical_notes: string | null
+  agreements: string | null
   created_at: string
   updated_at: string
 }

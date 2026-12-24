@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { supabase, getUserSafe, Patient } from '@/lib/supabase'
 import { T, GlobalStyles, Btn, Input, Alert, Badge } from '@/lib/ds'
 import { ArrowLeft, Plus, X, Search, Users, Archive, RotateCcw } from 'lucide-react'
+import { useDiscreteMode, maskName } from '@/lib/discreteMode'
 
 type Form = { id?: string, name: string, phone: string, email: string, birth_date: string, notes: string }
 const EMPTY: Form = { name:'', phone:'', email:'', birth_date:'', notes:'' }
@@ -19,6 +20,7 @@ export default function Pacientes() {
   const [modal, setModal] = useState<Form|null>(null)
   const [err, setErr] = useState('')
   const [saving, setSaving] = useState(false)
+  const [discreet] = useDiscreteMode()
 
   const load = useCallback(async () => {
     const { user } = await getUserSafe()
@@ -112,7 +114,7 @@ export default function Pacientes() {
                     {p.name.charAt(0).toUpperCase()}
                   </div>
                   <div>
-                    <p style={{ fontWeight:600, fontSize:14, color:T.dark, margin:0 }}>{p.name}</p>
+                    <p style={{ fontWeight:600, fontSize:14, color:T.dark, margin:0 }}>{discreet ? maskName(p.name) : p.name}</p>
                     <p style={{ fontSize:12, color:T.muted, margin:0 }}>{p.phone}{p.email ? ` · ${p.email}` : ''}</p>
                   </div>
                 </Link>
