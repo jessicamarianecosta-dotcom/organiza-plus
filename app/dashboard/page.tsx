@@ -714,14 +714,26 @@ function DashboardContent() {
       </header>
 
       {/* ── BOTTOM NAV (mobile) ── */}
-      <nav style={{ position:'fixed', bottom:0, left:0, right:0, background:T.dark, borderTop:'1px solid rgba(255,255,255,0.08)', display:'flex', justifyContent:'space-around', padding:'6px 0 8px', zIndex:30 }} className="md-hide">
+      <nav style={{ position:'fixed', bottom:0, left:0, right:0, background:T.dark, borderTop:'1px solid rgba(255,255,255,0.08)', display:'flex', justifyContent:'space-around', padding:'6px 0 8px', zIndex:30, overflowX:'auto' }} className="md-hide">
         {NAV_ITEMS.map(([id, label, Icon]) => (
           <button key={id} onClick={()=>setTab(id)}
-            style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:2, padding:'6px 12px', background:'none', border:'none', cursor:'pointer', color:tab===id?T.sageL:'rgba(255,255,255,0.3)', transition:'color 0.15s' }}>
+            style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:2, padding:'6px 10px', background:'none', border:'none', cursor:'pointer', color:tab===id?T.sageL:'rgba(255,255,255,0.3)', transition:'color 0.15s', flexShrink:0 }}>
             <Icon size={20}/>
             <span style={{ fontSize:9, fontWeight:600 }}>{label}</span>
           </button>
         ))}
+        <Link href="/dashboard/pacientes" style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:2, padding:'6px 10px', color:'rgba(255,255,255,0.3)', textDecoration:'none', flexShrink:0 }}>
+          <Users size={20}/>
+          <span style={{ fontSize:9, fontWeight:600 }}>Pacientes</span>
+        </Link>
+        <Link href="/dashboard/servicos" style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:2, padding:'6px 10px', color:'rgba(255,255,255,0.3)', textDecoration:'none', flexShrink:0 }}>
+          <Briefcase size={20}/>
+          <span style={{ fontSize:9, fontWeight:600 }}>Serviços</span>
+        </Link>
+        <Link href="/dashboard/jornada" style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:2, padding:'6px 10px', color:T.sageL, textDecoration:'none', flexShrink:0 }}>
+          <Sparkles size={20}/>
+          <span style={{ fontSize:9, fontWeight:600 }}>Jornada</span>
+        </Link>
       </nav>
 
       {/* ── MAIN CONTENT ── */}
@@ -767,7 +779,9 @@ function DashboardContent() {
               <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(120px,1fr))', gap:8 }}>
                 {[
                   { icon:'📅', label:'Nova consulta',   fn:()=>setTab('agenda')    },
-                  { icon:'👥', label:'Ver clientes',    fn:()=>setTab('clientes')  },
+                  { icon:'🧑‍⚕️', label:'Pacientes',       fn:()=>router.push('/dashboard/pacientes') },
+                  { icon:'✨', label:'Jornada',          fn:()=>router.push('/dashboard/jornada')    },
+                  { icon:'💼', label:'Serviços',         fn:()=>router.push('/dashboard/servicos')   },
                   { icon:'🚫', label:'Bloquear agenda', fn:()=>setTab('horarios')  },
                   { icon:'👤', label:'Editar perfil',   fn:()=>setTab('perfil')    },
                   { icon:'🔗', label:'Copiar link',     fn:()=>{ if(profile) navigator.clipboard.writeText(`${window.location.origin}/p/${profile.slug}`).then(()=>setToast('🔗 Link copiado!')).catch(()=>{}) } },
