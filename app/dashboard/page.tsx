@@ -15,7 +15,7 @@ import { AgendaBlocksSection, AgendaBlock } from '@/lib/ScheduleConfig'
 import { buildWaLink } from '@/lib/whatsapp'
 import { buildPixPayload } from '@/lib/pix'
 import type { WaMessageType, WaData } from '@/lib/whatsapp'
-import { LayoutDashboard, Calendar, Users, Clock, Settings, Globe, LogOut, TrendingUp, CreditCard, ExternalLink, X, Menu, ChevronRight, ChevronDown, Bell, MessageCircle, Wallet, Sparkles, Briefcase, Lock, FileText } from 'lucide-react'
+import { LayoutDashboard, Calendar, Users, Clock, Settings, Globe, LogOut, TrendingUp, CreditCard, ExternalLink, X, Menu, ChevronRight, ChevronDown, Bell, MessageCircle, Wallet, Sparkles, Briefcase, Lock, FileText, Ban, UserCog, Link2, CalendarCheck, CheckCircle2, AlertTriangle, UserPlus, PauseCircle } from 'lucide-react'
 import { useDiscreteMode, maskName } from '@/lib/discreteMode'
 
 const DAYS = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb']
@@ -764,20 +764,22 @@ function DashboardContent() {
               <h3 style={{ fontFamily:T.fontSerif, fontSize:15, color:T.dark, margin:'0 0 14px' }}>Atalhos rápidos</h3>
               <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(120px,1fr))', gap:8 }}>
                 {[
-                  { icon:'📅', label:'Nova consulta',   fn:()=>router.push('/dashboard/agenda') },
-                  { icon:'🧑‍⚕️', label:'Pacientes',       fn:()=>router.push('/dashboard/pacientes') },
-                  { icon:'✨', label:'Jornada',          fn:()=>router.push('/dashboard/jornada')    },
-                  { icon:'💼', label:'Serviços',         fn:()=>router.push('/dashboard/servicos')   },
-                  { icon:'🚫', label:'Bloquear agenda', fn:()=>setTab('horarios')  },
-                  { icon:'👤', label:'Editar perfil',   fn:()=>setTab('perfil')    },
-                  { icon:'🔗', label:'Copiar link',     fn:()=>{ if(profile) navigator.clipboard.writeText(`${window.location.origin}/p/${profile.slug}`).then(()=>setToast('🔗 Link copiado!')).catch(()=>{}) } },
-                  { icon:'🌐', label:'Abrir página',    fn:()=>{ if(profile) window.open(`/p/${profile.slug}`,'_blank') } },
+                  { icon:Calendar, label:'Nova consulta',   fn:()=>router.push('/dashboard/agenda') },
+                  { icon:Users,    label:'Pacientes',       fn:()=>router.push('/dashboard/pacientes') },
+                  { icon:Sparkles, label:'Jornada',          fn:()=>router.push('/dashboard/jornada')    },
+                  { icon:Briefcase,label:'Serviços',         fn:()=>router.push('/dashboard/servicos')   },
+                  { icon:Ban,      label:'Bloquear agenda', fn:()=>setTab('horarios')  },
+                  { icon:UserCog,  label:'Editar perfil',   fn:()=>setTab('perfil')    },
+                  { icon:Link2,    label:'Copiar link',     fn:()=>{ if(profile) navigator.clipboard.writeText(`${window.location.origin}/p/${profile.slug}`).then(()=>setToast('Link copiado!')).catch(()=>{}) } },
+                  { icon:Globe,    label:'Abrir página',    fn:()=>{ if(profile) window.open(`/p/${profile.slug}`,'_blank') } },
                 ].map(a=>(
                   <button key={a.label} onClick={a.fn}
-                    style={{ display:'flex', flexDirection:'column', alignItems:'flex-start', gap:5, padding:'12px', background:T.off, border:`1px solid ${T.nude}`, borderRadius:T.r14, cursor:'pointer', fontFamily:T.fontSans, transition:'all 0.15s' }}
+                    style={{ display:'flex', flexDirection:'column', alignItems:'flex-start', gap:9, padding:'12px', background:T.off, border:`1px solid ${T.nude}`, borderRadius:T.r14, cursor:'pointer', fontFamily:T.fontSans, transition:'all 0.15s' }}
                     onMouseEnter={e=>{(e.currentTarget as HTMLElement).style.background=T.sageG;(e.currentTarget as HTMLElement).style.borderColor=T.sageP}}
                     onMouseLeave={e=>{(e.currentTarget as HTMLElement).style.background=T.off;(e.currentTarget as HTMLElement).style.borderColor=T.nude}}>
-                    <span style={{ fontSize:18 }}>{a.icon}</span>
+                    <span style={{ width:32, height:32, borderRadius:'50%', background:T.sageG, display:'flex', alignItems:'center', justifyContent:'center' }}>
+                      <a.icon size={16} color={T.sage}/>
+                    </span>
                     <span style={{ fontSize:11, fontWeight:600, color:T.dark, lineHeight:1.3 }}>{a.label}</span>
                   </button>
                 ))}
@@ -792,12 +794,12 @@ function DashboardContent() {
               const sessionsCompleted = monthAppts.filter(a => a.status === 'completed').length
               const faltasCancelamentos = monthAppts.filter(a => a.status === 'no_show' || a.status === 'cancelled').length
               const cards = [
-                { label:'Sessões hoje', value: todayAppts.length, icon:'🗓️' },
-                { label:'Sessões concluídas (mês)', value: sessionsCompleted, icon:'✅' },
-                { label:'Faltas/cancelamentos (mês)', value: faltasCancelamentos, icon:'⚠️' },
-                { label:'Pacientes em acompanhamento', value: patientStats.activePatients, icon:'🧑‍⚕️' },
-                { label:'Novos pacientes (mês)', value: patientStats.newThisMonth, icon:'🌱' },
-                { label:'Acompanhamentos pausados', value: patientStats.pendencias, icon:'⏸️' },
+                { label:'Sessões hoje', value: todayAppts.length, icon:CalendarCheck },
+                { label:'Sessões concluídas (mês)', value: sessionsCompleted, icon:CheckCircle2 },
+                { label:'Faltas/cancelamentos (mês)', value: faltasCancelamentos, icon:AlertTriangle },
+                { label:'Pacientes em acompanhamento', value: patientStats.activePatients, icon:Users },
+                { label:'Novos pacientes (mês)', value: patientStats.newThisMonth, icon:UserPlus },
+                { label:'Acompanhamentos pausados', value: patientStats.pendencias, icon:PauseCircle },
               ]
 
               // "Mês pronto para fechar": só olha pro mês anterior, e só
@@ -824,7 +826,9 @@ function DashboardContent() {
                 <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))', gap:12, marginBottom:20 }}>
                   {cards.map(c => (
                     <div key={c.label} style={{ background:T.white, borderRadius:T.r16, boxShadow:T.shadowCard, padding:'14px 16px' }}>
-                      <p style={{ fontSize:20, margin:'0 0 4px' }}>{c.icon}</p>
+                      <span style={{ width:28, height:28, borderRadius:'50%', background:T.sageG, display:'flex', alignItems:'center', justifyContent:'center', marginBottom:8 }}>
+                        <c.icon size={14} color={T.sage}/>
+                      </span>
                       <p style={{ fontFamily:T.fontSerif, fontSize:24, color:T.dark, margin:'0 0 2px' }}>{c.value}</p>
                       <p style={{ fontSize:11, color:T.muted, margin:0, fontWeight:600 }}>{c.label}</p>
                     </div>
