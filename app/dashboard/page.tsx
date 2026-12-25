@@ -664,9 +664,9 @@ function DashboardContent() {
                 if (kind==='route') { router.push(href!); setSidebarOpen(false); return }
                 setTab(href as Tab); setSidebarOpen(false)
               }}
-              style={{ display:'flex', alignItems:'center', gap:10, padding:'10px 12px', borderRadius:T.r12, fontSize:13, fontWeight:500, border:'none', cursor:'pointer', textAlign:'left', transition:'all 0.15s', background:tab===id?'rgba(122,158,135,0.2)':'transparent', color:tab===id?T.sageL:'rgba(255,255,255,0.38)' }}
-              onMouseEnter={e=>{ if(tab!==id) e.currentTarget.style.background='rgba(255,255,255,0.06)'; if(tab!==id) e.currentTarget.style.color='rgba(255,255,255,0.7)' }}
-              onMouseLeave={e=>{ if(tab!==id) e.currentTarget.style.background='transparent'; if(tab!==id) e.currentTarget.style.color='rgba(255,255,255,0.38)' }}>
+              style={{ display:'flex', alignItems:'center', gap:10, padding:'10px 12px', borderRadius:T.r12, fontSize:13, fontWeight:500, border:'none', cursor:'pointer', textAlign:'left', transition:'all 0.15s', background:tab===id?'rgba(122,158,135,0.2)':'transparent', color:tab===id?T.sageL:'rgba(255,255,255,0.85)' }}
+              onMouseEnter={e=>{ if(tab!==id) e.currentTarget.style.background='rgba(255,255,255,0.06)'; if(tab!==id) e.currentTarget.style.color='white' }}
+              onMouseLeave={e=>{ if(tab!==id) e.currentTarget.style.background='transparent'; if(tab!==id) e.currentTarget.style.color='rgba(255,255,255,0.85)' }}>
               <Icon size={16}/> {label}
             </button>
           ))}
@@ -675,7 +675,7 @@ function DashboardContent() {
         {/* Footer — ações de conta, não telas de navegação */}
         <div style={{ padding:'10px 10px 20px', borderTop:'1px solid rgba(255,255,255,0.06)', display:'flex', flexDirection:'column', gap:1 }}>
           {isPsych && (
-            <button onClick={()=>setDiscreet(!discreet)} style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:10, padding:'9px 12px', borderRadius:T.r12, fontSize:12, fontWeight:500, color: discreet?T.sageL:'rgba(255,255,255,0.32)', background:'none', border:'none', cursor:'pointer', width:'100%', textAlign:'left', transition:'all 0.15s' }}
+            <button onClick={()=>setDiscreet(!discreet)} style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:10, padding:'9px 12px', borderRadius:T.r12, fontSize:12, fontWeight:500, color: discreet?T.sageL:'rgba(255,255,255,0.8)', background:'none', border:'none', cursor:'pointer', width:'100%', textAlign:'left', transition:'all 0.15s' }}
               onMouseEnter={e=>{e.currentTarget.style.background='rgba(255,255,255,0.05)'}}
               onMouseLeave={e=>{e.currentTarget.style.background='transparent'}}>
               <span style={{ display:'flex', alignItems:'center', gap:10 }}><Lock size={14}/> Modo discreto</span>
@@ -684,28 +684,28 @@ function DashboardContent() {
               </span>
             </button>
           )}
-          <Link href="/planos" style={{ display:'flex', alignItems:'center', gap:10, padding:'9px 12px', borderRadius:T.r12, fontSize:12, fontWeight:500, color:'rgba(255,255,255,0.32)', textDecoration:'none', transition:'all 0.15s' }}
+          <Link href="/planos" style={{ display:'flex', alignItems:'center', gap:10, padding:'9px 12px', borderRadius:T.r12, fontSize:12, fontWeight:500, color:'rgba(255,255,255,0.8)', textDecoration:'none', transition:'all 0.15s' }}
             onMouseEnter={e=>{e.currentTarget.style.background='rgba(255,255,255,0.05)';e.currentTarget.style.color=T.sageL}}
-            onMouseLeave={e=>{e.currentTarget.style.background='transparent';e.currentTarget.style.color='rgba(255,255,255,0.32)'}}>
+            onMouseLeave={e=>{e.currentTarget.style.background='transparent';e.currentTarget.style.color='rgba(255,255,255,0.8)'}}>
             <CreditCard size={14}/> Planos
           </Link>
           {profile && (
-            <Link href={`/p/${profile.slug}`} target="_blank" style={{ display:'flex', alignItems:'center', gap:10, padding:'9px 12px', borderRadius:T.r12, fontSize:12, fontWeight:500, color:'rgba(255,255,255,0.32)', textDecoration:'none', transition:'all 0.15s' }}
+            <Link href={`/p/${profile.slug}`} target="_blank" style={{ display:'flex', alignItems:'center', gap:10, padding:'9px 12px', borderRadius:T.r12, fontSize:12, fontWeight:500, color:'rgba(255,255,255,0.8)', textDecoration:'none', transition:'all 0.15s' }}
               onMouseEnter={e=>{e.currentTarget.style.background='rgba(255,255,255,0.05)';e.currentTarget.style.color=T.sageL}}
-              onMouseLeave={e=>{e.currentTarget.style.background='transparent';e.currentTarget.style.color='rgba(255,255,255,0.32)'}}>
+              onMouseLeave={e=>{e.currentTarget.style.background='transparent';e.currentTarget.style.color='rgba(255,255,255,0.8)'}}>
               <Globe size={14}/> Minha página <ExternalLink size={11}/>
             </Link>
           )}
           {profile?.whatsapp && (
-            <div onClick={()=>window.open(`https://wa.me/55${profile.whatsapp!.replace(/\D/g,'')}`, '_blank')} style={{ display:'flex', alignItems:'center', gap:7, padding:'7px 12px', borderRadius:T.r10, fontSize:11, color:'rgba(255,255,255,0.35)', cursor:'pointer', transition:'all 0.15s', margin:'2px 0' }}
+            <div onClick={()=>window.open(`https://wa.me/55${profile.whatsapp!.replace(/\D/g,'')}`, '_blank')} style={{ display:'flex', alignItems:'center', gap:7, padding:'7px 12px', borderRadius:T.r10, fontSize:11, color:'rgba(255,255,255,0.75)', cursor:'pointer', transition:'all 0.15s', margin:'2px 0' }}
               onMouseEnter={e=>{e.currentTarget.style.background='rgba(255,255,255,0.05)';e.currentTarget.style.color='#86efac'}}
-              onMouseLeave={e=>{e.currentTarget.style.background='transparent';e.currentTarget.style.color='rgba(255,255,255,0.35)'}}>
+              onMouseLeave={e=>{e.currentTarget.style.background='transparent';e.currentTarget.style.color='rgba(255,255,255,0.75)'}}>
               <MessageCircle size={12}/> WhatsApp
             </div>
           )}
-          <button onClick={logout} style={{ display:'flex', alignItems:'center', gap:10, padding:'9px 12px', borderRadius:T.r12, fontSize:12, fontWeight:500, color:'rgba(255,255,255,0.32)', background:'none', border:'none', cursor:'pointer', textAlign:'left', width:'100%', transition:'all 0.15s' }}
+          <button onClick={logout} style={{ display:'flex', alignItems:'center', gap:10, padding:'9px 12px', borderRadius:T.r12, fontSize:12, fontWeight:500, color:'rgba(255,255,255,0.8)', background:'none', border:'none', cursor:'pointer', textAlign:'left', width:'100%', transition:'all 0.15s' }}
             onMouseEnter={e=>{e.currentTarget.style.background='rgba(239,68,68,0.12)';e.currentTarget.style.color='#f87171'}}
-            onMouseLeave={e=>{e.currentTarget.style.background='transparent';e.currentTarget.style.color='rgba(255,255,255,0.32)'}}>
+            onMouseLeave={e=>{e.currentTarget.style.background='transparent';e.currentTarget.style.color='rgba(255,255,255,0.8)'}}>
             <LogOut size={14}/> Sair
           </button>
         </div>
