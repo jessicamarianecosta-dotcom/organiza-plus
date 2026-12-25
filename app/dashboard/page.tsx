@@ -713,7 +713,7 @@ function DashboardContent() {
 
       {/* ── MOBILE HEADER ── */}
       <header style={{ position:'fixed', top:0, left:0, right:0, height:56, background:T.dark, display:'flex', alignItems:'center', justifyContent:'space-between', padding:'0 16px', zIndex:30, borderBottom:'1px solid rgba(255,255,255,0.06)' }} className="md-hide">
-        <style>{`@media(min-width:768px){ .md-hide{ display:none!important; } .main-content{ margin-left:${sidebarW}px!important; } } @media(max-width:767px){ .main-content{ margin-left:0!important; padding-top:72px!important; padding-bottom:80px!important; } }`}</style>
+        <style>{`@media(min-width:768px){ .md-hide{ display:none!important; } .main-content{ margin-left:${sidebarW}px!important; } } @media(max-width:767px){ .main-content{ margin-left:0!important; padding-top:72px!important; } }`}</style>
         <button onClick={()=>setSidebarOpen(!sidebarOpen)} style={{ background:'none', border:'none', color:T.cream, cursor:'pointer', padding:4 }}>
           <Menu size={22}/>
         </button>
@@ -721,20 +721,6 @@ function DashboardContent() {
         <img src="/brand/logo-square-light.png" alt="Organiza+" style={{ height:32, width:'auto' }}/>
         {profile && <Link href={`/p/${profile.slug}`} target="_blank" style={{ color:'rgba(255,255,255,0.4)', display:'flex' }}><Globe size={18}/></Link>}
       </header>
-
-      {/* ── BOTTOM NAV (mobile) — exatamente os mesmos itens do menu lateral ── */}
-      <nav style={{ position:'fixed', bottom:0, left:0, right:0, background:T.dark, borderTop:'1px solid rgba(255,255,255,0.08)', display:'flex', justifyContent:'space-around', padding:'6px 0 8px', zIndex:30, overflowX:'auto' }} className="md-hide">
-        {NAV_ITEMS.map(({id, label, icon:Icon, kind, href}) => (
-          <button key={id} onClick={()=>{
-              if (kind==='route') { router.push(href!); return }
-              setTab(href as Tab)
-            }}
-            style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:2, padding:'6px 10px', background:'none', border:'none', cursor:'pointer', color:tab===id?T.sageL:'rgba(255,255,255,0.3)', transition:'color 0.15s', flexShrink:0 }}>
-            <Icon size={20}/>
-            <span style={{ fontSize:9, fontWeight:600, whiteSpace:'nowrap' }}>{label}</span>
-          </button>
-        ))}
-      </nav>
 
       {/* ── MAIN CONTENT ── */}
       <main style={{ marginLeft:sidebarW, padding:'32px', minHeight:'100vh' }} className="main-content">
