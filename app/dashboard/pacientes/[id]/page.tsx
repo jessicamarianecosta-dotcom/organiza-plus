@@ -2,11 +2,12 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import Link from 'next/link'
-import { supabase, getUserSafe, Patient, Appointment, FinancialTransaction, PatientDocument, Journey, ClinicalRecord, PrivateNote } from '@/lib/supabase'
+import { supabase, getUserSafe, Patient, Appointment, FinancialTransaction, PatientDocument, Journey, ClinicalRecord, PrivateNote, Profile } from '@/lib/supabase'
 import { T, GlobalStyles, Btn, Input, Alert, Badge } from '@/lib/ds'
 import { panelForProfession } from '@/lib/panels'
 import { useDiscreteMode, maskName } from '@/lib/discreteMode'
-import { ArrowLeft, Calendar, Wallet, FileText, Sparkles, Upload, Trash2, ClipboardList, Lock, Phone } from 'lucide-react'
+import { DOC_TEMPLATES, DocTemplateId, buildDocument } from '@/lib/documentTemplates'
+import { ArrowLeft, Calendar, Wallet, FileText, Sparkles, Upload, Trash2, ClipboardList, Lock, Phone, Copy, Printer, X } from 'lucide-react'
 
 const DOC_TYPE_LABELS: Record<string,string> = {
   documento: 'Documento', encaminhamento: 'Encaminhamento', relatorio: 'Relatório',
@@ -30,6 +31,10 @@ export default function PatientDetail() {
   const [docs, setDocs] = useState<PatientDocument[]>([])
   const [journey, setJourney] = useState<Journey | null>(null)
   const [planPremium, setPlanPremium] = useState(false)
+  const [profile, setProfile] = useState<Profile | null>(null)
+  const [docTemplateId, setDocTemplateId] = useState<DocTemplateId | null>(null)
+  const [docTemplateText, setDocTemplateText] = useState('')
+  const [docCopied, setDocCopied] = useState(false)
   const [isPsych, setIsPsych] = useState(false)
   const [discreet] = useDiscreteMode()
   const [notes, setNotes] = useState('')
@@ -65,7 +70,7 @@ export default function PatientDetail() {
 
     const [{ data: p }, { data: prof }] = await Promise.all([
       supabase.from('patients').select('*').eq('id', params.id).eq('professional_id', user.id).single(),
-      supabase.from('profiles').select('plan, plan_active, profession').eq('id', user.id).single(),
+      supabase.from('profiles').select('plan, plan_active, profession, name, crm_cro_crp, city, state').eq('id', user.id).single(),
     ])
     if (!p) { router.push('/dashboard/pacientes'); return }
     setPatient(p as Patient)
@@ -74,6 +79,7 @@ export default function PatientDetail() {
     setGoals(p.therapeutic_goals || ''); setFollowUp(p.follow_up_status || 'active')
     setCpf(p.cpf || '')
     setPlanPremium(!!(prof?.plan === 'premium' && prof?.plan_active))
+    setProfile(prof as Profile)
     setIsPsych(panelForProfession(prof?.profession) === 'psicologia')
 
     const [{ data: a }, { data: t }, { data: d }, { data: j }, { data: cr }, { data: pn }] = await Promise.all([
@@ -166,6 +172,29 @@ export default function PatientDetail() {
     setCreatingJourney(false)
     if (!res.ok) { setJourneyErr(json.error || 'Erro ao criar Jornada.'); return }
     setJourney(json.journey)
+  }
+
+  function openTemplate(id: DocTemplateId) {
+    if (!patient || !profile) return
+    const lastAppt = appts.find(a => a.status === 'completed')?.appt_date || null
+    setDocTemplateId(id)
+    setDocTemplateText(buildDocument(id, patient, profile, lastAppt))
+    setDocCopied(false)
+  }
+
+  async function copyTemplate() {
+    await navigator.clipboard.writeText(docTemplateText)
+    setDocCopied(true)
+    setTimeout(() => setDocCopied(false), 2500)
+  }
+
+  function printTemplate() {
+    const w = window.open('', '_blank')
+    if (!w) return
+    w.document.write(`<pre style="font-family:sans-serif;font-size:14px;white-space:pre-wrap;padding:40px;">${docTemplateText.replace(/</g, '&lt;')}</pre>`)
+    w.document.close()
+    w.focus()
+    w.print()
   }
 
   async function uploadDoc(file: File) {
@@ -382,6 +411,18 @@ export default function PatientDetail() {
           )}
         </section>
 
+        {/* Documentos prontos — preenchidos com os dados da ficha, sem IA */}
+        <section style={{ background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, padding:24 }}>
+          <h2 style={{ fontFamily:T.fontSerif, fontSize:18, color:T.dark, margin:'0 0 12px' }}>Documentos prontos</h2>
+          <div style={{ display:'flex', gap:10, flexWrap:'wrap' }}>
+            {(Object.keys(DOC_TEMPLATES) as DocTemplateId[]).map(id => (
+              <button key={id} onClick={() => openTemplate(id)} style={{ background:T.off, border:`1px solid ${T.nude}`, borderRadius:T.r10, padding:'9px 14px', fontSize:13, fontWeight:600, color:T.dark, cursor:'pointer', display:'flex', alignItems:'center', gap:6 }}>
+                <FileText size={14} color={T.sage}/> {DOC_TEMPLATES[id].label}
+              </button>
+            ))}
+          </div>
+        </section>
+
         {/* Documentos */}
         <section style={{ background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, padding:24 }}>
           <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:12 }}>
@@ -422,6 +463,24 @@ export default function PatientDetail() {
           <Btn size="sm" onClick={saveNotes} loading={savingNotes}>Salvar observações</Btn>
         </section>
       </div>
+
+      {docTemplateId && (
+        <div style={{ position:'fixed', inset:0, background:'rgba(44,53,48,0.5)', display:'flex', alignItems:'center', justifyContent:'center', zIndex:50, padding:20 }} onClick={() => setDocTemplateId(null)}>
+          <div style={{ background:T.white, borderRadius:T.r20, padding:28, width:'100%', maxWidth:560, boxShadow:T.shadowXl, maxHeight:'85vh', display:'flex', flexDirection:'column' }} onClick={e => e.stopPropagation()}>
+            <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:14 }}>
+              <h2 style={{ fontFamily:T.fontSerif, fontSize:18, color:T.dark, margin:0 }}>{DOC_TEMPLATES[docTemplateId].label}</h2>
+              <button onClick={() => setDocTemplateId(null)} style={{ background:'none', border:'none', cursor:'pointer', color:T.muted }}><X size={18}/></button>
+            </div>
+            <p style={{ fontSize:11, color:T.muted, margin:'0 0 10px' }}>Revise e ajuste o texto antes de usar — preenchido com os dados da ficha.</p>
+            <textarea value={docTemplateText} onChange={e => setDocTemplateText(e.target.value)} rows={14}
+              style={{ flex:1, fontFamily:T.fontSans, fontSize:13, color:T.dark, padding:14, border:`1px solid ${T.nude}`, borderRadius:T.r14, background:T.off, resize:'vertical', outline:'none' }}/>
+            <div style={{ display:'flex', gap:10, marginTop:14 }}>
+              <Btn variant="outline" onClick={copyTemplate} style={{ flex:1 }}><Copy size={14}/> {docCopied ? 'Copiado!' : 'Copiar texto'}</Btn>
+              <Btn onClick={printTemplate} style={{ flex:1 }}><Printer size={14}/> Imprimir / PDF</Btn>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
