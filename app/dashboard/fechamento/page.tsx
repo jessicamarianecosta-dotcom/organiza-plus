@@ -46,7 +46,16 @@ export default function Fechamento() {
   async function markReceived(group: PatientClose) {
     setMarking(group.phone)
     const ids = group.completed.map(a => a.id)
-    await supabase.from('appointments').update({ payment_status: 'paid_full' }).in('id', ids)
+    const { data: { user } } = await supabase.auth.getUser()
+    await Promise.all([
+      supabase.from('appointments').update({ payment_status: 'paid_full' }).in('id', ids),
+      user ? supabase.from('patients').select('cpf').eq('professional_id', user.id).eq('phone', group.phone).maybeSingle().then(({ data: pat }) =>
+        supabase.from('receipts').insert({
+          professional_id: user.id, patient_name: group.name, patient_phone: group.phone,
+          patient_cpf: pat?.cpf || null, amount: group.total, period_label: monthLabel,
+        })
+      ) : Promise.resolve(),
+    ])
     setAppts(prev => prev.map(a => ids.includes(a.id) ? { ...a, payment_status: 'paid_full' } : a))
     setMarking(null)
   }

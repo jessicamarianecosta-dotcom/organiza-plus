@@ -55,6 +55,8 @@ export default function PatientDetail() {
   const [emPhone, setEmPhone] = useState('')
   const [goals, setGoals] = useState('')
   const [followUp, setFollowUp] = useState<'active'|'paused'|'ended'>('active')
+  const [cpf, setCpf] = useState('')
+  const [savingCpf, setSavingCpf] = useState(false)
   const [savingExtra, setSavingExtra] = useState(false)
 
   const load = useCallback(async () => {
@@ -70,6 +72,7 @@ export default function PatientDetail() {
     setNotes(p.notes || '')
     setEmName(p.emergency_contact_name || ''); setEmPhone(p.emergency_contact_phone || '')
     setGoals(p.therapeutic_goals || ''); setFollowUp(p.follow_up_status || 'active')
+    setCpf(p.cpf || '')
     setPlanPremium(!!(prof?.plan === 'premium' && prof?.plan_active))
     setIsPsych(panelForProfession(prof?.profession) === 'psicologia')
 
@@ -109,6 +112,13 @@ export default function PatientDetail() {
       follow_up_status: followUp,
     }).eq('id', patient.id)
     setSavingExtra(false)
+  }
+
+  async function saveCpf() {
+    if (!patient) return
+    setSavingCpf(true)
+    await supabase.from('patients').update({ cpf: cpf.replace(/\D/g,'') || null }).eq('id', patient.id)
+    setSavingCpf(false)
   }
 
   async function addRecord() {
@@ -200,6 +210,16 @@ export default function PatientDetail() {
           {patient.status === 'archived' && <Badge color="amber">Arquivado</Badge>}
           {isPsych && <Badge color={FOLLOW_UP_LABELS[followUp].color}>{FOLLOW_UP_LABELS[followUp].label}</Badge>}
         </div>
+
+        <section style={{ background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, padding:24 }}>
+          <h2 style={{ fontFamily:T.fontSerif, fontSize:18, color:T.dark, margin:'0 0 12px' }}>Dados para recibo</h2>
+          <div style={{ display:'flex', gap:14, alignItems:'flex-end', flexWrap:'wrap' }}>
+            <div style={{ flex:'1 1 200px' }}>
+              <Input label="CPF (opcional)" value={cpf} onChange={setCpf} placeholder="000.000.000-00"/>
+            </div>
+            <Btn size="sm" onClick={saveCpf} loading={savingCpf}>Salvar</Btn>
+          </div>
+        </section>
 
         {/* Seções clínicas — só no painel de Psicologia/Psicoterapia/Psicanálise */}
         {isPsych && <>

@@ -233,6 +233,7 @@ export type Patient = {
   emergency_contact_phone: string | null
   therapeutic_goals: string | null
   follow_up_status: 'active' | 'paused' | 'ended'
+  cpf: string | null
   created_at: string
   updated_at: string
 }
@@ -263,6 +264,19 @@ export type ClinicalRecord = {
   agreements: string | null
   created_at: string
   updated_at: string
+}
+
+export type Receipt = {
+  id: string
+  professional_id: string
+  patient_name: string
+  patient_phone: string
+  patient_cpf: string | null
+  amount: number
+  period_label: string
+  status: 'to_issue' | 'issued'
+  created_at: string
+  issued_at: string | null
 }
 
 export type PrivateNote = {

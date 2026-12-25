@@ -15,7 +15,7 @@ import { AgendaBlocksSection, AgendaBlock } from '@/lib/ScheduleConfig'
 import { buildWaLink } from '@/lib/whatsapp'
 import { buildPixPayload } from '@/lib/pix'
 import type { WaMessageType, WaData } from '@/lib/whatsapp'
-import { LayoutDashboard, Calendar, Users, Clock, Settings, Globe, LogOut, TrendingUp, CreditCard, ExternalLink, X, Menu, ChevronRight, ChevronDown, Bell, MessageCircle, Wallet, Sparkles, Briefcase, Lock } from 'lucide-react'
+import { LayoutDashboard, Calendar, Users, Clock, Settings, Globe, LogOut, TrendingUp, CreditCard, ExternalLink, X, Menu, ChevronRight, ChevronDown, Bell, MessageCircle, Wallet, Sparkles, Briefcase, Lock, FileText } from 'lucide-react'
 import { useDiscreteMode, maskName } from '@/lib/discreteMode'
 
 const DAYS = ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb']
@@ -33,6 +33,7 @@ const NAV_ITEMS: { id:string, label:string, icon:any, kind:'route'|'tab', href?:
   { id:'jornada',   label:'Jornada',    icon:Sparkles,        kind:'route', href:'/dashboard/jornada' },
   { id:'servicos',  label:'Serviços',   icon:Briefcase,       kind:'route', href:'/dashboard/servicos' },
   { id:'financeiro',label:'Financeiro', icon:Wallet,          kind:'route', href:'/dashboard/financeiro' },
+  { id:'recibos',   label:'Recibos',    icon:FileText,        kind:'route', href:'/dashboard/recibos' },
   { id:'analytics', label:'Analytics',  icon:TrendingUp,      kind:'route', href:'/dashboard/analytics' },
   { id:'horarios',  label:'Horários',   icon:Clock,           kind:'tab',   href:'horarios' },
   { id:'perfil',    label:'Meu perfil', icon:Settings,        kind:'tab',   href:'perfil' },

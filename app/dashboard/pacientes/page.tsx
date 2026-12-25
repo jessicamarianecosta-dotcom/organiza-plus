@@ -7,8 +7,8 @@ import { T, GlobalStyles, Btn, Input, Alert, Badge } from '@/lib/ds'
 import { ArrowLeft, Plus, X, Search, Users, Archive, RotateCcw } from 'lucide-react'
 import { useDiscreteMode, maskName } from '@/lib/discreteMode'
 
-type Form = { id?: string, name: string, phone: string, email: string, birth_date: string, notes: string }
-const EMPTY: Form = { name:'', phone:'', email:'', birth_date:'', notes:'' }
+type Form = { id?: string, name: string, phone: string, email: string, birth_date: string, cpf: string, notes: string }
+const EMPTY: Form = { name:'', phone:'', email:'', birth_date:'', cpf:'', notes:'' }
 
 export default function Pacientes() {
   const router = useRouter()
@@ -41,7 +41,7 @@ export default function Pacientes() {
     setSaving(true)
     const payload = {
       professional_id: userId, name: modal.name.trim(), phone: modal.phone.replace(/\D/g,''),
-      email: modal.email.trim() || null, birth_date: modal.birth_date || null, notes: modal.notes.trim() || null,
+      email: modal.email.trim() || null, birth_date: modal.birth_date || null, cpf: modal.cpf.replace(/\D/g,'') || null, notes: modal.notes.trim() || null,
     }
     const { error } = modal.id
       ? await supabase.from('patients').update(payload).eq('id', modal.id)
@@ -143,6 +143,8 @@ export default function Pacientes() {
               <Input label="E-mail (opcional)" value={modal.email} onChange={v => setModal({ ...modal, email:v })}/>
               <Input label="Data de nascimento (opcional)" type="date" value={modal.birth_date} onChange={v => setModal({ ...modal, birth_date:v })}
                 hint="Usada para a verificação de acesso à Jornada, quando ativada."/>
+              <Input label="CPF (opcional)" value={modal.cpf} onChange={v => setModal({ ...modal, cpf:v })} placeholder="000.000.000-00"
+                hint="Usado só para preencher o recibo no fechamento mensal."/>
               <Input label="Observações administrativas (opcional)" value={modal.notes} onChange={v => setModal({ ...modal, notes:v })} rows={3}
                 hint="Não use para dado clínico sensível."/>
             </div>
