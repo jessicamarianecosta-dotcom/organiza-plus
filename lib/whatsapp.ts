@@ -41,6 +41,7 @@ export type WaMessageType =
   | 'payment_received'
   | 'payment_reminder'
   | 'confirmed_with_charge'
+  | 'monthly_charge'
 
 export interface WaData {
   client_name?: string
@@ -63,6 +64,9 @@ export interface WaData {
   payment_methods_label?: string
   pix_copia_cola?: string
   payment_link?: string
+  month_label?: string
+  days_label?: string
+  sessions_count?: number
 }
 
 const SEP = '─'.repeat(24)
@@ -364,6 +368,23 @@ export function buildWaMessage(type: WaMessageType, d: WaData): string {
         SEP,
         '',
         'Qualquer duvida, estamos a disposicao.'
+      )
+
+    case 'monthly_charge':
+      return L(
+        `${EMOJI.money} Ola, *${d.client_name}*.`,
+        '',
+        `Fechando ${d.month_label}: ${d.sessions_count} sessa${d.sessions_count===1?'o':'oes'}${d.days_label ? ` (${d.days_label})` : ''}.`,
+        '',
+        SEP,
+        '',
+        `${EMOJI.money} *Total:* ${d.price}`,
+        d.pix_copia_cola ? `${EMOJI.pix} *Pix Copia e Cola:*` : null,
+        d.pix_copia_cola ?? null,
+        '',
+        SEP,
+        '',
+        'Qualquer duvida, estamos a disposicao. Obrigado!'
       )
 
     default:

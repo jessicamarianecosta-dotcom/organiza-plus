@@ -83,6 +83,14 @@ export default function AgendaPage() {
   const [apptSaving, setApptSaving] = useState(false)
   const [apptError, setApptError]   = useState('')
 
+  // "Horários livres" — disponibilidade semanal, bloqueios e intervalos,
+  // pra montar a mensagem de horários livres sem recriar o módulo de
+  // Horários (reaproveita as mesmas tabelas que a página pública usa).
+  const [avail, setAvail] = useState<{day_of_week:number,start_time:string,end_time:string,slot_minutes:number}[]>([])
+  const [schedBreaks, setSchedBreaks] = useState<{weekday:number,start_time:string,end_time:string}[]>([])
+  const [agendaBlocks, setAgendaBlocks] = useState<{tipo:string,data_inicial:string,data_final:string|null,hora_inicio:string|null,hora_fim:string|null}[]>([])
+  const [copyMsg, setCopyMsg] = useState('')
+
   const load = useCallback(async () => {
     const { user } = await getUserSafe()
     if (!user) { router.push('/login'); return }
@@ -103,6 +111,64 @@ export default function AgendaPage() {
   }, [router])
 
   useEffect(()=>{ load() },[load])
+
+  useEffect(() => {
+    if (!profId) return
+    supabase.from('availability').select('day_of_week,start_time,end_time,slot_minutes').eq('professional_id',profId).eq('active',true)
+      .then(({data}) => setAvail(data||[]))
+    supabase.from('schedule_breaks').select('weekday,start_time,end_time').eq('professional_id',profId)
+      .then(({data}) => setSchedBreaks(data||[]))
+    supabase.from('agenda_blocks').select('tipo,data_inicial,data_final,hora_inicio,hora_fim').eq('professional_id',profId)
+      .then(({data}) => setAgendaBlocks(data||[]))
+  }, [profId])
+
+  // Horários livres de um dia: disponibilidade menos intervalos, bloqueios
+  // e agendamentos já marcados — mesma lógica da página pública de
+  // agendamento, só que pro uso interno da profissional.
+  function freeSlotsForDay(d: Date): string[] {
+    const dateStr = format(d, 'yyyy-MM-dd')
+    const dow = d.getDay()
+    const dayAvail = avail.find(a => a.day_of_week === dow)
+    if (!dayAvail) return []
+    if (agendaBlocks.some(b => (b.tipo==='dia_inteiro'||b.tipo==='ferias') && dateStr >= b.data_inicial && dateStr <= (b.data_final||b.data_inicial))) return []
+    const raw: string[] = []
+    let [h,m] = dayAvail.start_time.split(':').map(Number)
+    const [eh,em] = dayAvail.end_time.split(':').map(Number)
+    while (h < eh || (h===eh && m < em)) {
+      raw.push(`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`)
+      m += dayAvail.slot_minutes; if (m>=60) { h+=Math.floor(m/60); m=m%60 }
+    }
+    const taken = new Set(appts.filter(a => a.appt_date===dateStr && a.status!=='cancelled').map(a => a.appt_time.slice(0,5)))
+    const dayBreaks = schedBreaks.filter(b => b.weekday===dow)
+    return raw.filter(s => {
+      if (taken.has(s)) return false
+      const [sh,sm] = s.split(':').map(Number); const mins = sh*60+sm
+      if (dayBreaks.some(b => { const [bh,bm]=b.start_time.split(':').map(Number); const [bh2,bm2]=b.end_time.split(':').map(Number); return mins>=bh*60+bm && mins<bh2*60+bm2 })) return false
+      if (agendaBlocks.some(b => {
+        if (b.tipo!=='horario' || b.data_inicial!==dateStr || !b.hora_inicio || !b.hora_fim) return false
+        const [bh,bm]=b.hora_inicio.split(':').map(Number); const [bh2,bm2]=b.hora_fim.split(':').map(Number)
+        return mins>=bh*60+bm && mins<bh2*60+bm2
+      })) return false
+      return true
+    })
+  }
+
+  function copyFreeSlotsOfWeek() {
+    const start = startOfWeek(currentMonth, {weekStartsOn:0})
+    const lines: string[] = []
+    for (let i=0; i<7; i++) {
+      const d = addDays(start, i)
+      const slots = freeSlotsForDay(d)
+      if (!slots.length) continue
+      const label = format(d, "EEEE, 'dia' d", {locale:ptBR})
+      const times = slots.map(s => s.endsWith(':00') ? `${parseInt(s)}h` : s.replace(':','h'))
+      const joined = times.length===1 ? times[0] : `${times.slice(0,-1).join(', ')} e ${times[times.length-1]}`
+      lines.push(`${label[0].toUpperCase()}${label.slice(1)}: ${joined}`)
+    }
+    if (!lines.length) { setCopyMsg('Nenhum horário livre nesta semana.'); setTimeout(()=>setCopyMsg(''),3000); return }
+    const msg = `Oi! Estes são os meus horários livres:\n${lines.join('\n')}\nAlgum fica bom para você?`
+    navigator.clipboard.writeText(msg).then(() => { setCopyMsg('Copiado! Já pode colar no WhatsApp.'); setTimeout(()=>setCopyMsg(''),3000) })
+  }
 
   // Intervalo de datas visível em cada modo de visualização.
   function getRangeForView(view: 'day'|'week'|'month'|'year', anchor: Date) {
@@ -416,6 +482,15 @@ export default function AgendaPage() {
                   </div>
                 </div>
               </div>
+
+              {viewMode==='week' && (
+                <div style={{ padding:'10px 22px', borderBottom:`1px solid ${T.nude}`, display:'flex', alignItems:'center', gap:10, flexWrap:'wrap' }}>
+                  <button onClick={copyFreeSlotsOfWeek} style={{ background:T.sageG, color:T.sage, border:`1px solid ${T.sageP}`, borderRadius:T.r100, padding:'6px 14px', fontSize:12, fontWeight:700, cursor:'pointer', fontFamily:T.fontSans }}>
+                    Copiar horários livres
+                  </button>
+                  {copyMsg && <span style={{ fontSize:12, color:T.muted }}>{copyMsg}</span>}
+                </div>
+              )}
 
               {viewMode==='month' && (<>
               {/* Day labels */}

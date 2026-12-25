@@ -831,7 +831,7 @@ function DashboardContent() {
                     <p style={{ fontSize:13, color:T.lime, margin:0, fontWeight:600 }}>
                       {format(prevMonthDate, "MMMM", {locale:ptBR})} está pronto para fechar — {prevPatients} pessoa{prevPatients!==1?'s':''}, {prevAppts.length} sessõe{prevAppts.length!==1?'s':''}, R$ {prevRevenue.toLocaleString('pt-BR',{minimumFractionDigits:2})}
                     </p>
-                    <Btn size="sm" onClick={()=>router.push('/dashboard/financeiro')}>Fechar {format(prevMonthDate,"MMMM",{locale:ptBR})}</Btn>
+                    <Btn size="sm" onClick={()=>router.push('/dashboard/fechamento')}>Fechar {format(prevMonthDate,"MMMM",{locale:ptBR})}</Btn>
                   </div>
                 )}
                 <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))', gap:12, marginBottom:20 }}>
