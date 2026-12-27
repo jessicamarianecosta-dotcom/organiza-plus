@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { supabase, getUserSafe, withTimeout } from '@/lib/supabase'
 import { T, GlobalStyles } from '@/lib/ds'
 import DynamicSpecialties from '@/lib/DynamicSpecialties'
+import { panelForProfession } from '@/lib/panels'
 import ScheduleConfig, { defaultWeek, weekConfigToRows, WeekConfig, BlockedSlot } from '@/lib/ScheduleConfig'
 import PhotoCropper from '@/lib/PhotoCropper'
 import { Globe, Sparkles, ArrowRight, ArrowLeft, ChevronRight } from 'lucide-react'
@@ -11,10 +12,15 @@ import { Globe, Sparkles, ArrowRight, ArrowLeft, ChevronRight } from 'lucide-rea
 // ─── DATA ──────────────────────────────────────────────────────────────────
 const PROFESSIONS = [
   { label:'Psicólogo(a)', icon:'🧠' }, { label:'Psiquiatra',     icon:'💊' },
-  { label:'Nutricionista', icon:'🥗' }, { label:'Fisioterapeuta', icon:'💆' },
+  { label:'Nutricionista', icon:'🥗' }, { label:'Médico(a) Nutrólogo(a)', icon:'🩺' },
+  { label:'Fisioterapeuta', icon:'💆' },
+  { label:'Fonoaudiólogo(a)', icon:'🗣️' },
+  { label:'Terapeuta Ocupacional', icon:'🧩' },
   { label:'Médico(a)',     icon:'⚕️' }, { label:'Dentista',       icon:'🦷' },
+  { label:'Médico(a) Veterinário(a)', icon:'🐾' },
   { label:'Esteticista',  icon:'🌸' }, { label:'Terapeuta',      icon:'🧘' },
   { label:'Coach',        icon:'🎯' }, { label:'Educador Físico',icon:'🏃' },
+  { label:'Personal Trainer', icon:'🏋️' },
   { label:'Outro',        icon:'✦'  },
 ]
 
@@ -147,6 +153,11 @@ export default function Onboarding() {
   // Step 3 — profile
   const [name, setName] = useState('')
   const [crm, setCrm] = useState('')
+  const [medicalCrmUf, setMedicalCrmUf] = useState('')
+  const [medicalRqe, setMedicalRqe] = useState('')
+  const [dentalCroUf, setDentalCroUf] = useState('')
+  const [dentalRqe, setDentalRqe] = useState('')
+  const [vetCrmvUf, setVetCrmvUf] = useState('')
   const [whatsapp, setWhatsapp] = useState('')
   const [city, setCity] = useState('')
   const [state, setState] = useState('')
@@ -172,6 +183,9 @@ export default function Onboarding() {
         setName(p.name || ''); setBio(p.bio || '')
         setWhatsapp(p.whatsapp || ''); setCity(p.city || '')
         setState(p.state || ''); setCrm(p.crm_cro_crp || '')
+        setMedicalCrmUf(p.medical_crm_uf || ''); setMedicalRqe(p.medical_rqe || '')
+        setDentalCroUf(p.dental_cro_uf || ''); setDentalRqe(p.dental_rqe || '')
+        setVetCrmvUf(p.vet_crmv_uf || '')
         setInstagram(p.instagram || ''); setPhotoUrl(p.photo_url || '')
         setProfession(p.profession || ''); setSpecs(p.specialties || [])
         if (p.plan === 'premium') setPlan('premium')
@@ -218,7 +232,14 @@ export default function Onboarding() {
     const { data: ex } = await supabase.from('public_profiles').select('slug').eq('slug', finalSlug).neq('id', pid)
     if (ex && ex.length > 0) finalSlug = `${finalSlug}-${Math.random().toString(36).slice(2,5)}`
     setSlug(finalSlug)
-    await supabase.from('profiles').update({ name, slug:finalSlug, bio, whatsapp, city, state, crm_cro_crp:crm, instagram }).eq('id', pid)
+    await supabase.from('profiles').update({
+      name, slug:finalSlug, bio, whatsapp, city, state, crm_cro_crp:crm, instagram,
+      medical_crm_uf: panelForProfession(profession) === 'medicina' ? (medicalCrmUf.trim().toUpperCase() || null) : null,
+      medical_rqe: panelForProfession(profession) === 'medicina' ? (medicalRqe.trim() || null) : null,
+      dental_cro_uf: panelForProfession(profession) === 'odontologia' ? (dentalCroUf.trim().toUpperCase() || null) : null,
+      dental_rqe: panelForProfession(profession) === 'odontologia' ? (dentalRqe.trim() || null) : null,
+      vet_crmv_uf: panelForProfession(profession) === 'veterinaria' ? (vetCrmvUf.trim().toUpperCase() || null) : null,
+    }).eq('id', pid)
     setSaving(false); setStep(4)
   }
 
@@ -484,6 +505,17 @@ export default function Onboarding() {
                 <FI label="Instagram" value={instagram} set={setInstagram} placeholder="@usuario"/>
                 <FI label="Cidade" value={city} set={setCity} placeholder="São Paulo"/>
                 <FI label="Estado" value={state} set={setState} placeholder="SP" maxLen={2}/>
+                {panelForProfession(profession) === 'medicina' && <>
+                  <FI label="UF do CRM" value={medicalCrmUf} set={setMedicalCrmUf} placeholder="SP" maxLen={2}/>
+                  <FI label="RQE (quando aplicável)" value={medicalRqe} set={setMedicalRqe} placeholder="12345"/>
+                </>}
+                {panelForProfession(profession) === 'odontologia' && <>
+                  <FI label="UF do CRO" value={dentalCroUf} set={setDentalCroUf} placeholder="SP" maxLen={2}/>
+                  <FI label="RQE (quando aplicável)" value={dentalRqe} set={setDentalRqe} placeholder="12345"/>
+                </>}
+                {panelForProfession(profession) === 'veterinaria' && <>
+                  <FI label="UF do CRMV" value={vetCrmvUf} set={setVetCrmvUf} placeholder="SP" maxLen={2}/>
+                </>}
               </div>
               <FTA label="Bio (apresentação para os clientes)" value={bio} set={setBio} placeholder="Especializada em TCC com 8 anos de experiência..." rows={3}/>
               <p style={{ fontSize:11, color:T.muted, textAlign:'right', marginTop:-8 }}>{bio.length}/500</p>

@@ -24,6 +24,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ toke
     template: getTemplate(journey.profession_template),
     consentAccepted: !!journey.consent_accepted_at,
     gamificationEnabled: journey.gamification_enabled,
+    guardianAccessEnabled: journey.guardian_access_enabled,
   }
 
   if (!verified) return NextResponse.json(base)

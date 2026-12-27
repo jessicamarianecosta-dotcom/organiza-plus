@@ -2,10 +2,11 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { supabase, getUserSafe, Patient } from '@/lib/supabase'
+import { supabase, getUserSafe, Patient, VetTutor } from '@/lib/supabase'
 import { T, GlobalStyles, Btn, Input, Alert, Badge } from '@/lib/ds'
 import { ArrowLeft, Plus, X, Search, Users, Archive, RotateCcw } from 'lucide-react'
 import { useDiscreteMode, maskName } from '@/lib/discreteMode'
+import { panelForProfession } from '@/lib/panels'
 
 type Form = { id?: string, name: string, phone: string, email: string, birth_date: string, cpf: string, notes: string }
 const EMPTY: Form = { name:'', phone:'', email:'', birth_date:'', cpf:'', notes:'' }
@@ -21,15 +22,38 @@ export default function Pacientes() {
   const [err, setErr] = useState('')
   const [saving, setSaving] = useState(false)
   const [discreet] = useDiscreteMode()
+  const [isVet, setIsVet] = useState(false)
+  const [view, setView] = useState<'animais'|'tutores'>('animais')
+  const [tutors, setTutors] = useState<VetTutor[]>([])
+  const [expandedTutorId, setExpandedTutorId] = useState<string|null>(null)
+  const [tutorAnimals, setTutorAnimals] = useState<Record<string, Patient[]>>({})
 
   const load = useCallback(async () => {
     const { user } = await getUserSafe()
     if (!user) { router.push('/login'); return }
     setUserId(user.id)
-    const { data } = await supabase.from('patients').select('*').eq('professional_id', user.id).order('name')
+    const [{ data }, { data: prof }] = await Promise.all([
+      supabase.from('patients').select('*').eq('professional_id', user.id).order('name'),
+      supabase.from('profiles').select('profession').eq('id', user.id).single(),
+    ])
     setPatients((data || []) as Patient[])
+    const vet = panelForProfession(prof?.profession) === 'veterinaria'
+    setIsVet(vet)
+    if (vet) {
+      const { data: t } = await supabase.from('vet_tutors').select('*').eq('professional_id', user.id).order('name')
+      setTutors((t || []) as VetTutor[])
+    }
     setLoading(false)
   }, [router])
+
+  async function toggleTutorAnimals(tutorId: string) {
+    if (expandedTutorId === tutorId) { setExpandedTutorId(null); return }
+    setExpandedTutorId(tutorId)
+    if (!tutorAnimals[tutorId]) {
+      const { data } = await supabase.from('patients').select('*').eq('vet_tutor_id', tutorId).order('name')
+      setTutorAnimals(prev => ({ ...prev, [tutorId]: (data || []) as Patient[] }))
+    }
+  }
 
   useEffect(() => { load() }, [load])
 
@@ -88,6 +112,41 @@ export default function Pacientes() {
           <Btn onClick={() => setModal({ ...EMPTY })}><Plus size={16}/> Novo paciente</Btn>
         </div>
 
+        {isVet && (
+          <div style={{ display:'flex', gap:8, marginBottom:20 }}>
+            <button onClick={()=>setView('animais')}
+              style={{ padding:'8px 16px', borderRadius:T.r100, border:`1px solid ${T.nude}`, background:view==='animais'?T.dark:T.white, color:view==='animais'?T.cream:T.mid, fontSize:12, fontWeight:600, cursor:'pointer' }}>Animais</button>
+            <button onClick={()=>setView('tutores')}
+              style={{ padding:'8px 16px', borderRadius:T.r100, border:`1px solid ${T.nude}`, background:view==='tutores'?T.dark:T.white, color:view==='tutores'?T.cream:T.mid, fontSize:12, fontWeight:600, cursor:'pointer' }}>Tutores</button>
+          </div>
+        )}
+
+        {isVet && view === 'tutores' ? (
+          <div style={{ background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, overflow:'hidden' }}>
+            {!tutors.length ? (
+              <div style={{ padding:64, textAlign:'center', color:T.muted }}>
+                <Users size={32} style={{ marginBottom:12, opacity:0.4 }}/>
+                <p>Nenhum tutor cadastrado ainda. Cadastre um tutor a partir da ficha de um animal.</p>
+              </div>
+            ) : tutors.map(t => (
+              <div key={t.id} style={{ borderBottom:`1px solid ${T.nude}` }}>
+                <button onClick={()=>toggleTutorAnimals(t.id)} style={{ width:'100%', textAlign:'left', background:'none', border:'none', cursor:'pointer', padding:'14px 20px', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
+                  <div>
+                    <p style={{ fontWeight:600, fontSize:14, color:T.dark, margin:0 }}>{t.name}</p>
+                    <p style={{ fontSize:12, color:T.muted, margin:0 }}>{t.phone || '—'}{t.email ? ` · ${t.email}` : ''}</p>
+                  </div>
+                </button>
+                {expandedTutorId === t.id && (
+                  <div style={{ padding:'0 20px 14px 20px', display:'flex', flexDirection:'column', gap:6 }}>
+                    {!tutorAnimals[t.id]?.length ? <p style={{ fontSize:12, color:T.muted }}>Nenhum animal vinculado.</p> : tutorAnimals[t.id].map(a => (
+                      <Link key={a.id} href={`/dashboard/pacientes/${a.id}`} style={{ fontSize:13, color:T.sage, textDecoration:'none' }}>🐾 {a.name}</Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        ) : <>
         <div style={{ display:'flex', gap:10, marginBottom:20, alignItems:'center' }}>
           <div style={{ flex:1, position:'relative' }}>
             <Search size={15} style={{ position:'absolute', left:14, top:13, color:T.muted }}/>
@@ -127,6 +186,7 @@ export default function Pacientes() {
             ))}
           </div>
         )}
+        </>}
       </div>
 
       {modal && (

@@ -2,9 +2,9 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import Link from 'next/link'
-import { supabase, getUserSafe, Journey, Patient, JourneyActivityType, JourneyEntry, JourneyGoal, JourneyPhoto, JourneyAchievement } from '@/lib/supabase'
+import { supabase, getUserSafe, Journey, Patient, JourneyActivityType, JourneyEntry, JourneyGoal, JourneyPhoto, JourneyAchievement, JourneyFile } from '@/lib/supabase'
 import { T, GlobalStyles, Btn, Input, Badge, Alert } from '@/lib/ds'
-import { ArrowLeft, Copy, Check, Archive, RotateCcw, Plus, Trash2, Camera } from 'lucide-react'
+import { ArrowLeft, Copy, Check, Archive, RotateCcw, Plus, Trash2, Camera, FileText, RefreshCcw } from 'lucide-react'
 import { ACTIVITY_DEFS } from '@/lib/journeyTemplates'
 import { format } from 'date-fns'
 
@@ -20,8 +20,10 @@ export default function JourneyDetail() {
   const [entries, setEntries] = useState<JourneyEntry[]>([])
   const [goals, setGoals] = useState<JourneyGoal[]>([])
   const [photos, setPhotos] = useState<JourneyPhoto[]>([])
+  const [files, setFiles] = useState<JourneyFile[]>([])
   const [achievements, setAchievements] = useState<JourneyAchievement[]>([])
   const [copied, setCopied] = useState(false)
+  const [generatingCode, setGeneratingCode] = useState(false)
   const [newGoal, setNewGoal] = useState({ title: '', kind: 'goal' as 'goal'|'challenge' })
   const [savingGoal, setSavingGoal] = useState(false)
 
@@ -32,12 +34,13 @@ export default function JourneyDetail() {
     if (!j) { router.push('/dashboard/jornada'); return }
     setJourney(j as Journey)
 
-    const [{ data: p }, { data: at }, { data: en }, { data: g }, { data: ph }, { data: ach }] = await Promise.all([
+    const [{ data: p }, { data: at }, { data: en }, { data: g }, { data: ph }, { data: fl }, { data: ach }] = await Promise.all([
       supabase.from('patients').select('*').eq('id', j.patient_id).single(),
       supabase.from('journey_activity_types').select('*').eq('journey_id', j.id).order('sort_order'),
       supabase.from('journey_entries').select('*').eq('journey_id', j.id).order('created_at', { ascending: false }).limit(30),
       supabase.from('journey_goals').select('*').eq('journey_id', j.id).order('created_at', { ascending: false }),
       supabase.from('journey_photos').select('*').eq('journey_id', j.id).order('created_at', { ascending: false }),
+      supabase.from('journey_files').select('*').eq('journey_id', j.id).order('created_at', { ascending: false }),
       supabase.from('journey_achievements').select('*').eq('journey_id', j.id).order('earned_at', { ascending: false }),
     ])
     setPatient(p as Patient)
@@ -45,6 +48,7 @@ export default function JourneyDetail() {
     setEntries((en || []) as JourneyEntry[])
     setGoals((g || []) as JourneyGoal[])
     setPhotos((ph || []) as JourneyPhoto[])
+    setFiles((fl || []) as JourneyFile[])
     setAchievements((ach || []) as JourneyAchievement[])
     setLoading(false)
   }, [params.id, router])
@@ -95,6 +99,22 @@ export default function JourneyDetail() {
     if (json.url) window.open(json.url, '_blank')
   }
 
+  async function viewFile(id: string) {
+    const res = await fetch(`/api/jornada/file/${id}/signed-url`)
+    const json = await res.json()
+    if (json.url) window.open(json.url, '_blank')
+  }
+
+  async function generateContactCode() {
+    if (!journey) return
+    setGeneratingCode(true)
+    const code = String(Math.floor(100000 + Math.random() * 900000))
+    const expires = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
+    await supabase.from('journeys').update({ contact_verification_code: code, contact_code_expires_at: expires }).eq('id', journey.id)
+    setGeneratingCode(false)
+    load()
+  }
+
   if (loading || !journey || !patient) return <div style={{ minHeight:'100vh', background:T.off }} />
 
   return (
@@ -128,6 +148,23 @@ export default function JourneyDetail() {
           </div>
           {!journey.consent_accepted_at && <p style={{ fontSize:12, color:T.amber, marginTop:10 }}>⚠ Consentimento ainda não aceito pelo paciente.</p>}
         </section>
+
+        {journey.verification_method === 'contact_code' && (
+          <section style={{ background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, padding:24 }}>
+            <h2 style={{ fontFamily:T.fontSerif, fontSize:17, color:T.dark, margin:'0 0 10px' }}>Código de verificação do contato</h2>
+            <p style={{ fontSize:12, color:T.muted, marginBottom:12 }}>
+              Por segurança, o acesso exige CPF + nome e, em seguida, este código — envie-o manualmente por
+              WhatsApp/SMS ao contato pré-cadastrado do paciente. Não há envio automático nesta versão.
+            </p>
+            {journey.contact_verification_code && journey.contact_code_expires_at && new Date(journey.contact_code_expires_at) > new Date() ? (
+              <div style={{ display:'flex', alignItems:'center', gap:12, marginBottom:10 }}>
+                <span style={{ fontFamily:'monospace', fontSize:22, fontWeight:700, color:T.sage, letterSpacing:4 }}>{journey.contact_verification_code}</span>
+                <span style={{ fontSize:11, color:T.muted }}>válido até {format(new Date(journey.contact_code_expires_at), 'dd/MM HH:mm')}</span>
+              </div>
+            ) : <p style={{ fontSize:12, color:T.amber, marginBottom:10 }}>Nenhum código válido no momento.</p>}
+            <Btn size="sm" variant="outline" onClick={generateContactCode} loading={generatingCode} icon={<RefreshCcw size={14}/>}>Gerar novo código</Btn>
+          </section>
+        )}
 
         <section style={{ background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, padding:24 }}>
           <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:12 }}>
@@ -217,6 +254,22 @@ export default function JourneyDetail() {
             </div>
           )}
         </section>
+
+        {!!files.length && (
+          <section style={{ background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, padding:24 }}>
+            <h2 style={{ fontFamily:T.fontSerif, fontSize:17, color:T.dark, margin:'0 0 12px', display:'flex', alignItems:'center', gap:8 }}>
+              <FileText size={16} color={T.sage}/> Arquivos enviados ({files.length})
+            </h2>
+            <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
+              {files.map(f => (
+                <button key={f.id} onClick={() => viewFile(f.id)} style={{ display:'flex', justifyContent:'space-between', alignItems:'center', padding:'8px 12px', borderRadius:T.r10, border:`1px solid ${T.nude}`, background:T.off, cursor:'pointer', textAlign:'left' }}>
+                  <span style={{ fontSize:13, color:T.dark }}>{f.caption || 'Arquivo enviado'}</span>
+                  <span style={{ fontSize:11, color:T.sage, fontWeight:600 }}>Ver arquivo</span>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
       </div>
     </div>
   )

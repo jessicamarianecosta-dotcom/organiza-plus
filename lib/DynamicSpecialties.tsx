@@ -8,6 +8,7 @@ export const SPECS_BY_PROFESSION: Record<string, string[]> = {
   'Psicólogo(a)':    ['Ansiedade','Depressão','TCC','Psicanálise','Relacionamentos','Autoconhecimento','TDAH','Trauma','Autoestima','Burnout','Luto','Fobias'],
   'Psiquiatra':      ['Depressão','Ansiedade','Transtorno Bipolar','TDAH','TOC','Esquizofrenia','Dependência Química','Insônia','Burnout','Transtorno de Personalidade'],
   'Nutricionista':   ['Emagrecimento','Hipertrofia','Diabetes','Vegano/Vegetariano','Alimentação Esportiva','Nutrição Funcional','Saúde Intestinal','Gestação','Oncológica','Infantil'],
+  'Médico(a) Nutrólogo(a)': ['Obesidade','Emagrecimento','Doenças Metabólicas','Suplementação','Transtornos Hormonais','Nutrição Esportiva','Geriatria','Check-up Nutricional'],
   'Fisioterapeuta':  ['Ortopedia','Neurológica','Pós-operatório','Pilates','RPG','Estética','Respiratória','Pediatria','Geriatria','Dor Crônica'],
   'Médico(a)':       ['Clínica Geral','Cardiologia','Dermatologia','Endocrinologia','Ginecologia','Ortopedia','Saúde Preventiva','Check-up','Doenças Crônicas'],
   'Dentista':        ['Clínica Geral','Ortodontia','Implante','Estética','Endodontia','Periodontia','Odontopediatria','Harmonização Facial','Prótese'],
@@ -15,6 +16,10 @@ export const SPECS_BY_PROFESSION: Record<string, string[]> = {
   'Terapeuta':       ['Reiki','Acupuntura','Constelação Familiar','Hipnoterapia','Aromaterapia','Meditação','Barras de Access','Thetahealing','Terapia Holística'],
   'Coach':           ['Life Coaching','Executive Coaching','Carreira','Relacionamentos','Financeiro','Liderança','Alta Performance','Propósito','Mindset'],
   'Educador Físico': ['Personal Trainer','Musculação','Emagrecimento','Hipertrofia','Funcional','Cardio','Pilates','CrossFit','Esportes','Natação'],
+  'Personal Trainer': ['Musculação','Emagrecimento','Hipertrofia','Treinamento Funcional','Condicionamento Físico','Reabilitação Esportiva','Terceira Idade','Treino em Casa','Avaliação Física'],
+  'Fonoaudiólogo(a)': ['Linguagem Infantil','Atraso de Fala','Gagueira/Fluência','Voz','Motricidade Orofacial','Disfagia','Audiologia','Alfabetização','Transtornos de Aprendizagem','TEA/Comunicação Alternativa','Terceira Idade'],
+  'Terapeuta Ocupacional': ['Integração Sensorial','Reabilitação Física','Saúde Mental','Neurologia Infantil','Geriatria','AVDs e Autonomia','Órteses e Adaptações','Inclusão Escolar','TEA','Reabilitação de Mão'],
+  'Médico(a) Veterinário(a)': ['Clínica Geral','Dermatologia','Cardiologia','Ortopedia','Oncologia','Oftalmologia','Exóticos/Silvestres','Cirurgia','Nutrição Animal','Comportamento Animal'],
 }
 
 export function getDefaultSpecs(profession: string): string[] {

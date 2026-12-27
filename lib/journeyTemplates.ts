@@ -4,27 +4,36 @@
 
 export type JourneyActivityKey =
   | 'meal_log' | 'water_log' | 'mood_log' | 'exercise_log' | 'homework'
-  | 'reflection' | 'practice_log' | 'task_log' | 'photo_log'
+  | 'reflection' | 'practice_log' | 'task_log' | 'photo_log' | 'weight_log'
+  | 'pain_checkin' | 'performance_checkin' | 'audio_log' | 'video_log'
+  | 'file_log' | 'symptom_log' | 'question_log' | 'health_checkin' | 'behavior_log'
 
 export type JourneyActivityDef = {
   key: JourneyActivityKey
   label: string
   icon: string
   /** Campos do formulário de registro desse tipo de atividade. */
-  fields: Array<{ key: string; label: string; type: 'text'|'textarea'|'number'|'boolean'|'photo'; unit?: string }>
+  fields: Array<{ key: string; label: string; type: 'text'|'textarea'|'number'|'boolean'|'photo'|'audio'|'video'|'file'; unit?: string }>
 }
 
 export const ACTIVITY_DEFS: Record<JourneyActivityKey, JourneyActivityDef> = {
   meal_log: {
     key: 'meal_log', label: 'Refeição', icon: '🍽️',
     fields: [
-      { key: 'description', label: 'O que você comeu?', type: 'textarea' },
+      { key: 'meal_type', label: 'Refeição (café da manhã, almoço, jantar, lanche...)', type: 'text' },
+      { key: 'description', label: 'O que você comeu? Quantidades?', type: 'textarea' },
       { key: 'photo', label: 'Foto da refeição (opcional)', type: 'photo' },
+      { key: 'difficulty', label: 'Teve alguma dificuldade? (opcional)', type: 'textarea' },
+      { key: 'felt', label: 'Como você se sentiu durante ou depois? (opcional)', type: 'textarea' },
     ],
   },
   water_log: {
     key: 'water_log', label: 'Água', icon: '💧',
     fields: [{ key: 'ml', label: 'Quantidade (ml)', type: 'number', unit: 'ml' }],
+  },
+  weight_log: {
+    key: 'weight_log', label: 'Peso', icon: '⚖️',
+    fields: [{ key: 'kg', label: 'Peso de hoje (kg)', type: 'number', unit: 'kg' }],
   },
   mood_log: {
     key: 'mood_log', label: 'Humor', icon: '🙂',
@@ -34,9 +43,10 @@ export const ACTIVITY_DEFS: Record<JourneyActivityKey, JourneyActivityDef> = {
     ],
   },
   exercise_log: {
-    key: 'exercise_log', label: 'Exercício', icon: '💪',
+    key: 'exercise_log', label: 'Atividade avulsa', icon: '💪',
     fields: [
-      { key: 'done', label: 'Executou o exercício prescrito?', type: 'boolean' },
+      { key: 'done', label: 'Fez alguma atividade física hoje?', type: 'boolean' },
+      { key: 'description', label: 'O que você fez? (opcional)', type: 'textarea' },
       { key: 'difficulty', label: 'Dificuldade encontrada (opcional)', type: 'textarea' },
       { key: 'photo', label: 'Foto (opcional)', type: 'photo' },
     ],
@@ -70,18 +80,87 @@ export const ACTIVITY_DEFS: Record<JourneyActivityKey, JourneyActivityDef> = {
     key: 'photo_log', label: 'Registro fotográfico', icon: '📷',
     fields: [{ key: 'photo', label: 'Foto', type: 'photo' }, { key: 'caption', label: 'Legenda (opcional)', type: 'text' }],
   },
+  pain_checkin: {
+    key: 'pain_checkin', label: 'Desconforto', icon: '⚠️',
+    fields: [
+      { key: 'region', label: 'Onde você sentiu desconforto?', type: 'text' },
+      { key: 'side', label: 'Lado (opcional)', type: 'text' },
+      { key: 'intensity', label: 'Intensidade (0 a 10)', type: 'number' },
+      { key: 'note', label: 'Descreva o desconforto', type: 'textarea' },
+      { key: 'photo', label: 'Foto (opcional)', type: 'photo' },
+    ],
+  },
+  performance_checkin: {
+    key: 'performance_checkin', label: 'Desempenho em atividade', icon: '🎯',
+    fields: [
+      { key: 'activity', label: 'Qual atividade você praticou?', type: 'text' },
+      { key: 'attempts', label: 'Quantas tentativas?', type: 'number' },
+      { key: 'correct', label: 'Quantos acertos?', type: 'number' },
+      { key: 'support_level', label: 'Precisou de ajuda? (nenhuma, pouca, bastante)', type: 'text' },
+      { key: 'note', label: 'Observações (opcional)', type: 'textarea' },
+    ],
+  },
+  audio_log: {
+    key: 'audio_log', label: 'Registro de áudio', icon: '🎙️',
+    fields: [
+      { key: 'audio', label: 'Áudio', type: 'audio' },
+      { key: 'caption', label: 'Legenda (opcional)', type: 'text' },
+    ],
+  },
+  video_log: {
+    key: 'video_log', label: 'Registro em vídeo', icon: '🎥',
+    fields: [
+      { key: 'video', label: 'Vídeo', type: 'video' },
+      { key: 'caption', label: 'Legenda (opcional)', type: 'text' },
+    ],
+  },
+  file_log: {
+    key: 'file_log', label: 'Exame ou documento', icon: '📄',
+    fields: [
+      { key: 'file', label: 'Arquivo (PDF ou foto do exame/documento)', type: 'file' },
+      { key: 'caption', label: 'Legenda (opcional)', type: 'text' },
+    ],
+  },
+  symptom_log: {
+    key: 'symptom_log', label: 'Sintoma', icon: '🤒',
+    fields: [
+      { key: 'description', label: 'Quais sintomas ou alterações você percebeu?', type: 'textarea' },
+      { key: 'since', label: 'Desde quando? (opcional)', type: 'text' },
+    ],
+  },
+  question_log: {
+    key: 'question_log', label: 'Dúvida', icon: '❓',
+    fields: [{ key: 'question', label: 'Sua dúvida', type: 'textarea' }],
+  },
+  health_checkin: {
+    key: 'health_checkin', label: 'Check-in de bem-estar', icon: '🩺',
+    fields: [
+      { key: 'status', label: 'Como você está se sentindo hoje?', type: 'text' },
+      { key: 'note', label: 'Observações (opcional)', type: 'textarea' },
+    ],
+  },
+  behavior_log: {
+    key: 'behavior_log', label: 'Alteração de comportamento', icon: '🐾',
+    fields: [
+      { key: 'description', label: 'Que alteração de comportamento você percebeu?', type: 'textarea' },
+      { key: 'since', label: 'Desde quando? (opcional)', type: 'text' },
+      { key: 'photo', label: 'Foto (opcional)', type: 'photo' },
+    ],
+  },
 }
 
 // Template por profissão: quais atividades ficam disponíveis por padrão.
 // 'generic' é o fallback para qualquer profissão não mapeada.
 export const PROFESSION_TEMPLATES: Record<string, { label: string; activities: JourneyActivityKey[] }> = {
-  nutricao:            { label: 'Nutrição',            activities: ['meal_log', 'water_log', 'task_log'] },
+  nutricao:            { label: 'Nutrição',            activities: ['meal_log', 'water_log', 'weight_log', 'task_log'] },
   psicologia:          { label: 'Psicologia',          activities: ['reflection', 'homework', 'mood_log'] },
-  fisioterapia:        { label: 'Fisioterapia',        activities: ['exercise_log', 'task_log'] },
+  fisioterapia:        { label: 'Fisioterapia',        activities: ['exercise_log', 'pain_checkin', 'task_log', 'photo_log'] },
   personal:            { label: 'Educação física / Personal', activities: ['exercise_log', 'photo_log', 'task_log'] },
-  fonoaudiologia:      { label: 'Fonoaudiologia',       activities: ['practice_log', 'task_log'] },
+  fonoaudiologia:      { label: 'Fonoaudiologia',       activities: ['practice_log', 'performance_checkin', 'audio_log', 'photo_log', 'task_log'] },
   psicopedagogia:      { label: 'Psicopedagogia',       activities: ['task_log', 'homework'] },
-  terapia_ocupacional: { label: 'Terapia ocupacional',  activities: ['task_log', 'exercise_log'] },
+  terapia_ocupacional: { label: 'Terapia ocupacional',  activities: ['task_log', 'photo_log', 'video_log', 'practice_log', 'performance_checkin'] },
+  medicina:            { label: 'Medicina',             activities: ['file_log', 'photo_log', 'symptom_log', 'question_log', 'health_checkin'] },
+  veterinaria:         { label: 'Medicina Veterinária',  activities: ['symptom_log', 'behavior_log', 'meal_log', 'photo_log', 'video_log', 'file_log', 'question_log', 'health_checkin'] },
   generic:             { label: 'Acompanhamento geral',  activities: ['task_log', 'reflection'] },
 }
 
@@ -89,13 +168,18 @@ export const PROFESSION_TEMPLATES: Record<string, { label: string; activities: J
 // chave de template. Profissões não mapeadas caem no template 'generic'.
 export function professionToTemplateKey(profession: string | null | undefined): string {
   const p = (profession || '').toLowerCase()
-  if (p.includes('nutri')) return 'nutricao'
+  if (p.includes('nutri') || p.includes('nutrólog') || p.includes('nutrolog')) return 'nutricao'
   if (p.includes('psicólog') || p.includes('psicolog')) return 'psicologia'
   if (p.includes('fisioterap')) return 'fisioterapia'
   if (p.includes('educador físico') || p.includes('personal') || p.includes('educador fisico')) return 'personal'
   if (p.includes('fono')) return 'fonoaudiologia'
   if (p.includes('psicopedagog')) return 'psicopedagogia'
   if (p.includes('terapia ocupacional') || p.includes('terapeuta ocupacional')) return 'terapia_ocupacional'
+  // Checado antes de "médic"/"medic": "Médico(a) Veterinário(a)" contém a
+  // substring "médic", então precisa ser identificado como veterinária
+  // primeiro, senão cairia incorretamente no template de Medicina.
+  if (p.includes('veterinár') || p.includes('veterinar')) return 'veterinaria'
+  if (p.includes('médic') || p.includes('medic')) return 'medicina'
   return 'generic'
 }
 

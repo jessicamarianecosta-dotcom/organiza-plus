@@ -84,7 +84,23 @@ function DashboardContent() {
   const [chargePolicyId, setChargePolicyId] = useState<string>('')
   const [chargeMethods, setChargeMethods] = useState<string[]>(['pix'])
   const [isPsych, setIsPsych] = useState(false)
+  const [isNutri, setIsNutri] = useState(false)
+  const [isPersonal, setIsPersonal] = useState(false)
+  const [isFisio, setIsFisio] = useState(false)
+  const [isFono, setIsFono] = useState(false)
+  const [isTO, setIsTO] = useState(false)
+  const [isMed, setIsMed] = useState(false)
+  const [isOdonto, setIsOdonto] = useState(false)
+  const [isVet, setIsVet] = useState(false)
   const [patientStats, setPatientStats] = useState({ activePatients:0, newThisMonth:0, pendencias:0 })
+  const [nutriStats, setNutriStats] = useState({ activePatients:0, newThisMonth:0, evaluationsThisMonth:0, journeyEntriesRecent:0 })
+  const [personalStats, setPersonalStats] = useState({ activeStudents:0, activeWorkoutPlans:0, newThisMonth:0, evaluationsThisMonth:0, journeyEntriesRecent:0, inactiveStudents:0 })
+  const [fisioStats, setFisioStats] = useState({ activePatients:0, newThisMonth:0, evaluationsThisMonth:0, activeTreatmentPlans:0, activeWorkoutPlans:0, journeyEntriesRecent:0, inactivePatients:0 })
+  const [fonoStats, setFonoStats] = useState({ activePatients:0, newThisMonth:0, evaluationsThisMonth:0, activeTreatmentPlans:0, goalsInProgress:0, journeyEntriesRecent:0, guardianEntriesRecent:0 })
+  const [toStats, setToStats] = useState({ activePatients:0, newThisMonth:0, evaluationsThisMonth:0, activeTreatmentPlans:0, skillMatrixThisMonth:0, journeyEntriesRecent:0, guardianEntriesRecent:0 })
+  const [medStats, setMedStats] = useState({ activePatients:0, newThisMonth:0, consultationsThisMonth:0, examsAwaitingReview:0, prescriptionsThisMonth:0, activeConditions:0, journeyUnviewedRecent:0, apptsToday:0 })
+  const [odontoStats, setOdontoStats] = useState({ activePatients:0, newThisMonth:0, apptsToday:0, activeTreatmentPlans:0, pendingItems:0, budgetsAwaitingApproval:0, pendingPayments:0, journeyUnviewedRecent:0 })
+  const [vetStats, setVetStats] = useState({ activeAnimals:0, newThisMonth:0, apptsToday:0, apptsNext7:0, activeTreatments:0, examsPending:0, vaccinesDueSoon:0, vaccinesOverdue:0 })
   const [discreet, setDiscreet] = useDiscreteMode()
 
   const load = useCallback(async () => {
@@ -97,8 +113,25 @@ function DashboardContent() {
       if (!p) { router.push('/onboarding'); return }
       if (!p.onboarding_done) { router.push('/onboarding'); return }
       setProfile(p)
-      const psych = panelForProfession(p.profession) === 'psicologia'
+      const panel = panelForProfession(p.profession)
+      const psych = panel === 'psicologia'
+      const nutri = panel === 'nutricao'
+      const personal = panel === 'personal'
+      const fisio = panel === 'fisioterapia'
+      const fono = panel === 'fonoaudiologia'
+      const to = panel === 'terapia_ocupacional'
+      const med = panel === 'medicina'
+      const odonto = panel === 'odontologia'
+      const vet = panel === 'veterinaria'
       setIsPsych(psych)
+      setIsNutri(nutri)
+      setIsPersonal(personal)
+      setIsFisio(fisio)
+      setIsFono(fono)
+      setIsTO(to)
+      setIsMed(med)
+      setIsOdonto(odonto)
+      setIsVet(vet)
       const [{ data: a }, { data: bp }] = await Promise.all([
         supabase.from('appointments').select('*').eq('professional_id', user.id).order('appt_date',{ascending:true}).order('appt_time',{ascending:true}).limit(100),
         supabase.from('billing_policies').select('*').eq('professional_id', user.id).order('sort_order',{ascending:true}).order('created_at',{ascending:true}),
@@ -114,6 +147,157 @@ function DashboardContent() {
           supabase.from('patients').select('id', { count:'exact', head:true }).eq('professional_id', user.id).eq('follow_up_status','paused'),
         ])
         setPatientStats({ activePatients: activePatients||0, newThisMonth: newThisMonth||0, pendencias: pendencias||0 })
+      }
+      if (nutri) {
+        const monthStart = format(startOfMonth(new Date()), 'yyyy-MM-dd')
+        const recentSince = format(addDaysLocal(new Date(), -7), 'yyyy-MM-dd')
+        const [{ count: activePatients }, { count: newThisMonth }, { count: evaluationsThisMonth }, { count: journeyEntriesRecent }] = await Promise.all([
+          supabase.from('patients').select('id', { count:'exact', head:true }).eq('professional_id', user.id).eq('status','active'),
+          supabase.from('patients').select('id', { count:'exact', head:true }).eq('professional_id', user.id).gte('created_at', monthStart),
+          supabase.from('anthropometric_evaluations').select('id', { count:'exact', head:true }).eq('professional_id', user.id).gte('evaluation_date', monthStart),
+          supabase.from('journey_entries').select('id, journeys!inner(professional_id)', { count:'exact', head:true }).eq('journeys.professional_id', user.id).gte('entry_date', recentSince),
+        ])
+        setNutriStats({ activePatients: activePatients||0, newThisMonth: newThisMonth||0, evaluationsThisMonth: evaluationsThisMonth||0, journeyEntriesRecent: journeyEntriesRecent||0 })
+      }
+      if (personal) {
+        const monthStart = format(startOfMonth(new Date()), 'yyyy-MM-dd')
+        const recentSince = format(addDaysLocal(new Date(), -7), 'yyyy-MM-dd')
+        const inactiveSince = format(addDaysLocal(new Date(), -14), 'yyyy-MM-dd')
+        const [{ count: activeStudents }, { count: newThisMonth }, { count: activeWorkoutPlans }, { count: evaluationsThisMonth }, { count: journeyEntriesRecent }, { data: activeJourneys }, { data: recentLogs }] = await Promise.all([
+          supabase.from('patients').select('id', { count:'exact', head:true }).eq('professional_id', user.id).eq('status','active'),
+          supabase.from('patients').select('id', { count:'exact', head:true }).eq('professional_id', user.id).gte('created_at', monthStart),
+          supabase.from('workout_plans').select('id', { count:'exact', head:true }).eq('professional_id', user.id).eq('status','active'),
+          supabase.from('physical_evaluations').select('id', { count:'exact', head:true }).eq('professional_id', user.id).gte('evaluation_date', monthStart),
+          supabase.from('workout_session_logs').select('id', { count:'exact', head:true }).eq('professional_id', user.id).gte('performed_at', recentSince),
+          supabase.from('journeys').select('patient_id').eq('professional_id', user.id).eq('status','active'),
+          supabase.from('workout_session_logs').select('patient_id').eq('professional_id', user.id).gte('performed_at', inactiveSince),
+        ])
+        const recentPatientIds = new Set((recentLogs || []).map((l: any) => l.patient_id))
+        const inactiveStudents = (activeJourneys || []).filter((j: any) => !recentPatientIds.has(j.patient_id)).length
+        setPersonalStats({ activeStudents: activeStudents||0, activeWorkoutPlans: activeWorkoutPlans||0, newThisMonth: newThisMonth||0, evaluationsThisMonth: evaluationsThisMonth||0, journeyEntriesRecent: journeyEntriesRecent||0, inactiveStudents })
+      }
+      if (fisio) {
+        const monthStart = format(startOfMonth(new Date()), 'yyyy-MM-dd')
+        const recentSince = format(addDaysLocal(new Date(), -7), 'yyyy-MM-dd')
+        const inactiveSince = format(addDaysLocal(new Date(), -14), 'yyyy-MM-dd')
+        const [{ count: activePatients }, { count: newThisMonth }, { count: evaluationsThisMonth }, { count: activeTreatmentPlans }, { count: activeWorkoutPlans }, { count: journeyEntriesFromLogs }, { count: journeyEntriesFromEntries }, { data: activeJourneys }, { data: recentLogs }, { data: recentEntries }] = await Promise.all([
+          supabase.from('patients').select('id', { count:'exact', head:true }).eq('professional_id', user.id).eq('status','active'),
+          supabase.from('patients').select('id', { count:'exact', head:true }).eq('professional_id', user.id).gte('created_at', monthStart),
+          supabase.from('functional_evaluations').select('id', { count:'exact', head:true }).eq('professional_id', user.id).gte('evaluation_date', monthStart),
+          supabase.from('treatment_plans').select('id', { count:'exact', head:true }).eq('professional_id', user.id).eq('status','active'),
+          supabase.from('workout_plans').select('id', { count:'exact', head:true }).eq('professional_id', user.id).eq('status','active'),
+          supabase.from('workout_session_logs').select('id', { count:'exact', head:true }).eq('professional_id', user.id).gte('performed_at', recentSince),
+          supabase.from('journey_entries').select('id, journeys!inner(professional_id)', { count:'exact', head:true }).eq('journeys.professional_id', user.id).in('type_key', ['pain_checkin','task_log']).gte('entry_date', recentSince),
+          supabase.from('journeys').select('patient_id').eq('professional_id', user.id).eq('status','active'),
+          supabase.from('workout_session_logs').select('patient_id').eq('professional_id', user.id).gte('performed_at', inactiveSince),
+          supabase.from('journey_entries').select('journeys!inner(professional_id, patient_id)').eq('journeys.professional_id', user.id).gte('entry_date', inactiveSince),
+        ])
+        const recentPatientIds = new Set((recentLogs || []).map((l: any) => l.patient_id))
+        ;(recentEntries || []).forEach((e: any) => recentPatientIds.add(e.journeys?.patient_id))
+        const inactivePatients = (activeJourneys || []).filter((j: any) => !recentPatientIds.has(j.patient_id)).length
+        setFisioStats({
+          activePatients: activePatients||0, newThisMonth: newThisMonth||0, evaluationsThisMonth: evaluationsThisMonth||0,
+          activeTreatmentPlans: activeTreatmentPlans||0, activeWorkoutPlans: activeWorkoutPlans||0,
+          journeyEntriesRecent: (journeyEntriesFromLogs||0) + (journeyEntriesFromEntries||0), inactivePatients,
+        })
+      }
+      if (fono) {
+        const monthStart = format(startOfMonth(new Date()), 'yyyy-MM-dd')
+        const recentSince = format(addDaysLocal(new Date(), -7), 'yyyy-MM-dd')
+        const [{ count: activePatients }, { count: newThisMonth }, { count: evaluationsThisMonth }, { count: activeTreatmentPlans }, { count: goalsInProgress }, { count: journeyEntriesRecent }, { count: guardianEntriesRecent }] = await Promise.all([
+          supabase.from('patients').select('id', { count:'exact', head:true }).eq('professional_id', user.id).eq('status','active'),
+          supabase.from('patients').select('id', { count:'exact', head:true }).eq('professional_id', user.id).gte('created_at', monthStart),
+          supabase.from('speech_evaluations').select('id', { count:'exact', head:true }).eq('professional_id', user.id).gte('evaluation_date', monthStart),
+          supabase.from('treatment_plans').select('id', { count:'exact', head:true }).eq('professional_id', user.id).eq('status','active'),
+          supabase.from('speech_goals').select('id', { count:'exact', head:true }).eq('professional_id', user.id).eq('status','em_andamento'),
+          supabase.from('journey_entries').select('id, journeys!inner(professional_id)', { count:'exact', head:true }).eq('journeys.professional_id', user.id).gte('entry_date', recentSince),
+          supabase.from('journey_entries').select('id, journeys!inner(professional_id)', { count:'exact', head:true }).eq('journeys.professional_id', user.id).eq('submitted_by','responsavel').gte('entry_date', recentSince),
+        ])
+        setFonoStats({
+          activePatients: activePatients||0, newThisMonth: newThisMonth||0, evaluationsThisMonth: evaluationsThisMonth||0,
+          activeTreatmentPlans: activeTreatmentPlans||0, goalsInProgress: goalsInProgress||0,
+          journeyEntriesRecent: journeyEntriesRecent||0, guardianEntriesRecent: guardianEntriesRecent||0,
+        })
+      }
+      if (to) {
+        const monthStart = format(startOfMonth(new Date()), 'yyyy-MM-dd')
+        const recentSince = format(addDaysLocal(new Date(), -7), 'yyyy-MM-dd')
+        const [{ count: activePatients }, { count: newThisMonth }, { count: evaluationsThisMonth }, { count: activeTreatmentPlans }, { count: skillMatrixThisMonth }, { count: journeyEntriesRecent }, { count: guardianEntriesRecent }] = await Promise.all([
+          supabase.from('patients').select('id', { count:'exact', head:true }).eq('professional_id', user.id).eq('status','active'),
+          supabase.from('patients').select('id', { count:'exact', head:true }).eq('professional_id', user.id).gte('created_at', monthStart),
+          supabase.from('occupational_evaluations').select('id', { count:'exact', head:true }).eq('professional_id', user.id).gte('evaluation_date', monthStart),
+          supabase.from('treatment_plans').select('id', { count:'exact', head:true }).eq('professional_id', user.id).eq('status','active'),
+          supabase.from('skill_matrix_entries').select('id', { count:'exact', head:true }).eq('professional_id', user.id).gte('assessed_date', monthStart),
+          supabase.from('journey_entries').select('id, journeys!inner(professional_id)', { count:'exact', head:true }).eq('journeys.professional_id', user.id).gte('entry_date', recentSince),
+          supabase.from('journey_entries').select('id, journeys!inner(professional_id)', { count:'exact', head:true }).eq('journeys.professional_id', user.id).eq('submitted_by','responsavel').gte('entry_date', recentSince),
+        ])
+        setToStats({
+          activePatients: activePatients||0, newThisMonth: newThisMonth||0, evaluationsThisMonth: evaluationsThisMonth||0,
+          activeTreatmentPlans: activeTreatmentPlans||0, skillMatrixThisMonth: skillMatrixThisMonth||0,
+          journeyEntriesRecent: journeyEntriesRecent||0, guardianEntriesRecent: guardianEntriesRecent||0,
+        })
+      }
+      if (med) {
+        const monthStart = format(startOfMonth(new Date()), 'yyyy-MM-dd')
+        const recentSince = format(addDaysLocal(new Date(), -7), 'yyyy-MM-dd')
+        const today = format(new Date(), 'yyyy-MM-dd')
+        const [{ count: activePatients }, { count: newThisMonth }, { count: consultationsThisMonth }, { count: examsAwaitingReview }, { count: prescriptionsThisMonth }, { count: activeConditions }, { count: journeyUnviewedRecent }, { count: apptsToday }] = await Promise.all([
+          supabase.from('patients').select('id', { count:'exact', head:true }).eq('professional_id', user.id).eq('status','active'),
+          supabase.from('patients').select('id', { count:'exact', head:true }).eq('professional_id', user.id).gte('created_at', monthStart),
+          supabase.from('medical_consultations').select('id', { count:'exact', head:true }).eq('professional_id', user.id).gte('consultation_date', monthStart),
+          supabase.from('medical_exams').select('id', { count:'exact', head:true }).eq('professional_id', user.id).neq('status','revisado'),
+          supabase.from('prescriptions').select('id', { count:'exact', head:true }).eq('professional_id', user.id).gte('issued_at', monthStart),
+          supabase.from('medical_conditions').select('id', { count:'exact', head:true }).eq('professional_id', user.id).eq('status','confirmado'),
+          supabase.from('journey_entries').select('id, journeys!inner(professional_id)', { count:'exact', head:true }).eq('journeys.professional_id', user.id).is('viewed_at', null).gte('entry_date', recentSince),
+          supabase.from('appointments').select('id', { count:'exact', head:true }).eq('professional_id', user.id).eq('appt_date', today),
+        ])
+        setMedStats({
+          activePatients: activePatients||0, newThisMonth: newThisMonth||0, consultationsThisMonth: consultationsThisMonth||0,
+          examsAwaitingReview: examsAwaitingReview||0, prescriptionsThisMonth: prescriptionsThisMonth||0, activeConditions: activeConditions||0,
+          journeyUnviewedRecent: journeyUnviewedRecent||0, apptsToday: apptsToday||0,
+        })
+      }
+      if (odonto) {
+        const recentSince = format(addDaysLocal(new Date(), -7), 'yyyy-MM-dd')
+        const monthStart = format(startOfMonth(new Date()), 'yyyy-MM-dd')
+        const today = format(new Date(), 'yyyy-MM-dd')
+        const [{ count: activePatients }, { count: newThisMonth }, { count: apptsToday }, { count: activeTreatmentPlans }, { count: pendingItems }, { count: budgetsAwaitingApproval }, { count: pendingPayments }, { count: journeyUnviewedRecent }] = await Promise.all([
+          supabase.from('patients').select('id', { count:'exact', head:true }).eq('professional_id', user.id).eq('status','active'),
+          supabase.from('patients').select('id', { count:'exact', head:true }).eq('professional_id', user.id).gte('created_at', monthStart),
+          supabase.from('appointments').select('id', { count:'exact', head:true }).eq('professional_id', user.id).eq('appt_date', today),
+          supabase.from('dental_treatment_plans').select('id', { count:'exact', head:true }).eq('professional_id', user.id).eq('status','ativo'),
+          supabase.from('dental_treatment_items').select('id, dental_treatment_plans!inner(professional_id)', { count:'exact', head:true }).eq('dental_treatment_plans.professional_id', user.id).in('status', ['planejado','em_andamento']),
+          supabase.from('dental_budgets').select('id', { count:'exact', head:true }).eq('professional_id', user.id).eq('status','enviado'),
+          supabase.from('charges').select('id', { count:'exact', head:true }).eq('professional_id', user.id).eq('status','pending'),
+          supabase.from('journey_entries').select('id, journeys!inner(professional_id)', { count:'exact', head:true }).eq('journeys.professional_id', user.id).is('viewed_at', null).gte('entry_date', recentSince),
+        ])
+        setOdontoStats({
+          activePatients: activePatients||0, newThisMonth: newThisMonth||0, apptsToday: apptsToday||0,
+          activeTreatmentPlans: activeTreatmentPlans||0, pendingItems: pendingItems||0,
+          budgetsAwaitingApproval: budgetsAwaitingApproval||0, pendingPayments: pendingPayments||0,
+          journeyUnviewedRecent: journeyUnviewedRecent||0,
+        })
+      }
+      if (vet) {
+        const monthStart = format(startOfMonth(new Date()), 'yyyy-MM-dd')
+        const today = format(new Date(), 'yyyy-MM-dd')
+        const next7 = format(addDaysLocal(new Date(), 7), 'yyyy-MM-dd')
+        const dueSoon = format(addDaysLocal(new Date(), 30), 'yyyy-MM-dd')
+        const [{ count: activeAnimals }, { count: newThisMonth }, { count: apptsToday }, { count: apptsNext7 }, { count: activeTreatments }, { count: examsPending }, { count: vaccinesDueSoon }, { count: vaccinesOverdue }] = await Promise.all([
+          supabase.from('patients').select('id', { count:'exact', head:true }).eq('professional_id', user.id).eq('status','active'),
+          supabase.from('patients').select('id', { count:'exact', head:true }).eq('professional_id', user.id).gte('created_at', monthStart),
+          supabase.from('appointments').select('id', { count:'exact', head:true }).eq('professional_id', user.id).eq('appt_date', today),
+          supabase.from('appointments').select('id', { count:'exact', head:true }).eq('professional_id', user.id).gte('appt_date', today).lte('appt_date', next7),
+          supabase.from('medications').select('id', { count:'exact', head:true }).eq('professional_id', user.id).eq('status','ativo'),
+          supabase.from('medical_exams').select('id', { count:'exact', head:true }).eq('professional_id', user.id).in('status', ['solicitado','aguardando_resultado']),
+          supabase.from('vet_preventive_care').select('id', { count:'exact', head:true }).eq('professional_id', user.id).gte('next_due_date', today).lte('next_due_date', dueSoon),
+          supabase.from('vet_preventive_care').select('id', { count:'exact', head:true }).eq('professional_id', user.id).lt('next_due_date', today),
+        ])
+        setVetStats({
+          activeAnimals: activeAnimals||0, newThisMonth: newThisMonth||0, apptsToday: apptsToday||0, apptsNext7: apptsNext7||0,
+          activeTreatments: activeTreatments||0, examsPending: examsPending||0,
+          vaccinesDueSoon: vaccinesDueSoon||0, vaccinesOverdue: vaccinesOverdue||0,
+        })
       }
       if (params.get('payment') === 'success') setToast('🎉 Pagamento confirmado! Plano ativado.')
     } catch {
@@ -858,6 +1042,175 @@ function DashboardContent() {
               </>)
             })()}
 
+            {/* Métricas do painel de Nutrição/Nutrologia — sempre dados reais */}
+            {isNutri && (
+              <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))', gap:12, marginBottom:20 }}>
+                {[
+                  { label:'Consultas hoje', value: todayAppts.length, icon:'🗓️' },
+                  { label:'Pacientes ativos', value: nutriStats.activePatients, icon:'🧑‍⚕️' },
+                  { label:'Novos pacientes (mês)', value: nutriStats.newThisMonth, icon:'🌱' },
+                  { label:'Avaliações no mês', value: nutriStats.evaluationsThisMonth, icon:'📏' },
+                  { label:'Registros na Jornada (7 dias)', value: nutriStats.journeyEntriesRecent, icon:'📒' },
+                ].map(c => (
+                  <div key={c.label} style={{ background:T.white, borderRadius:T.r16, boxShadow:T.shadowCard, padding:'14px 16px' }}>
+                    <p style={{ fontSize:20, margin:'0 0 4px' }}>{c.icon}</p>
+                    <p style={{ fontFamily:T.fontSerif, fontSize:24, color:T.dark, margin:'0 0 2px' }}>{c.value}</p>
+                    <p style={{ fontSize:11, color:T.muted, margin:0, fontWeight:600 }}>{c.label}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Métricas do painel de Personal Trainer/Educação Física — sempre dados reais */}
+            {isPersonal && (
+              <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))', gap:12, marginBottom:20 }}>
+                {[
+                  { label:'Atendimentos hoje', value: todayAppts.length, icon:'🗓️' },
+                  { label:'Alunos ativos', value: personalStats.activeStudents, icon:'🏋️' },
+                  { label:'Treinos ativos', value: personalStats.activeWorkoutPlans, icon:'📋' },
+                  { label:'Novos alunos (mês)', value: personalStats.newThisMonth, icon:'🌱' },
+                  { label:'Avaliações no mês', value: personalStats.evaluationsThisMonth, icon:'📏' },
+                  { label:'Registros na Jornada (7 dias)', value: personalStats.journeyEntriesRecent, icon:'📒' },
+                  { label:'Alunos sem registro recente', value: personalStats.inactiveStudents, icon:'⚠️' },
+                ].map(c => (
+                  <div key={c.label} style={{ background:T.white, borderRadius:T.r16, boxShadow:T.shadowCard, padding:'14px 16px' }}>
+                    <p style={{ fontSize:20, margin:'0 0 4px' }}>{c.icon}</p>
+                    <p style={{ fontFamily:T.fontSerif, fontSize:24, color:T.dark, margin:'0 0 2px' }}>{c.value}</p>
+                    <p style={{ fontSize:11, color:T.muted, margin:0, fontWeight:600 }}>{c.label}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Métricas do painel de Fisioterapia — sempre dados reais */}
+            {isFisio && (
+              <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))', gap:12, marginBottom:20 }}>
+                {[
+                  { label:'Atendimentos hoje', value: todayAppts.length, icon:'🗓️' },
+                  { label:'Pacientes ativos', value: fisioStats.activePatients, icon:'🧑‍⚕️' },
+                  { label:'Novos pacientes (mês)', value: fisioStats.newThisMonth, icon:'🌱' },
+                  { label:'Avaliações no mês', value: fisioStats.evaluationsThisMonth, icon:'📏' },
+                  { label:'Planos terapêuticos ativos', value: fisioStats.activeTreatmentPlans, icon:'📋' },
+                  { label:'Exercícios domiciliares ativos', value: fisioStats.activeWorkoutPlans, icon:'🏋️' },
+                  { label:'Registros na Jornada (7 dias)', value: fisioStats.journeyEntriesRecent, icon:'📒' },
+                  { label:'Pacientes sem acompanhamento recente', value: fisioStats.inactivePatients, icon:'⚠️' },
+                ].map(c => (
+                  <div key={c.label} style={{ background:T.white, borderRadius:T.r16, boxShadow:T.shadowCard, padding:'14px 16px' }}>
+                    <p style={{ fontSize:20, margin:'0 0 4px' }}>{c.icon}</p>
+                    <p style={{ fontFamily:T.fontSerif, fontSize:24, color:T.dark, margin:'0 0 2px' }}>{c.value}</p>
+                    <p style={{ fontSize:11, color:T.muted, margin:0, fontWeight:600 }}>{c.label}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Métricas do painel de Fonoaudiologia — sempre dados reais */}
+            {isFono && (
+              <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))', gap:12, marginBottom:20 }}>
+                {[
+                  { label:'Atendimentos hoje', value: todayAppts.length, icon:'🗓️' },
+                  { label:'Pacientes ativos', value: fonoStats.activePatients, icon:'🧑‍⚕️' },
+                  { label:'Novos pacientes (mês)', value: fonoStats.newThisMonth, icon:'🌱' },
+                  { label:'Avaliações no mês', value: fonoStats.evaluationsThisMonth, icon:'🗣️' },
+                  { label:'Planos terapêuticos ativos', value: fonoStats.activeTreatmentPlans, icon:'📋' },
+                  { label:'Metas em acompanhamento', value: fonoStats.goalsInProgress, icon:'🎯' },
+                  { label:'Atividades enviadas pela Jornada (7 dias)', value: fonoStats.journeyEntriesRecent, icon:'📒' },
+                  { label:'Registros enviados por responsáveis (7 dias)', value: fonoStats.guardianEntriesRecent, icon:'👨‍👩‍👧' },
+                ].map(c => (
+                  <div key={c.label} style={{ background:T.white, borderRadius:T.r16, boxShadow:T.shadowCard, padding:'14px 16px' }}>
+                    <p style={{ fontSize:20, margin:'0 0 4px' }}>{c.icon}</p>
+                    <p style={{ fontFamily:T.fontSerif, fontSize:24, color:T.dark, margin:'0 0 2px' }}>{c.value}</p>
+                    <p style={{ fontSize:11, color:T.muted, margin:0, fontWeight:600 }}>{c.label}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Métricas do painel de Terapia Ocupacional — sempre dados reais */}
+            {isTO && (
+              <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))', gap:12, marginBottom:20 }}>
+                {[
+                  { label:'Atendimentos hoje', value: todayAppts.length, icon:'🗓️' },
+                  { label:'Pacientes ativos', value: toStats.activePatients, icon:'🧑‍⚕️' },
+                  { label:'Novos pacientes (mês)', value: toStats.newThisMonth, icon:'🌱' },
+                  { label:'Avaliações funcionais no mês', value: toStats.evaluationsThisMonth, icon:'🧩' },
+                  { label:'Planos terapêuticos ativos', value: toStats.activeTreatmentPlans, icon:'📋' },
+                  { label:'Lançamentos na matriz de habilidades (mês)', value: toStats.skillMatrixThisMonth, icon:'🎯' },
+                  { label:'Atividades enviadas pela Jornada (7 dias)', value: toStats.journeyEntriesRecent, icon:'📒' },
+                  { label:'Registros enviados por responsáveis (7 dias)', value: toStats.guardianEntriesRecent, icon:'👨‍👩‍👧' },
+                ].map(c => (
+                  <div key={c.label} style={{ background:T.white, borderRadius:T.r16, boxShadow:T.shadowCard, padding:'14px 16px' }}>
+                    <p style={{ fontSize:20, margin:'0 0 4px' }}>{c.icon}</p>
+                    <p style={{ fontFamily:T.fontSerif, fontSize:24, color:T.dark, margin:'0 0 2px' }}>{c.value}</p>
+                    <p style={{ fontSize:11, color:T.muted, margin:0, fontWeight:600 }}>{c.label}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {isMed && (
+              <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))', gap:12, marginBottom:20 }}>
+                {[
+                  { label:'Atendimentos hoje', value: medStats.apptsToday, icon:'🗓️' },
+                  { label:'Pacientes ativos', value: medStats.activePatients, icon:'🧑‍⚕️' },
+                  { label:'Novos pacientes (mês)', value: medStats.newThisMonth, icon:'🌱' },
+                  { label:'Consultas registradas (mês)', value: medStats.consultationsThisMonth, icon:'📋' },
+                  { label:'Exames aguardando revisão', value: medStats.examsAwaitingReview, icon:'🧪' },
+                  { label:'Prescrições emitidas (mês)', value: medStats.prescriptionsThisMonth, icon:'💊' },
+                  { label:'Diagnósticos confirmados ativos', value: medStats.activeConditions, icon:'🩺' },
+                  { label:'Envios da Jornada não visualizados (7 dias)', value: medStats.journeyUnviewedRecent, icon:'📒' },
+                ].map(c => (
+                  <div key={c.label} style={{ background:T.white, borderRadius:T.r16, boxShadow:T.shadowCard, padding:'14px 16px' }}>
+                    <p style={{ fontSize:20, margin:'0 0 4px' }}>{c.icon}</p>
+                    <p style={{ fontFamily:T.fontSerif, fontSize:24, color:T.dark, margin:'0 0 2px' }}>{c.value}</p>
+                    <p style={{ fontSize:11, color:T.muted, margin:0, fontWeight:600 }}>{c.label}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {isOdonto && (
+              <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))', gap:12, marginBottom:20 }}>
+                {[
+                  { label:'Atendimentos hoje', value: odontoStats.apptsToday, icon:'🗓️' },
+                  { label:'Pacientes ativos', value: odontoStats.activePatients, icon:'🦷' },
+                  { label:'Novos pacientes (mês)', value: odontoStats.newThisMonth, icon:'🌱' },
+                  { label:'Planos de tratamento ativos', value: odontoStats.activeTreatmentPlans, icon:'📋' },
+                  { label:'Procedimentos pendentes', value: odontoStats.pendingItems, icon:'🩺' },
+                  { label:'Orçamentos aguardando aprovação', value: odontoStats.budgetsAwaitingApproval, icon:'💰' },
+                  { label:'Pagamentos pendentes', value: odontoStats.pendingPayments, icon:'💳' },
+                  { label:'Envios da Jornada não visualizados (7 dias)', value: odontoStats.journeyUnviewedRecent, icon:'📒' },
+                ].map(c => (
+                  <div key={c.label} style={{ background:T.white, borderRadius:T.r16, boxShadow:T.shadowCard, padding:'14px 16px' }}>
+                    <p style={{ fontSize:20, margin:'0 0 4px' }}>{c.icon}</p>
+                    <p style={{ fontFamily:T.fontSerif, fontSize:24, color:T.dark, margin:'0 0 2px' }}>{c.value}</p>
+                    <p style={{ fontSize:11, color:T.muted, margin:0, fontWeight:600 }}>{c.label}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {isVet && (
+              <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))', gap:12, marginBottom:20 }}>
+                {[
+                  { label:'Animais ativos', value: vetStats.activeAnimals, icon:'🐾' },
+                  { label:'Atendimentos hoje', value: vetStats.apptsToday, icon:'🗓️' },
+                  { label:'Próximos 7 dias', value: vetStats.apptsNext7, icon:'📅' },
+                  { label:'Novos animais (mês)', value: vetStats.newThisMonth, icon:'🌱' },
+                  { label:'Tratamentos ativos', value: vetStats.activeTreatments, icon:'💊' },
+                  { label:'Exames pendentes', value: vetStats.examsPending, icon:'🔬' },
+                  { label:'Vacinas a vencer (30 dias)', value: vetStats.vaccinesDueSoon, icon:'💉' },
+                  { label:'Vacinas atrasadas', value: vetStats.vaccinesOverdue, icon:'⚠️' },
+                ].map(c => (
+                  <div key={c.label} style={{ background:T.white, borderRadius:T.r16, boxShadow:T.shadowCard, padding:'14px 16px' }}>
+                    <p style={{ fontSize:20, margin:'0 0 4px' }}>{c.icon}</p>
+                    <p style={{ fontFamily:T.fontSerif, fontSize:24, color:T.dark, margin:'0 0 2px' }}>{c.value}</p>
+                    <p style={{ fontSize:11, color:T.muted, margin:0, fontWeight:600 }}>{c.label}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+
             {/* Agenda de hoje + Próximos 7 dias */}
             <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:20, alignItems:'start' }} className="dash-cols">
 
@@ -1257,7 +1610,7 @@ const OPTIONAL_SECTIONS = [
 ]
 
 function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>void }) {
-  const [form, setForm] = useState({ name:'', bio:'', whatsapp:'', city:'', state:'', specialties:'', crm:'', instagram:'' })
+  const [form, setForm] = useState({ name:'', bio:'', whatsapp:'', city:'', state:'', specialties:'', crm:'', instagram:'', medicalCrmUf:'', medicalRqe:'', dentalCroUf:'', dentalRqe:'', vetCrmvUf:'' })
   const [saving,  setSaving]  = useState(false)
   const [saved,   setSaved]   = useState(false)
   const [savingM, setSavingM] = useState(false)
@@ -1299,7 +1652,7 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
 
   useEffect(() => {
     if (!profile) return
-    setForm({ name:profile.name||'', bio:profile.bio||'', whatsapp:profile.whatsapp||'', city:profile.city||'', state:profile.state||'', specialties:(profile.specialties||[]).join(', '), crm:profile.crm_cro_crp||'', instagram:profile.instagram||'' })
+    setForm({ name:profile.name||'', bio:profile.bio||'', whatsapp:profile.whatsapp||'', city:profile.city||'', state:profile.state||'', specialties:(profile.specialties||[]).join(', '), crm:profile.crm_cro_crp||'', instagram:profile.instagram||'', medicalCrmUf:profile.medical_crm_uf||'', medicalRqe:profile.medical_rqe||'', dentalCroUf:profile.dental_cro_uf||'', dentalRqe:profile.dental_rqe||'', vetCrmvUf:profile.vet_crmv_uf||'' })
     setPhoto(profile.photo_url||'')
     setGalleryUrls(profile.gallery_urls||[])
     setIntroVideoUrl(profile.intro_video_url||null)
@@ -1538,6 +1891,17 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
       city: form.city, state: form.state, crm_cro_crp: form.crm,
       instagram: form.instagram,
       specialties: form.specialties ? form.specialties.split(',').map((s:string)=>s.trim()).filter(Boolean) : [],
+      ...(panelForProfession(profile.profession) === 'medicina' ? {
+        medical_crm_uf: form.medicalCrmUf.trim().toUpperCase() || null,
+        medical_rqe: form.medicalRqe.trim() || null,
+      } : {}),
+      ...(panelForProfession(profile.profession) === 'odontologia' ? {
+        dental_cro_uf: form.dentalCroUf.trim().toUpperCase() || null,
+        dental_rqe: form.dentalRqe.trim() || null,
+      } : {}),
+      ...(panelForProfession(profile.profession) === 'veterinaria' ? {
+        vet_crmv_uf: form.vetCrmvUf.trim().toUpperCase() || null,
+      } : {}),
     }).eq('id', profile.id)
     setSaving(false); setSaved(true); onSave(); setTimeout(()=>setSaved(false),2500)
   }
@@ -1683,6 +2047,24 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
             <div key={k}>
               <label style={{ display:'block', fontSize:13, fontWeight:600, color:T.dark, marginBottom:6 }}>{l}</label>
               <InputF value={(form as any)[k]} onChange={(v:string)=>upd(k,v)} placeholder={p} maxLen={k==='state'?2:undefined}/>
+            </div>
+          ))}
+          {panelForProfession(profile?.profession) === 'medicina' && [['medicalCrmUf','UF do CRM','SP'],['medicalRqe','RQE (quando aplicável)','12345']].map(([k,l,p])=>(
+            <div key={k}>
+              <label style={{ display:'block', fontSize:13, fontWeight:600, color:T.dark, marginBottom:6 }}>{l}</label>
+              <InputF value={(form as any)[k]} onChange={(v:string)=>upd(k,v)} placeholder={p} maxLen={k==='medicalCrmUf'?2:undefined}/>
+            </div>
+          ))}
+          {panelForProfession(profile?.profession) === 'odontologia' && [['dentalCroUf','UF do CRO','SP'],['dentalRqe','RQE (quando aplicável)','12345']].map(([k,l,p])=>(
+            <div key={k}>
+              <label style={{ display:'block', fontSize:13, fontWeight:600, color:T.dark, marginBottom:6 }}>{l}</label>
+              <InputF value={(form as any)[k]} onChange={(v:string)=>upd(k,v)} placeholder={p} maxLen={k==='dentalCroUf'?2:undefined}/>
+            </div>
+          ))}
+          {panelForProfession(profile?.profession) === 'veterinaria' && [['vetCrmvUf','UF do CRMV','SP']].map(([k,l,p])=>(
+            <div key={k}>
+              <label style={{ display:'block', fontSize:13, fontWeight:600, color:T.dark, marginBottom:6 }}>{l}</label>
+              <InputF value={(form as any)[k]} onChange={(v:string)=>upd(k,v)} placeholder={p} maxLen={2}/>
             </div>
           ))}
         </div>
