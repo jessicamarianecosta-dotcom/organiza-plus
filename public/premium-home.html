@@ -390,6 +390,51 @@
         *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
         html { scroll-behavior: auto; }
       }
+
+      /* ---------- painéis especializados ---------- */
+      .panels-tabs { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 28px; }
+      .panel-tab {
+        display: inline-flex; align-items: center; gap: 7px;
+        background: var(--surface); border: 1.5px solid var(--line); color: var(--ink-soft);
+        font-family: inherit; font-weight: 700; font-size: .88rem; letter-spacing: -.01em;
+        padding: 9px 16px; border-radius: 999px; cursor: pointer;
+        transition: border-color .2s ease, background .2s ease, color .2s ease, transform .2s ease;
+      }
+      .panel-tab:hover { transform: translateY(-1px); border-color: var(--sage); }
+      .panel-tab .pdot { width: 7px; height: 7px; border-radius: 50%; background: var(--green-bright); flex: none; }
+      .panel-tab.soon .pdot { background: var(--ink-faint); }
+      .panel-tab.active { background: var(--green); border-color: var(--green); color: #fff; }
+      .panel-tab.active .pdot { background: #fff; }
+      .panel-tab.soon.active { background: var(--ink-soft); border-color: var(--ink-soft); }
+
+      .panel-stage {
+        margin-top: 30px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+        box-shadow: var(--shadow-sm); padding: 36px 38px; display: grid; grid-template-columns: .85fr 1.15fr; gap: 36px;
+      }
+      .panel-stage .p-head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; flex-wrap: wrap; }
+      .panel-stage .p-status {
+        font-size: .75rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase;
+        padding: 5px 13px; border-radius: 999px; background: var(--sage-soft); color: var(--green-deep);
+      }
+      .panel-stage .p-status.soon { background: var(--surface-2); color: var(--ink-faint); }
+      .panel-stage h3.p-title { margin: 6px 0 4px; font-size: 1.7rem; }
+      .panel-stage .p-for { color: var(--ink-soft); font-size: .98rem; margin-bottom: 18px; }
+      .panel-stage .p-group h4 {
+        font-family: inherit; font-size: .82rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+        color: var(--ink-faint); margin: 0 0 12px;
+      }
+      .panel-stage .p-list { list-style: none; margin: 0 0 22px; padding: 0; display: grid; gap: 9px; }
+      .panel-stage .p-list li { display: flex; gap: 10px; align-items: flex-start; font-size: .95rem; line-height: 1.45; }
+      .panel-stage .p-list svg { flex: none; margin-top: 3px; color: var(--green); }
+      .panel-stage .p-super { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+      .panel-stage .p-super li {
+        display: flex; gap: 12px; align-items: flex-start; font-size: .95rem; line-height: 1.5;
+        background: var(--wa); border: 1px solid var(--sage-soft); border-radius: 14px; padding: 13px 16px;
+      }
+      .panel-stage .p-super .star { flex: none; color: var(--gold); font-size: 1.05rem; line-height: 1.4; }
+      @media (max-width: 860px) {
+        .panel-stage { grid-template-columns: 1fr; padding: 28px 22px; }
+      }
     </style>
   </head>
   <body>
@@ -406,6 +451,7 @@
           Organiza<span class="plus">+</span>
         </a>
         <div style="display:flex;align-items:center;gap:10px">
+          <a class="btn btn-ghost btn-sm" href="#paineis" style="border:none">Especialidades</a>
           <a class="btn btn-ghost btn-sm" href="https://organizaplusapp.com.br/login" target="_blank" rel="noopener">Entrar</a>
           <a class="btn btn-primary btn-sm" href="https://organizaplusapp.com.br/cadastro" target="_blank" rel="noopener">Começar agora</a>
         </div>
@@ -428,12 +474,15 @@
             <div class="audience">
               <p>Feito para quem atende com hora marcada</p>
               <ul>
-                <li>Psicólogas</li>
+                <li>Psicólogos</li>
                 <li>Nutricionistas</li>
+                <li>Personal trainers</li>
                 <li>Fisioterapeutas</li>
-                <li>Estética e beleza</li>
-                <li>Terapeutas</li>
-                <li>Clínicas</li>
+                <li>Fonoaudiólogos</li>
+                <li>Terapeutas ocupacionais</li>
+                <li>Médicos</li>
+                <li>Dentistas</li>
+                <li>Veterinários</li>
               </ul>
             </div>
           </div>
@@ -596,6 +645,19 @@
         </div>
       </section>
 
+      <!-- PAINÉIS ESPECIALIZADOS -->
+      <section id="paineis">
+        <div class="wrap">
+          <div class="sec-head reveal">
+            <span class="pill"><span class="dot"></span> 13 especializações · 9 já disponíveis</span>
+            <h2>Um painel <em class="accent">para cada profissão</em></h2>
+            <p>O Organiza+ não é uma agenda genérica. Cada especialidade tem ferramentas próprias — e todas compartilham agenda, financeiro e a Jornada do paciente.</p>
+          </div>
+          <div class="panels-tabs reveal" id="panelTabs"></div>
+          <div class="panel-stage reveal" id="panelStage"></div>
+        </div>
+      </section>
+
       <!-- PLANOS -->
       <section class="soft-band" id="planos">
         <div class="wrap">
@@ -656,7 +718,7 @@
             </details>
             <details>
               <summary>Serve para a minha área?<span class="arr">+</span></summary>
-              <div class="ans"><p>O Organiza+ foi feito para profissionais de saúde e bem-estar que atendem com hora marcada: psicólogas, nutricionistas, fisioterapeutas, terapeutas, estética, beleza e clínicas. Se o seu trabalho depende de agenda, ele serve para você.</p></div>
+              <div class="ans"><p>O Organiza+ tem painéis especializados para 9 profissões: Psicologia, Nutrição, Personal Trainer, Fisioterapia, Fonoaudiologia, Terapia Ocupacional, Medicina, Odontologia e Medicina Veterinária — cada um com ferramentas próprias, além de agenda, financeiro e Jornada. Enfermagem, Podologia, Osteopatia/Quiropraxia e Acupuntura chegam em breve. <a href="#paineis">Veja os detalhes de cada painel</a>.</p></div>
             </details>
             <details>
               <summary>E se duas clientes tentarem marcar o mesmo horário?<span class="arr">+</span></summary>
@@ -693,6 +755,102 @@
 
     <script>
       (function () {
+        var PANELS = [
+          { key: "psicologia", num: "01", name: "Psicologia, Psicoterapia e Psicanálise", status: "disponivel",
+            para: "Psicólogos, psicoterapeutas e psicanalistas.",
+            func: ["Dashboard de atendimentos e indicadores", "Cadastro e gestão de pacientes", "Anamnese e histórico clínico", "Prontuário eletrônico", "Registro de sessões e evoluções", "Objetivos terapêuticos e temas por sessão", "Documentos e encaminhamentos", "Controle de frequência, faltas e pendências", "Agenda, financeiro e Jornada do paciente"],
+            superv: ["Separação entre registros clínicos e anotações privativas", "Acompanhamento de objetivos e histórico das sessões", "Envio de exercícios, atividades e metas entre sessões", "Diário pessoal e check-ins pela Jornada", "Histórico cronológico para acompanhamento contínuo"] },
+          { key: "nutricao", num: "02", name: "Nutrição e Nutrologia", status: "disponivel",
+            para: "Nutricionistas e médicos nutrólogos, respeitando as atribuições de cada categoria.",
+            func: ["Dashboard nutricional", "Cadastro e anamnese de pacientes", "Histórico de saúde e hábitos", "Avaliação antropométrica: peso, altura, IMC e circunferências", "Dobras cutâneas e composição corporal", "Bioimpedância", "Planos alimentares, refeições, quantidades e substituições", "Biblioteca de alimentos", "Diário alimentar", "Metas, água, hábitos e gráficos de evolução", "Agenda, financeiro e Jornada"],
+            superv: ["Plano alimentar personalizado com refeições e substituições", "Biblioteca alimentar baseada na TACO, distinguindo alimentos crus e preparados", "Diário alimentar visual com fotos", "Acompanhamento de medidas, peso e indicadores", "Metas e check-ins pela Jornada"] },
+          { key: "personal", num: "03", name: "Personal Trainer e Educação Física", status: "disponivel",
+            para: "Personal trainers, profissionais de Educação Física e preparadores físicos.",
+            func: ["Dashboard de alunos", "Cadastro, anamnese e PAR-Q", "Avaliações físicas e medidas corporais", "Testes de força, resistência e flexibilidade", "Biblioteca de exercícios", "Montador de treinos e fichas", "Séries, repetições, cargas e intervalos", "Organização por dias e grupos musculares", "Histórico de treinos e progressão de cargas", "Gráficos de desempenho", "Agenda, financeiro e Jornada"],
+            superv: ["Montador de treinos personalizados", "Acompanhamento da evolução de cargas e exercícios", "Acesso aos treinos pelo celular via Jornada", "Registro de cargas, repetições e dificuldades pelo aluno", "Comparação dos resultados ao longo do tempo"] },
+          { key: "fisioterapia", num: "04", name: "Fisioterapia", status: "disponivel",
+            para: "Fisioterapeutas de diferentes especialidades.",
+            func: ["Dashboard fisioterapêutico", "Cadastro e anamnese", "Avaliação funcional e postural", "Avaliação de força, flexibilidade e amplitude de movimento", "Equilíbrio, coordenação e marcha", "Mapa corporal e registro de dor", "Plano terapêutico", "Biblioteca de exercícios e exercícios domiciliares", "Evolução por sessão", "Relatórios, comparativos, agenda, financeiro e Jornada"],
+            superv: ["Mapa corporal interativo para regiões de dor e desconforto", "Registro de intensidade, duração e localização da dor", "Comparação de avaliações ao longo do tratamento", "Envio de exercícios e orientações para casa", "Acompanhamento com fotos, vídeos e registros pela Jornada"] },
+          { key: "fono", num: "05", name: "Fonoaudiologia", status: "disponivel",
+            para: "Fonoaudiólogos de diferentes especialidades.",
+            func: ["Dashboard", "Cadastro de pacientes e responsáveis", "Anamnese e histórico de desenvolvimento", "Avaliações de linguagem receptiva e expressiva", "Avaliação de fala, articulação, fonologia e fluência", "Voz e comunicação", "Motricidade orofacial", "Audição e deglutição, quando pertinentes", "Metas por habilidade e registro de acertos, erros e tentativas", "Biblioteca de atividades e materiais em imagem, PDF, áudio e vídeo", "Evolução por sessão e Jornada"],
+            superv: ["Acompanhamento específico por habilidade", "Registro de acertos, tentativas e nível de ajuda", "Biblioteca de materiais terapêuticos", "Envio de exercícios para continuidade em casa", "Participação familiar pela Jornada"] },
+          { key: "to", num: "06", name: "Terapia Ocupacional", status: "disponivel",
+            para: "Terapeutas ocupacionais.",
+            func: ["Dashboard", "Cadastro de pacientes e responsáveis", "Anamnese ocupacional", "Avaliação funcional e atividades de vida diária", "Avaliação de autocuidado", "Coordenação fina e ampla e planejamento motor", "Matriz de habilidades", "Processamento sensorial", "Plano terapêutico e biblioteca de atividades", "Adaptações, acessibilidade e tecnologia assistiva", "Evolução e Jornada"],
+            superv: ["Matriz de habilidades e competências funcionais", "Registro de autonomia nas atividades diárias", "Organização de observações e estratégias sensoriais", "Atividades adaptadas às necessidades do paciente", "Participação dos responsáveis pela Jornada"] },
+          { key: "medicina", num: "07", name: "Medicina", status: "disponivel",
+            para: "Médicos de diferentes especialidades.",
+            func: ["Dashboard médico", "Cadastro de pacientes e identificação profissional CRM/UF/RQE quando aplicável", "Anamnese e prontuário eletrônico", "Sinais vitais e histórico de saúde", "Hipóteses e diagnósticos", "Medicamentos e alergias", "Exames laboratoriais e de imagem", "Prescrições", "Atestados, declarações, relatórios e encaminhamentos", "Evolução, retornos e Jornada"],
+            superv: ["Prontuário centralizado", "Linha do tempo médica", "Organização de exames e documentos", "Apoio à emissão de documentos, respeitando requisitos legais", "Envio de informações e documentos pela Jornada"] },
+          { key: "odonto", num: "08", name: "Odontologia", status: "disponivel",
+            para: "Cirurgiões-dentistas e especialistas em Odontologia.",
+            func: ["Dashboard odontológico", "Cadastro e anamnese odontológica", "Prontuário", "Odontograma interativo", "Dentes permanentes e decíduos e sistema FDI", "Registro por dente e face", "Histórico de procedimentos", "Plano de tratamento e catálogo de procedimentos", "Orçamentos", "Fotografias intra e extraorais, radiografias e exames", "Evolução, documentos e Jornada"],
+            superv: ["Odontograma interativo", "Histórico individual por dente", "Planejamento por dente, face e etapa", "Orçamentos com procedimentos, valores e condições", "Compartilhamento de planos e documentos pela Jornada"] },
+          { key: "veterinaria", num: "09", name: "Medicina Veterinária", status: "disponivel",
+            para: "Médicos-veterinários de diferentes especialidades.",
+            func: ["Dashboard veterinário", "Cadastro de animais e tutores, com vários animais por tutor", "Prontuário veterinário e anamnese", "Avaliação clínica, peso e evolução corporal", "Vacinação, vermifugação e controle antiparasitário", "Exames laboratoriais e de imagem", "Tratamentos, medicamentos e prescrições", "Procedimentos, cirurgias e acompanhamento pós-operatório", "Fotografias, documentos, agenda, financeiro e Jornada"],
+            superv: ["Ficha individual do animal com histórico clínico, vacinas e tratamentos", "Gestão de vários pets vinculados ao mesmo tutor", "Calendário preventivo de vacinas e cuidados", "Histórico veterinário cronológico", "Jornada do tutor para envio de sintomas, fotos, vídeos e informações"] },
+          { key: "enfermagem", num: "10", name: "Enfermagem", status: "em-breve",
+            para: "Enfermeiros e enfermeiras.",
+            func: ["Cadastro e histórico de pacientes", "Anamnese e avaliação de enfermagem", "Processo de enfermagem e SAE", "Sinais vitais e escalas", "Evolução de enfermagem", "Plano de cuidados", "Curativos e acompanhamento de feridas", "Procedimentos e registros", "Orientações e Jornada"],
+            superv: ["Acompanhamento de feridas", "Plano de cuidados individualizado", "Histórico de sinais vitais", "Monitoramento do paciente"] },
+          { key: "podologia", num: "11", name: "Podologia", status: "em-breve",
+            para: "Podólogos e podólogas.",
+            func: ["Cadastro de clientes", "Anamnese podológica", "Avaliação dos pés", "Registro de alterações nas unhas", "Avaliação de pele e calosidades", "Fotografias clínicas", "Procedimentos realizados", "Evolução e acompanhamento", "Orientações domiciliares", "Agenda, financeiro e Jornada"],
+            superv: ["Histórico fotográfico dos pés", "Acompanhamento da evolução das unhas e pele", "Registro visual dos procedimentos"] },
+          { key: "osteopatia", num: "12", name: "Osteopatia e Quiropraxia", status: "em-breve",
+            para: "Profissionais habilitados nessas áreas.",
+            func: ["Cadastro e anamnese", "Avaliação musculoesquelética", "Avaliação postural", "Mobilidade e amplitude de movimento", "Mapa corporal e registro de dor", "Técnicas e intervenções realizadas", "Plano de acompanhamento", "Evolução por sessão", "Jornada do paciente"],
+            superv: ["Histórico de mobilidade", "Acompanhamento de dor e postura", "Registro de intervenções ao longo do tratamento"] },
+          { key: "acupuntura", num: "13", name: "Acupuntura e Terapias Integrativas", status: "em-breve",
+            para: "Profissionais habilitados em acupuntura e práticas integrativas.",
+            func: ["Cadastro e anamnese", "Avaliação inicial", "Histórico de atendimentos", "Registro de técnicas utilizadas", "Pontos e regiões trabalhadas", "Plano terapêutico", "Evolução por sessão", "Orientações", "Jornada do paciente"],
+            superv: ["Histórico individual das sessões", "Acompanhamento das respostas relatadas", "Organização das técnicas e intervenções"] }
+        ];
+
+        var checkSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5 9.5 18 20 6.5"/></svg>';
+        var tabsEl = document.getElementById("panelTabs");
+        var stageEl = document.getElementById("panelStage");
+
+        function renderTabs(activeKey) {
+          tabsEl.innerHTML = "";
+          PANELS.forEach(function (p) {
+            var btn = document.createElement("button");
+            var soon = p.status === "em-breve";
+            btn.type = "button";
+            btn.className = "panel-tab" + (soon ? " soon" : "") + (p.key === activeKey ? " active" : "");
+            btn.innerHTML = '<span class="pdot"></span>' + p.num + " · " + p.name.split(",")[0].split(" e ")[0];
+            btn.addEventListener("click", function () { renderStage(p.key); });
+            tabsEl.appendChild(btn);
+          });
+        }
+
+        function renderStage(key) {
+          var p = PANELS.filter(function (x) { return x.key === key; })[0] || PANELS[0];
+          var soon = p.status === "em-breve";
+          var funcTitle = soon ? "Funcionalidades previstas" : "Funcionalidades";
+          var superTitle = soon ? "Superpoderes previstos" : "Superpoderes";
+          stageEl.innerHTML =
+            '<div class="p-info">' +
+              '<div class="p-head"><span class="p-status' + (soon ? ' soon' : '') + '">' + (soon ? "Em breve" : "Disponível") + '</span><span style="color:var(--ink-faint);font-weight:800;font-size:.85rem">PAINEL ' + p.num + '</span></div>' +
+              '<h3 class="p-title">' + p.name + '</h3>' +
+              '<p class="p-for">Para: ' + p.para + '</p>' +
+            '</div>' +
+            '<div class="p-body">' +
+              '<div class="p-group"><h4>' + funcTitle + '</h4><ul class="p-list">' +
+                p.func.map(function (f) { return '<li>' + checkSvg + '<span>' + f + '</span></li>'; }).join("") +
+              '</ul></div>' +
+              '<div class="p-group"><h4>' + superTitle + '</h4><ul class="p-super">' +
+                p.superv.map(function (s) { return '<li><span class="star">★</span><span>' + s + '</span></li>'; }).join("") +
+              '</ul></div>' +
+            '</div>';
+          renderTabs(key);
+        }
+
+        if (tabsEl && stageEl) { renderStage("psicologia"); }
+
         var services = [
           { name: "Sessão de terapia", meta: "50 minutos · online ou presencial" },
           { name: "Primeira consulta", meta: "1 hora · avaliação completa" },
