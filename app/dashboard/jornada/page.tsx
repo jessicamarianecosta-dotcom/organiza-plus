@@ -4,7 +4,8 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { supabase, getUserSafe, Journey, Patient, AccountEntitlements, AccountUsage } from '@/lib/supabase'
 import { T, GlobalStyles, Btn, Badge } from '@/lib/ds'
-import { ArrowLeft, Sparkles, Users } from 'lucide-react'
+import { panelForProfession } from '@/lib/panels'
+import { ArrowLeft, Sparkles, Users, Apple, Dumbbell, BookOpen } from 'lucide-react'
 
 type Row = Journey & { patient?: Patient }
 
@@ -15,18 +16,29 @@ export default function JornadaList() {
   const [ent, setEnt] = useState<AccountEntitlements | null>(null)
   const [usage, setUsage] = useState<AccountUsage | null>(null)
   const [planPremium, setPlanPremium] = useState(false)
+  const [isNutri, setIsNutri] = useState(false)
+  const [isPersonal, setIsPersonal] = useState(false)
+  const [isFisio, setIsFisio] = useState(false)
+  const [isFono, setIsFono] = useState(false)
+  const [isTO, setIsTO] = useState(false)
 
   const load = useCallback(async () => {
     const { user } = await getUserSafe()
     if (!user) { router.push('/login'); return }
 
     const [{ data: prof }, { data: journeys }, { data: entitlements }, { data: usageRow }] = await Promise.all([
-      supabase.from('profiles').select('plan, plan_active').eq('id', user.id).single(),
+      supabase.from('profiles').select('plan, plan_active, profession').eq('id', user.id).single(),
       supabase.from('journeys').select('*, patients(*)').eq('professional_id', user.id).order('created_at', { ascending: false }),
       supabase.from('account_entitlements').select('*').eq('professional_id', user.id).single(),
       supabase.from('account_usage').select('*').eq('professional_id', user.id).single(),
     ])
     setPlanPremium(!!(prof?.plan === 'premium' && prof?.plan_active))
+    const panel = panelForProfession(prof?.profession)
+    setIsNutri(panel === 'nutricao')
+    setIsPersonal(panel === 'personal')
+    setIsFisio(panel === 'fisioterapia')
+    setIsFono(panel === 'fonoaudiologia')
+    setIsTO(panel === 'terapia_ocupacional')
     setRows(((journeys || []) as (Journey & { patients?: Patient })[]).map(j => ({ ...j, patient: j.patients })))
     setEnt(entitlements as AccountEntitlements | null)
     setUsage(usageRow as AccountUsage | null)
@@ -72,8 +84,27 @@ export default function JornadaList() {
       </div>
 
       <div style={{ maxWidth:860, margin:'0 auto', padding:'32px 24px 64px' }}>
-        <h1 style={{ fontFamily:T.fontSerif, fontSize:32, color:T.dark, margin:'0 0 4px' }}>Organiza+ Jornada</h1>
-        <p style={{ fontSize:14, color:T.muted, marginBottom:20 }}>Pacientes com acompanhamento ativo entre consultas.</p>
+        <div style={{ display:'flex', justifyContent:'space-between', alignItems:'flex-start', gap:12, flexWrap:'wrap' }}>
+          <div>
+            <h1 style={{ fontFamily:T.fontSerif, fontSize:32, color:T.dark, margin:'0 0 4px' }}>Organiza+ Jornada</h1>
+            <p style={{ fontSize:14, color:T.muted, marginBottom:20 }}>Pacientes com acompanhamento ativo entre consultas.</p>
+          </div>
+          {isNutri && (
+            <Link href="/dashboard/jornada/alimentos" style={{ textDecoration:'none' }}>
+              <Btn size="sm" variant="outline" icon={<Apple size={14}/>}>Biblioteca de alimentos</Btn>
+            </Link>
+          )}
+          {(isPersonal || isFisio) && (
+            <Link href="/dashboard/jornada/exercicios" style={{ textDecoration:'none' }}>
+              <Btn size="sm" variant="outline" icon={<Dumbbell size={14}/>}>Biblioteca de exercícios</Btn>
+            </Link>
+          )}
+          {(isFono || isTO) && (
+            <Link href="/dashboard/jornada/atividades" style={{ textDecoration:'none' }}>
+              <Btn size="sm" variant="outline" icon={<BookOpen size={14}/>}>Biblioteca de atividades</Btn>
+            </Link>
+          )}
+        </div>
 
         {ent && usage && (
           <div style={{ background:T.white, borderRadius:T.r16, boxShadow:T.shadowCard, padding:'16px 20px', marginBottom:24, display:'flex', alignItems:'center', gap:16, flexWrap:'wrap' }}>

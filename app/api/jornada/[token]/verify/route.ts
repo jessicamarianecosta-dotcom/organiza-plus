@@ -24,8 +24,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
     } else if (journey.verification_method === 'phone_last4') {
       const last4 = (patient.phone || '').replace(/\D/g, '').slice(-4)
       ok = last4.length === 4 && String(value).trim() === last4
+    } else if (journey.verification_method === 'contact_code') {
+      const notExpired = !!journey.contact_code_expires_at && new Date(journey.contact_code_expires_at) > new Date()
+      ok = notExpired && !!journey.contact_verification_code && String(value).trim() === journey.contact_verification_code
     }
-    if (!ok) return NextResponse.json({ error: 'Dado de verificação incorreto.' }, { status: 403 })
+    if (!ok) return NextResponse.json({ error: journey.verification_method === 'contact_code' ? 'Código incorreto ou expirado.' : 'Dado de verificação incorreto.' }, { status: 403 })
   }
 
   const { data: session, error: sessErr } = await admin

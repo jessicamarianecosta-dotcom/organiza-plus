@@ -25,9 +25,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (!file) return NextResponse.json({ error: 'Nenhum arquivo enviado.' }, { status: 400 })
   if (file.size > 10 * 1024 * 1024) return NextResponse.json({ error: 'Arquivo muito grande. Máximo 10MB.' }, { status: 400 })
 
-  const ALLOWED_TYPES = ['documento','encaminhamento','relatorio','consentimento','contrato']
+  const ALLOWED_TYPES = ['documento','encaminhamento','relatorio','consentimento','contrato','exame','atestado','receita','foto_clinica','comprovante_vacinacao']
   const rawType = formData.get('document_type')
   const document_type = typeof rawType === 'string' && ALLOWED_TYPES.includes(rawType) ? rawType : 'documento'
+  const rawExamId = formData.get('exam_id')
+  let exam_id = typeof rawExamId === 'string' && rawExamId ? rawExamId : null
+  if (exam_id) {
+    const { data: exam } = await admin.from('medical_exams').select('id').eq('id', exam_id).eq('patient_id', patientId).eq('professional_id', user.id).maybeSingle()
+    if (!exam) exam_id = null
+  }
 
   const bytes = await file.arrayBuffer()
   const path = `${user.id}/${patientId}/${Date.now()}_${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`
@@ -37,7 +43,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const { data: doc, error: insErr } = await admin.from('patient_documents').insert({
     patient_id: patientId, professional_id: user.id,
     file_url: path, file_name: file.name, file_type: file.type || null, file_size_bytes: file.size,
-    document_type,
+    document_type, exam_id,
   }).select('*').single()
   if (insErr) return NextResponse.json({ error: 'Erro ao registrar documento.' }, { status: 500 })
 

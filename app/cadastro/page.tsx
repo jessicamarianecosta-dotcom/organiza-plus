@@ -6,8 +6,8 @@ import { supabase, getUserSafe, withTimeout } from '@/lib/supabase'
 import { T, GlobalStyles } from '@/lib/ds'
 
 const PROFESSIONS = [
-  'Psicólogo(a)','Psiquiatra','Nutricionista','Fisioterapeuta','Médico(a)',
-  'Dentista','Esteticista','Terapeuta','Coach','Educador Físico','Outro',
+  'Psicólogo(a)','Psiquiatra','Nutricionista','Médico(a) Nutrólogo(a)','Fisioterapeuta','Fonoaudiólogo(a)','Terapeuta Ocupacional','Médico(a)',
+  'Dentista','Médico(a) Veterinário(a)','Esteticista','Terapeuta','Coach','Educador Físico','Personal Trainer','Outro',
 ]
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!
