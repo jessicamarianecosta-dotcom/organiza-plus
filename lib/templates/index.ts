@@ -246,6 +246,55 @@ const TEMPLATES: ProfessionTemplate[] = [
     icons: { about:'💪', specs:'🏃', diff:'⚕️', book:'📅' },
   },
 
+  // ── FONOAUDIÓLOGO ─────────────────────────────────────────────────────────
+  {
+    key: 'speech',
+    keywords: ['fonoaudiólogo','fonoaudióloga','fonoaudiologo','fonoaudiologa','fonoaudiologia','fono'],
+    hero: {
+      headline: 'Comunicação que abre caminhos, da primeira palavra à voz do dia a dia.',
+      sub: 'Atendimento em fala, linguagem, voz e aprendizagem, para crianças e adultos, no ritmo de cada um.',
+      cta: 'Agendar avaliação',
+      badge: 'Fonoaudiologia',
+      emoji: '🗣️',
+    },
+    about: {
+      title: 'Cada voz no seu tempo',
+      intro: 'Meu trabalho é ajudar cada pessoa a se comunicar com mais segurança, do jeito dela.',
+      values: [
+        'Avaliação completa antes de qualquer plano',
+        'Atividades que parecem brincadeira, com objetivo claro',
+        'Orientação para a família e para a escola',
+        'Evolução acompanhada sessão a sessão',
+      ],
+    },
+    specialties: {
+      title: 'Áreas de atuação',
+      sub: 'Fala, linguagem, voz e aprendizagem: cada caso tem um plano.',
+      extras: ['Linguagem Infantil','Voz','Gagueira/Fluência','Alfabetização'],
+    },
+    booking: {
+      title: 'Agende sua avaliação',
+      sub: 'O primeiro passo é uma avaliação com calma, para entender o que está acontecendo.',
+      confirmMsg: 'Se tiver relatórios da escola ou de outros profissionais, traga para a primeira consulta.',
+    },
+    differentials: {
+      title: 'Por que me escolher',
+      sub: 'Avaliação cuidadosa, sessões leves e a família por perto.',
+      items: [
+        { icon:'📋', title:'Avaliação completa', desc:'Entendo a história, a rotina e como a pessoa se comunica hoje antes de montar o plano.' },
+        { icon:'🧩', title:'Sessões que engajam', desc:'Jogos, histórias e atividades escolhidos para cada objetivo.' },
+        { icon:'👨‍👩‍👧', title:'Família junto', desc:'Orientações simples para continuar o trabalho em casa.' },
+        { icon:'🏫', title:'Conversa com a escola', desc:'Quando faz sentido, alinho com professores e outros profissionais.' },
+        { icon:'💻', title:'Online e presencial', desc:'Atendimento e orientação por vídeo quando for melhor para você.' },
+        { icon:'📈', title:'Evolução registrada', desc:'Metas por habilidade, acompanhadas a cada sessão.' },
+      ],
+    },
+    quote: 'Toda forma de comunicação merece ser ouvida. Meu trabalho é ajudar cada voz a chegar mais longe.',
+    profLabel: 'Fonoaudiólogo(a)',
+    defaultSpecs: ['Linguagem Infantil','Atraso de Fala','Gagueira/Fluência','Voz','Motricidade Orofacial','Alfabetização'],
+    icons: { about:'🗣️', specs:'🧩', diff:'✨', book:'📅' },
+  },
+
   // ── MÉDICO ────────────────────────────────────────────────────────────────
   {
     key: 'medical',

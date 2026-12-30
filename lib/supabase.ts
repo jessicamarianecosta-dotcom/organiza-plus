@@ -65,6 +65,8 @@ export type Profile = {
   testimonials: Testimonial[]
   font_style: string | null
   hidden_sections: string[]
+  /** Página pública na versão infantil (fonte arredondada e desenhos). */
+  page_kids?: boolean | null
   advance_policy: 'none' | 'fixed' | 'percent' | 'full'
   advance_fixed_value: number | null
   advance_percent: number | null
