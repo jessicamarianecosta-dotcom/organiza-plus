@@ -53,7 +53,7 @@ const TEMPLATES: ProfessionTemplate[] = [
   // ── PSICÓLOGO ────────────────────────────────────────────────────────────
   {
     key: 'psychologist',
-    keywords: ['psicólogo','psicóloga','psicologia','psicoterapeuta','psicoterapia'],
+    keywords: ['psicólogo','psicóloga','psicologia','psicoterapeuta','psicoterapia','psicopedagogo','psicopedagoga','psicopedagogia','neuropsicopedagogo','neuropsicopedagoga','neuropsicopedagogia'],
     hero: {
       headline: 'Um espaço seguro para cuidar da sua saúde emocional.',
       sub: 'Atendimento acolhedor e profissional para ajudar você a viver com mais leveza e equilíbrio.',
@@ -200,7 +200,7 @@ const TEMPLATES: ProfessionTemplate[] = [
   // ── FISIOTERAPEUTA ────────────────────────────────────────────────────────
   {
     key: 'physiotherapist',
-    keywords: ['fisioterapeuta','fisioterapia','fisio','quiropraxista','quiropraxia','quiropata','osteopata','osteopatia'],
+    keywords: ['fisioterapeuta','fisioterapia','fisio','quiropraxista','quiropraxia','quiropata','osteopata','osteopatia','pilates','rpg','massoterapeuta','massoterapia'],
     hero: {
       headline: 'Movimento, recuperação e qualidade de vida para o seu dia a dia.',
       sub: 'Atendimento personalizado para ajudar na sua reabilitação, mobilidade e bem-estar físico.',
@@ -494,7 +494,7 @@ const TEMPLATES: ProfessionTemplate[] = [
   // ── EDUCADOR FÍSICO / PERSONAL ───────────────────────────────────────────
   {
     key: 'fitness',
-    keywords: ['educador físico','personal trainer','personal','fitness','musculação','academia','treino'],
+    keywords: ['educador físico','educadora física','educação física','personal trainer','personal','fitness','musculação','academia','treino'],
     hero: {
       headline: 'Evolua sua saúde, performance e qualidade de vida.',
       sub: 'Treinamentos personalizados para ajudar você a alcançar seus objetivos com acompanhamento profissional.',

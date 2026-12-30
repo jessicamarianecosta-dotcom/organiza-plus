@@ -8,7 +8,9 @@ export type PremiumVariant = 'mente' | 'nutri' | 'treino' | 'fisio'
 /**
  * Quem usa a página premium e com qual acabamento.
  * - mente: toda a área de saúde mental (Psicologia, psicoterapia, psicanálise,
- *   psiquiatria e terapeutas). Terapia Ocupacional fica de fora: tem área própria.
+ *   psicopedagogia e psiquiatria). Terapia Ocupacional fica de fora: tem área
+ *   própria. Terapeutas de reiki, acupuntura e afins também: vão ganhar a
+ *   página de Terapias Integrativas.
  * - nutri: Nutrição (nutricionistas e nutrólogos, o mesmo painel de Nutrição).
  * - treino: Personal Trainer e Educação Física (o mesmo painel de Personal).
  * - fisio: Fisioterapia, com quiropraxia e osteopatia junto (mesmo ramo: coluna,
@@ -27,7 +29,7 @@ export function premiumVariant(profession: string | null | undefined, templateKe
   if (templateKey === 'nutritionist') return 'nutri'
   if (templateKey === 'fitness') return 'treino'
   if (templateKey === 'physiotherapist') return 'fisio'
-  if (templateKey === 'psychologist' || templateKey === 'psychiatrist' || templateKey === 'therapist') return 'mente'
+  if (templateKey === 'psychologist' || templateKey === 'psychiatrist') return 'mente'
   return null
 }
 

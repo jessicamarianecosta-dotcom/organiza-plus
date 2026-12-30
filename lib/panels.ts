@@ -10,6 +10,9 @@ const PSICOLOGIA_PROFESSIONS = [
   'psicologia', 'psicólogo', 'psicologa', 'psicóloga',
   'psicoterapia', 'psicoterapeuta',
   'psicanálise', 'psicanalise', 'psicanalista',
+  // Psicopedagogia e neuropsicopedagogia usam o mesmo painel (anamnese,
+  // sessões, objetivos, atividades entre sessões e Jornada).
+  'psicopedagog',
 ]
 
 // Nutricionista e Médico(a) Nutrólogo(a) caem no mesmo painel de
@@ -30,6 +33,8 @@ const NUTROLOGIST_MARKERS = ['nutrólog', 'nutrolog']
 const PERSONAL_PROFESSIONS = [
   'educador físico', 'educador fisico', 'educadora física', 'educadora fisica',
   'personal trainer', 'personal',
+  // Educação física escolar ou de grupo usa o mesmo painel.
+  'educação física', 'educacao fisica',
 ]
 
 // Fisioterapeuta(a) tem painel próprio: avaliação funcional, mapa
@@ -39,7 +44,9 @@ const PERSONAL_PROFESSIONS = [
 // são do mesmo ramo e usam o mesmo painel, que ganhou avaliação postural,
 // registro de técnicas por sessão e cuidados antes de técnica manual
 // (lib/FisioManualPanel.tsx).
-const FISIOTERAPIA_PROFESSIONS = ['fisioterapia', 'fisioterapeuta', 'quiropra', 'osteopat']
+// Pilates, RPG e massoterapia também ficam aqui: avaliação postural,
+// exercícios para casa e técnicas por sessão servem a elas.
+const FISIOTERAPIA_PROFESSIONS = ['fisioterapia', 'fisioterapeuta', 'quiropra', 'osteopat', 'pilates', 'rpg', 'reeducação postural', 'reeducacao postural', 'massoterap']
 
 // Fonoaudiólogo(a) tem painel próprio: avaliação por área de atuação,
 // metas por habilidade, registro de acertos e erros, biblioteca de
@@ -62,7 +69,12 @@ const TERAPIA_OCUPACIONAL_PROFESSIONS = ['terapia ocupacional', 'terapeuta ocupa
 // continue caindo no painel de nutrição (mesmo critério/ordem já usados para
 // as demais profissões de saúde). Não inclui "Psiquiatra" nesta rodada —
 // decisão de escopo registrada no relatório de entrega.
-const MEDICINA_PROFESSIONS = ['médico(a)', 'médico', 'medico']
+// Enfermagem (enfermeiro(a), técnico(a) de enfermagem) usa o painel de
+// Medicina, mas sem prescrição nem atestado médico, que não são atribuição
+// de enfermagem — ver isNursing().
+const MEDICINA_PROFESSIONS = ['médico(a)', 'médico', 'medico', 'enfermeir', 'enfermag']
+
+const NURSING_MARKERS = ['enfermeir', 'enfermag']
 
 // Dentista/cirurgião-dentista tem painel próprio: cadastro com CRO/UF/RQE,
 // anamnese odontológica, odontograma interativo (FDI) com histórico por
@@ -109,6 +121,16 @@ export function panelForProfession(profession: string | null | undefined): Panel
  * atribuição exclusiva de quem é médico, preservando a separação de
  * competências entre as duas profissões.
  */
+/**
+ * true para Enfermagem dentro do painel de Medicina. Esconde prescrição e
+ * atestado médico (atribuições de quem é médico) e tira "médico" do título
+ * dos documentos.
+ */
+export function isNursing(profession: string | null | undefined): boolean {
+  const p = (profession || '').toLowerCase().trim()
+  return NURSING_MARKERS.some(k => p.includes(k))
+}
+
 export function isNutrologist(profession: string | null | undefined): boolean {
   const p = (profession || '').toLowerCase().trim()
   return NUTROLOGIST_MARKERS.some(k => p.includes(k))
