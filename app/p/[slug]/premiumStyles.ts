@@ -721,7 +721,7 @@ h2.title em{font-style:italic;color:var(--p)}
 .pp.kids .arch::after{background:none}
 .pp.kids .orbit{inset:-12px;border-radius:50%;border:3px dashed color-mix(in srgb,var(--lt) 70%,transparent);background:none;box-shadow:none;transform:none;clip-path:none}
 .pp.kids .float{border-radius:999px;border:2px solid var(--pale)}
-.pp.kids .kd-bear{width:58px;height:58px;padding:0;border:0;background:none;box-shadow:none;transition-delay:1.7s!important;animation:kdwave 3.5s ease-in-out 2.6s infinite;transform-origin:50% 90%}
+.pp.kids .kd-bear{width:auto;height:76px;padding:0;border:0;background:none;box-shadow:none;border-radius:0;filter:drop-shadow(0 8px 10px color-mix(in srgb,var(--dk) 22%,transparent));transition-delay:1.7s!important;animation:kdwave 3.5s ease-in-out 2.6s infinite;transform-origin:50% 90%}
 @keyframes kdwave{0%,100%{transform:rotate(0)}20%{transform:rotate(-8deg)}40%{transform:rotate(6deg)}60%{transform:rotate(0)}}
 .pp.kids .kd-hero{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
 .pp.kids .kd{position:absolute;opacity:0;transition:opacity 1s 1s}
@@ -750,4 +750,20 @@ h2.title em{font-style:italic;color:var(--p)}
 @media (prefers-reduced-motion: reduce){
   .pp *,.pp *::before,.pp *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0ms!important}
 }
+
+/* bichinhos da página infantil: sempre ao lado do texto ou nas bordas, nunca em cima da pessoa */
+.pp .kp{display:block;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.pp.kids .eyebrow.rv,.pp.kids .eyebrow{display:inline-flex;align-items:center;gap:10px}
+.pp.kids .kp-ey{width:auto;height:58px;margin:-14px 0 -12px 2px;filter:drop-shadow(0 6px 8px color-mix(in srgb,var(--dk) 18%,transparent));animation:kpbob 4.2s ease-in-out infinite;transform-origin:50% 90%}
+.pp.kids .quote{overflow:visible}
+.pp.kids .kp-q{position:absolute;width:auto;height:72px;z-index:2;filter:drop-shadow(0 8px 10px color-mix(in srgb,var(--dk) 20%,transparent))}
+.pp.kids .kp-q1{left:14px;bottom:-30px;animation:kpbob 5s ease-in-out infinite}
+.pp.kids .kp-q2{right:14px;bottom:-26px;animation:kpswim 6s ease-in-out infinite}
+.pp.kids .kp-parade{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 10px;margin:34px auto 0;max-width:760px}
+.pp.kids .kp-pa{height:60px;width:auto;filter:drop-shadow(0 6px 8px rgba(0,0,0,.18));animation:kpbob 3.6s ease-in-out infinite}
+.pp.kids .kp-pa:nth-child(3n+2){animation-delay:-1.2s}.pp.kids .kp-pa:nth-child(3n){animation-delay:-2.4s}
+@media(min-width:760px){.pp.kids .kp-ey{height:66px}.pp.kids .kp-q{height:92px}.pp.kids .kp-q1{left:6%}.pp.kids .kp-q2{right:6%}.pp.kids .kp-pa{height:74px}}
+@keyframes kpbob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-5px) rotate(2deg)}}
+@keyframes kpswim{0%,100%{transform:translateX(0) rotate(0)}50%{transform:translateX(-8px) rotate(-4deg)}}
+@media(prefers-reduced-motion:reduce){.pp.kids .kp{animation:none!important}}
 `

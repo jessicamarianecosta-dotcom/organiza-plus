@@ -68,18 +68,6 @@ const IcTalk = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 
 // Página infantil: fonte arredondada e desenhos próprios (nada de personagem com dono).
 const KIDS_FONT = { serif: "'Baloo 2', 'Nunito', system-ui, sans-serif", sans: "'Nunito', system-ui, -apple-system, sans-serif" }
-const KidsBear = ({ className }: { className?: string }) => (
-  <svg className={className} viewBox="0 0 64 64" aria-hidden="true">
-    <circle cx="16" cy="16" r="9" fill="#D9A878"/><circle cx="48" cy="16" r="9" fill="#D9A878"/>
-    <circle cx="16" cy="16" r="4.5" fill="#F3D2B0"/><circle cx="48" cy="16" r="4.5" fill="#F3D2B0"/>
-    <circle cx="32" cy="35" r="22" fill="#D9A878"/>
-    <ellipse cx="32" cy="43" rx="10" ry="7.5" fill="#F3D2B0"/>
-    <circle cx="24" cy="31" r="2.6" fill="#4A3426"/><circle cx="40" cy="31" r="2.6" fill="#4A3426"/>
-    <ellipse cx="32" cy="39.5" rx="3.4" ry="2.4" fill="#4A3426"/>
-    <path d="M28.5 44.5q3.5 3 7 0" fill="none" stroke="#4A3426" strokeWidth="1.8" strokeLinecap="round"/>
-    <circle cx="19" cy="38" r="3" fill="#F49AB0" opacity=".55"/><circle cx="45" cy="38" r="3" fill="#F49AB0" opacity=".55"/>
-  </svg>
-)
 const KidsStar = ({ className }: { className?: string }) => (
   <svg className={className} viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.4l-5.6 3.1 1.3-6.2L3 9l6.3-.7z" fill="#FFD36E" stroke="#E9AE2C" strokeWidth="1.2" strokeLinejoin="round"/></svg>
 )
@@ -89,6 +77,13 @@ const KidsCloud = ({ className }: { className?: string }) => (
 const KidsBalloon = ({ className }: { className?: string }) => (
   <svg className={className} viewBox="0 0 30 56" aria-hidden="true"><ellipse cx="15" cy="15" rx="12" ry="14" fill="var(--lt)"/><path d="M13 28.5h4l-2 3z" fill="var(--lt)"/><path d="M15 31q-4 8 1 14t-1 10" fill="none" stroke="var(--md)" strokeWidth="1.2"/><ellipse cx="10.5" cy="10" rx="3" ry="4.5" fill="#fff" opacity=".45"/></svg>
 )
+
+// Bichinhos da página infantil (cartela original gerada para o Organiza+, sem personagem conhecido).
+const Pet = ({ n, className }: { n: string; className?: string }) => (
+  // eslint-disable-next-line @next/next/no-img-element
+  <img className={'kp ' + (className || '')} src={'/kids/' + n + '.webp'} alt="" aria-hidden="true" loading="lazy" decoding="async"/>
+)
+const PARADE = ['urso','coelho','raposa','elefante','girafa','coruja','baleia','tartaruga','leao','gato','cachorro','passarinho']
 
 const IcBolt = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg>
 const IcShield = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
@@ -693,7 +688,7 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
               <div className="floats">
               {nextDay && <div className="float f1"><span className="dot"/><div><b>{nextDay}</b><span>próximo dia com horários</span></div></div>}
               <div className="float f2"><span className="ic">{variant === 'nutri' ? <IcLeaf/> : variant === 'treino' ? <IcBolt/> : variant === 'fisio' ? <IcSpine/> : variant === 'fala' ? <IcTalk/> : <IcShield/>}</span><div><b>{copy.badge.t}</b><span>{copy.badge.s}</span></div></div>
-              {kids && <KidsBear className="float f3 kd-bear"/>}
+              {kids && <Pet n="urso" className="float f3 kd-bear"/>}
               </div>
             </div>
           </div>
@@ -709,7 +704,7 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
           <section className="plate-s pad" id="prato">
             <div className="wrap br-g">
               <div className="rv">
-                <span className="eyebrow">Um minuto para você</span>
+                <span className="eyebrow">Um minuto para você{kids && <Pet n="coelho" className="kp-ey"/>}</span>
                 <h2 className="title">Quantas cores tem <em>o seu prato?</em></h2>
                 <p className="lead">Cada cor de alimento traz nutrientes diferentes. Toque nas cores e monte um prato bem variado.</p>
               </div>
@@ -745,7 +740,7 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
           <section className="week-s pad" id="semana">
             <div className="wrap br-g">
               <div className="rv">
-                <span className="eyebrow">Um minuto para você</span>
+                <span className="eyebrow">Um minuto para você{kids && <Pet n="coelho" className="kp-ey"/>}</span>
                 <h2 className="title">Quanto você <em>se mexe na semana?</em></h2>
                 <p className="lead">Marque os dias em que dá para treinar e quanto tempo você tem. A conta mostra onde você está.</p>
               </div>
@@ -776,7 +771,7 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
           <section className="talk-s pad" id="fala">
             <div className="wrap br-g">
               <div className="rv">
-                <span className="eyebrow">Um minuto para você</span>
+                <span className="eyebrow">Um minuto para você{kids && <Pet n="coelho" className="kp-ey"/>}</span>
                 <h2 className="title">Como a fala <em>cresce com a criança</em></h2>
                 <p className="lead">Escolha a idade e veja o que costuma aparecer na fala. Cada criança tem o seu ritmo: isto é uma referência, não uma avaliação.</p>
               </div>
@@ -804,7 +799,7 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
           <section className="pain-s pad" id="onde-doi">
             <div className="wrap br-g">
               <div className="rv">
-                <span className="eyebrow">Um minuto para você</span>
+                <span className="eyebrow">Um minuto para você{kids && <Pet n="coelho" className="kp-ey"/>}</span>
                 <h2 className="title">Onde você <em>sente?</em></h2>
                 <p className="lead">Marque onde dói e como está a dor. Isso não é um diagnóstico: serve para você chegar na avaliação sabendo o que contar.</p>
               </div>
@@ -857,7 +852,7 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
           <section className="breathe pad" id="respire">
             <div className="wrap br-g">
               <div className="rv">
-                <span className="eyebrow">Um minuto para você</span>
+                <span className="eyebrow">Um minuto para você{kids && <Pet n="coelho" className="kp-ey"/>}</span>
                 <h2 className="title">Antes de qualquer coisa, <em>respire comigo.</em></h2>
                 <p className="lead">Quatro segundos para puxar o ar, quatro para segurar e seis para soltar. Toque no círculo e acompanhe o ritmo.</p>
               </div>
@@ -878,7 +873,7 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
         {/* FRASE */}
         <section className="quote"><div className="wrap"><p id="quote1">
           {quoteWords.map((w, i) => <span key={i} className={em.has(i) ? 'em' : ''}>{w}{i < quoteWords.length - 1 ? ' ' : ''}</span>)}
-        </p></div></section>
+        </p></div>{kids && <><Pet n="coruja" className="kp-q kp-q1"/><Pet n="baleia" className="kp-q kp-q2"/></>}</section>
 
         <div className="flow" id="flow">
           <svg id="fio" aria-hidden="true"><path className="base"/><path className="draw"/><circle className="tip" r="5"/></svg>
@@ -897,7 +892,7 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
                   <div className="tag"><span className="ic"><IcHeart/></span><div><b>{P.profession}</b>{P.crm_cro_crp && <><br/><small style={{ opacity: .7 }}>{P.crm_cro_crp}</small></>}</div></div>
                 </div>
                 <div>
-                  <span className="eyebrow rv">Sobre mim</span>
+                  <span className="eyebrow rv">Sobre mim{kids && <Pet n="tartaruga" className="kp-ey"/>}</span>
                   <h2 className="title rv">{tmpl.about.title || 'Sobre mim'}</h2>
                   <p className="bio rv">{P.bio}</p>
                   <ul className="vals" id="vals">{(tmpl.about.values || []).map(v => <li key={v}><Check/><span>{v}</span></li>)}</ul>
@@ -915,7 +910,7 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
           {specs.length > 0 && on('specialties') && (
             <section className="pad" id="especialidades" style={{ paddingTop: P.bio && on('about') ? 0 : undefined }}>
               <div className="wrap">
-                <span className="eyebrow rv">Áreas de atuação</span>
+                <span className="eyebrow rv">Áreas de atuação{kids && <Pet n="raposa" className="kp-ey"/>}</span>
                 <h2 className="title rv">{tmpl.specialties.title || 'Áreas de atuação'}</h2>
                 <p className="lead rv">{patch.specSub || tmpl.specialties.sub}</p>
                 <div className="specs">
@@ -934,7 +929,7 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
           {diffItems.length > 0 && on('differentials') && (
             <section className="pad diff" id="diferenciais" style={{ paddingTop: 0 }}>
               <div className="wrap">
-                <span className="eyebrow rv">Diferenciais</span>
+                <span className="eyebrow rv">Diferenciais{kids && <Pet n="elefante" className="kp-ey"/>}</span>
                 <h2 className="title rv">{tmpl.differentials.title || 'Por que me escolher'}</h2>
                 <p className="lead rv">{patch.diffSub || tmpl.differentials.sub}</p>
                 <div className="stack">
@@ -954,7 +949,7 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
         {(gallery.length > 0 || P.intro_video_url) && on('gallery') && (
           <section className="pad gal" id="galeria">
             <div className="wrap">
-              <span className="eyebrow rv">O espaço</span>
+              <span className="eyebrow rv">O espaço{kids && <Pet n="girafa" className="kp-ey"/>}</span>
               <h2 className="title rv">{copy.galleryTitle[0]}<em>{copy.galleryTitle[1]}</em></h2>
             </div>
             <div className="track" ref={track_} onScroll={() => requestAnimationFrame(gUpdate)}
@@ -989,7 +984,7 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
         {testimonials.length > 0 && on('testimonials') && (
           <section className="pad dep" id="depoimentos">
             <div className="wrap">
-              <span className="eyebrow rv">Depoimentos</span>
+              <span className="eyebrow rv">Depoimentos{kids && <Pet n="gato" className="kp-ey"/>}</span>
               <h2 className="title rv">{copy.depTitle[0]}<em>{copy.depTitle[1]}</em></h2>
               <div className="story rv" ref={storyRef}
                 onPointerDown={e => { if ((e.target as HTMLElement).closest('button')) return; setSPaused(true) }}
@@ -1030,13 +1025,14 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
           <div className="wrap">
             <p className="q rv">{copy.ctaLine}</p>
             <button className="btn btn-p rv" onClick={goBook}><span>Escolher meu horário</span><span className="arr"><IcArrow/></span></button>
+            {kids && <div className="kp-parade" aria-hidden="true">{PARADE.map((n, i) => <Pet key={n} n={n} className="kp-pa" />)}</div>}
           </div>
         </section>
 
         {/* AGENDAMENTO */}
         <section className="pad book" id="agendar">
           <div className="wrap" style={{ textAlign: 'center' }}>
-            <span className="eyebrow rv">Agendamento</span>
+            <span className="eyebrow rv">Agendamento{kids && <Pet n="cachorro" className="kp-ey"/>}</span>
             <h2 className="title rv">{tmpl.booking.title || 'Agende sua consulta'}</h2>
             <p className="lead rv" style={{ margin: '0 auto' }}>{patch.bookingSub || tmpl.booking.sub}</p>
           </div>
