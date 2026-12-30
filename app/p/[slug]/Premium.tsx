@@ -1,0 +1,906 @@
+'use client'
+/**
+ * Página premium do profissional (/p/[slug]).
+ * Mesmos dados que a página clássica (o que o profissional preenche em Meu perfil),
+ * com movimentos de entrada, rolagem e interação, sons curtos nos toques e
+ * todas as cores vindas da paleta do tema escolhido no painel.
+ */
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { supabase, Profile, Availability, ScheduleBreak } from '@/lib/supabase'
+import type { AgendaBlock } from '@/lib/ScheduleConfig'
+import type { Palette } from '@/lib/palettes'
+import { getFont } from '@/lib/fonts'
+import { getTemplate } from '@/lib/templates'
+import { GlobalStyles } from '@/lib/ds'
+import { panelForProfession } from '@/lib/panels'
+import { PREMIUM_CSS } from './premiumStyles'
+
+type Template = ReturnType<typeof getTemplate>
+
+/**
+ * Quem usa a página premium: toda a área de saúde mental. Psicologia,
+ * psicoterapia e psicanálise (mesmo grupo do painel de Psicologia),
+ * psiquiatria e terapeutas. Terapeuta Ocupacional fica de fora: tem área própria.
+ */
+export function usesPremiumPage(profession: string | null | undefined, templateKey: string): boolean {
+  const panel = panelForProfession(profession)
+  if (panel === 'psicologia') return true
+  if (panel === 'terapia_ocupacional') return false
+  return templateKey === 'psychologist' || templateKey === 'psychiatrist' || templateKey === 'therapist'
+}
+
+type Props = {
+  profile: Profile
+  avail: Availability[]
+  agendaBlocks: AgendaBlock[]
+  schedBreaks: ScheduleBreak[]
+  th: Palette
+  tmpl: Template
+  specIcons: Record<string, string>
+  /** Página de exemplo: não lê nem grava nada no banco. */
+  demo?: boolean
+}
+
+// ── utilidades ─────────────────────────────────────────────────────────────
+const pad = (n: number) => String(n).padStart(2, '0')
+const brl = (v: number) => 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: 2 })
+const isoLocal = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+const toMin = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + m }
+
+function genSlots(start: string, end: string, mins: number) {
+  const out: string[] = []
+  let [h, m] = start.split(':').map(Number)
+  const [eh, em] = end.split(':').map(Number)
+  while (h < eh || (h === eh && m < em)) {
+    out.push(`${pad(h)}:${pad(m)}`)
+    m += mins; if (m >= 60) { h += Math.floor(m / 60); m = m % 60 }
+  }
+  return out
+}
+
+const SPEC_TXT: Record<string, string> = {
+  'Ansiedade': 'quando a cabeça não desliga', 'Depressão': 'quando tudo pesa demais', 'TCC': 'ferramentas para o dia a dia',
+  'Relacionamentos': 'vínculos mais leves', 'Autoconhecimento': 'entender o que você sente', 'Burnout': 'cansaço que não passa',
+  'Autoestima': 'voltar a confiar em si', 'Luto': 'atravessar a perda', 'Trauma': 'cuidar do que ficou', 'TDAH': 'foco e organização',
+}
+
+// ── sons (efeitos curtos, só depois do primeiro toque) ─────────────────────
+const SFX: Record<string, number> = { clique: .35, cartao: .32, item: .22, mensagem: .3, resposta: .35, passagem: .22, pouso: .3, certo: .4, liga: .3 }
+
+// ── ícones ─────────────────────────────────────────────────────────────────
+const IcPin = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 21s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>
+const IcMon = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
+const IcHeart = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></svg>
+const IcShield = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+const IcArrow = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+const IcPrev = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="m15 18-6-6 6-6"/></svg>
+const IcNext = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="m9 18 6-6-6-6"/></svg>
+const IcWpp = () => <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.08-.3-.15-1.26-.46-2.39-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.14.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.07 2.88 1.21 3.07.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.7.63.71.22 1.36.19 1.87.12.57-.09 1.76-.72 2-1.41.25-.7.25-1.29.18-1.41-.08-.12-.28-.2-.57-.35Zm-5.42 7.4a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.88 9.89-9.88a9.88 9.88 0 0 1 9.88 9.89c0 5.45-4.44 9.88-9.89 9.88Z"/></svg>
+const Check = () => <svg className="chk" viewBox="0 0 28 28"><circle cx="14" cy="14" r="13"/><path d="M8.5 14.5l3.6 3.6 7.4-7.6"/></svg>
+
+function Monogram({ initials, ring }: { initials: string; ring: 'draw' | 'static' }) {
+  return (
+    <svg viewBox="0 0 112 112">
+      {ring === 'draw'
+        ? <circle className="ring" cx="56" cy="56" r="52"/>
+        : <circle cx="56" cy="56" r="52" fill="none" stroke="currentColor" strokeOpacity=".55" strokeWidth="3"/>}
+      <path className={ring === 'draw' ? 'leaf' : undefined} d="M56 30c8-10 20-12 24-11-1 5-5 16-17 20-4 1-7 0-7-9z" style={ring === 'static' ? { fill: 'var(--lt)' } : undefined}/>
+      <text className={ring === 'draw' ? 'ini' : undefined} x="56" y="70" textAnchor="middle"
+        style={ring === 'static' ? { fontFamily: 'var(--serif)', fontSize: 38, fill: 'currentColor' } : { fontFamily: 'var(--serif)' }}>{initials}</text>
+    </svg>
+  )
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedBreaks, th, tmpl, specIcons, demo }: Props) {
+  const root = useRef<HTMLDivElement>(null)
+  const font = getFont(P.font_style)
+  const on = (id: string) => !(P.hidden_sections || []).includes(id)
+  const reduce = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+  const initials = useMemo(() => {
+    const w = P.name.trim().split(/\s+/)
+    return ((w[0]?.[0] || '') + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase()
+  }, [P.name])
+  const wppLink = P.whatsapp ? `https://wa.me/55${P.whatsapp.replace(/\D/g, '')}` : null
+  const igLink = P.instagram ? `https://instagram.com/${P.instagram.replace('@', '').trim()}` : null
+  const specs = (P.specialties && P.specialties.length > 0) ? P.specialties : (tmpl.defaultSpecs || [])
+  const aboutPhoto = (P.gallery_urls || []).find(u => u !== P.photo_url) || P.photo_url
+  const gallery = (P.gallery_urls || []).filter(u => u !== aboutPhoto)
+  const testimonials = (P.testimonials || []).filter(t => t && t.text)
+  const slotMin = avail[0]?.slot_minutes || 50
+  const both = P.online && P.in_person
+  const sectionVars = {
+    '--p': th.primary, '--dk': th.dark, '--md': th.mid, '--lt': th.light, '--pale': th.pale, '--glow': th.glow,
+    '--font-serif': font.serif, '--font-sans': font.sans,
+  } as React.CSSProperties
+
+  // ── som ────────────────────────────────────────────────────────────────
+  const somOn = useRef(false)
+  const [somUi, setSomUi] = useState(false)
+  const pool = useRef<Record<string, HTMLAudioElement>>({})
+  const lastPlay = useRef<Record<string, number>>({})
+  function play(k: string, gap = 70) {
+    if (!somOn.current) return
+    const a = pool.current[k]; if (!a) return
+    const n = performance.now(); if (lastPlay.current[k] && n - lastPlay.current[k] < gap) return
+    lastPlay.current[k] = n
+    const c = a.cloneNode() as HTMLAudioElement; c.volume = SFX[k]; c.play().catch(() => {})
+  }
+  const playRef = useRef(play); playRef.current = play
+  function toggleSom(e: React.MouseEvent) {
+    e.stopPropagation(); armed.current = true
+    somOn.current = !somOn.current; setSomUi(somOn.current)
+    if (somOn.current) play('liga')
+    toast(somOn.current ? 'Som ligado' : 'Som desligado')
+  }
+  const armed = useRef(false)
+
+  // ── aviso curto ────────────────────────────────────────────────────────
+  const [toastTxt, setToastTxt] = useState(''); const toastT = useRef<ReturnType<typeof setTimeout>>(undefined)
+  function toast(t: string) { setToastTxt(t); clearTimeout(toastT.current); toastT.current = setTimeout(() => setToastTxt(''), 2600) }
+
+  function track(type: string) {
+    if (demo) return
+    supabase.from('analytics_events').insert({ professional_id: P.id, event_type: type, metadata: {} }).then(() => {})
+  }
+  function openWpp(e: React.MouseEvent) {
+    play('mensagem')
+    if (demo || !wppLink) { e.preventDefault(); if (demo) toast('Na página real, abre o WhatsApp da profissional'); return }
+    track('whatsapp_click')
+  }
+  function goBook() { play('clique'); document.getElementById('agendar')?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }) }
+
+  // ── abertura ───────────────────────────────────────────────────────────
+  const [intro, setIntro] = useState<'on' | 'out' | 'gone'>('on')
+  const [go, setGo] = useState(false)
+  const introDone = useRef(false)
+  const [profLine, setProfLine] = useState('')
+  const profTxt = P.profession + (P.crm_cro_crp ? ' · ' + P.crm_cro_crp : '')
+
+  function endIntro(fly: boolean) {
+    if (introDone.current) return; introDone.current = true
+    try { sessionStorage.setItem('pp-intro-' + P.slug, '1') } catch {}
+    const r = root.current
+    const mono = r?.querySelector<HTMLElement>('#introMono'), nav = r?.querySelector<HTMLElement>('#navMono')
+    if (fly && !reduce && mono && nav) {
+      const from = mono.getBoundingClientRect(), to = nav.getBoundingClientRect()
+      const f = mono.cloneNode(true) as HTMLElement; f.id = 'flyer'
+      Object.assign(f.style, { left: from.left + 'px', top: from.top + 'px', width: from.width + 'px', height: from.height + 'px' })
+      r!.appendChild(f); mono.style.visibility = 'hidden'; nav.style.opacity = '0'
+      requestAnimationFrame(() => { f.style.transform = `translate(${to.left - from.left}px,${to.top - from.top}px) scale(${to.width / from.width})` })
+      setTimeout(() => { nav.style.transition = 'opacity .2s'; nav.style.opacity = '1'; f.remove(); playRef.current('pouso') }, 880)
+    }
+    setIntro('out'); setTimeout(() => setIntro('gone'), 900)
+    setTimeout(() => setGo(true), fly ? 350 : 50)
+  }
+
+  useEffect(() => {
+    let seen = false; try { seen = sessionStorage.getItem('pp-intro-' + P.slug) === '1' } catch {}
+    const replay = new URLSearchParams(location.search).has('replay')
+    if ((seen && !replay) || reduce) { introDone.current = true; setIntro('gone'); setGo(true); return }
+    const t = setTimeout(() => endIntro(true), 2300)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // rótulo que se "decodifica" quando o topo entra
+  useEffect(() => {
+    if (!go) return
+    if (reduce) { setProfLine(profTxt); return }
+    const ch = 'abcdefghijklmnopqrstuvwxyz0123456789'; let f = 0; const tot = 26
+    const t = setInterval(() => {
+      f++
+      setProfLine(profTxt.split('').map((c, i) => c === ' ' || i < profTxt.length * f / tot ? c : ch[Math.random() * 36 | 0]).join(''))
+      if (f >= tot) { clearInterval(t); setProfLine(profTxt) }
+    }, 34)
+    return () => clearInterval(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [go])
+
+  // ── efeitos de rolagem e revelação (um só efeito, ligado ao DOM) ────────
+  useEffect(() => {
+    const r = root.current; if (!r) return
+    for (const k in SFX) { const a = new Audio('/sons/premium/' + k + '.mp3'); a.preload = 'auto'; pool.current[k] = a }
+    // o navegador só deixa tocar som depois de um toque: no primeiro toque o som liga sozinho
+    const arm = (e: PointerEvent) => {
+      if (armed.current || (e.target as HTMLElement).closest('#som')) return
+      armed.current = true; somOn.current = true; setSomUi(true)
+    }
+    document.addEventListener('pointerdown', arm, { capture: true })
+
+    const io = new IntersectionObserver(es => es.forEach(e => {
+      if (!e.isIntersecting) return
+      const t = e.target as HTMLElement; t.classList.add('on'); io.unobserve(t)
+      if (t.id === 'vals') Array.from(t.children).forEach((li, i) => setTimeout(() => li.classList.add('on'), 200 + i * 230))
+      if (t.id === 'facts') t.querySelectorAll<HTMLElement>('[data-count]').forEach(countUp)
+    }), { threshold: .15, rootMargin: '0px 0px -8% 0px' })
+    r.querySelectorAll('.rv,#vals,#facts,#giant').forEach(el => io.observe(el))
+
+    function countUp(el: HTMLElement) {
+      const end = +(el.dataset.count || 0); if (reduce) { el.textContent = String(end); return }
+      const t0 = performance.now(), d = 1100
+      const f = (t: number) => { const k = Math.min(1, (t - t0) / d); el.textContent = String(Math.round(end * (1 - Math.pow(1 - k, 3)))); if (k < 1) requestAnimationFrame(f) }
+      requestAnimationFrame(f)
+    }
+
+    const nav = r.querySelector<HTMLElement>('.nav')!, prog = r.querySelector<HTMLElement>('#progress')!
+    const qWords = Array.from(r.querySelectorAll<HTMLElement>('#quote1 span'))
+    const cards = Array.from(r.querySelectorAll<HTMLElement>('.card'))
+    const wpp = r.querySelector<HTMLElement>('#wpp')
+    const flow = r.querySelector<HTMLElement>('#flow')
+    const fio = r.querySelector<SVGSVGElement>('#fio')
+    const pBase = fio?.querySelector<SVGPathElement>('.base'), pDraw = fio?.querySelector<SVGPathElement>('.draw'), tip = fio?.querySelector<SVGCircleElement>('.tip')
+    let fioLen = 0
+    function buildFio() {
+      if (!flow || !fio || !pBase || !pDraw) return
+      const w = flow.clientWidth, h = flow.clientHeight; fio.setAttribute('viewBox', `0 0 ${w} ${h}`)
+      // o fio corre na margem esquerda, fora do texto
+      const content = Math.min(1120, w - 40), gut = (w - content) / 2
+      const cx = gut > 60 ? gut / 2 : Math.max(6, gut * .35), amp = gut > 60 ? Math.min(36, gut / 2 - 8) : 3
+      const n = Math.max(4, Math.round(h / 420)); let d = `M ${cx} 0`
+      for (let i = 1; i <= n; i++) { const py = h * (i - 1) / n, y = h * i / n, dir = i % 2 ? 1 : -1; d += ` C ${cx + amp * dir} ${py + (y - py) * .33}, ${cx + amp * dir} ${py + (y - py) * .66}, ${cx} ${y}` }
+      pBase.setAttribute('d', d); pDraw.setAttribute('d', d); fioLen = pDraw.getTotalLength()
+      pDraw.style.strokeDasharray = String(fioLen); pDraw.style.strokeDashoffset = String(fioLen)
+    }
+    let lastCover = -1, wppOpened = false
+    function onScroll() {
+      const y = scrollY, vh = innerHeight, H = document.documentElement.scrollHeight - vh
+      prog.style.transform = `scaleX(${H > 0 ? y / H : 0})`
+      nav.classList.toggle('solid', y > vh * .55)
+      const q = r!.querySelector('#quote1')
+      if (q) {
+        const b = q.getBoundingClientRect(); const qp = Math.min(1, Math.max(0, (vh * .85 - b.top) / (b.height + vh * .35)))
+        const lit = Math.round(qp * qWords.length); qWords.forEach((w, i) => w.classList.toggle('lit', i < lit))
+      }
+      if (fioLen && flow && pDraw && tip) {
+        const b = flow.getBoundingClientRect(); const fp = Math.min(1, Math.max(0, (vh * .6 - b.top) / b.height))
+        pDraw.style.strokeDashoffset = String(fioLen * (1 - fp))
+        const pt = pDraw.getPointAtLength(fioLen * fp); tip.setAttribute('cx', String(pt.x)); tip.setAttribute('cy', String(pt.y))
+        tip.style.opacity = fp > 0 && fp < 1 ? '1' : '0'
+      }
+      // cartões empilhados: o de trás encolhe e escurece quando o próximo cobre
+      let cover = -1
+      cards.forEach((c, i) => {
+        const nx = cards[i + 1]; if (!nx) { c.style.transform = ''; c.style.filter = ''; return }
+        const a = c.getBoundingClientRect(), b = nx.getBoundingClientRect()
+        const k = Math.min(1, Math.max(0, (a.bottom - b.top) / a.height))
+        c.style.transform = `scale(${1 - k * .06})`; c.style.filter = `brightness(${1 - k * .35})`; if (k > .55) cover = i
+      })
+      if (cover !== lastCover) { if (cover > lastCover) playRef.current('passagem', 400); lastCover = cover }
+      const ap = r!.querySelector<HTMLElement>('#aboutPhoto')
+      if (ap?.parentElement) { const b = ap.parentElement.getBoundingClientRect(); if (b.bottom > 0 && b.top < vh) ap.style.transform = `translateY(${((b.top + b.height / 2 - vh / 2) / vh) * -40}px)` }
+      // WhatsApp flutuante: aparece depois do topo, some em cima do agendamento
+      if (wpp) {
+        const ag = document.getElementById('agendar')?.getBoundingClientRect()
+        const show = y > vh * .9 && !(ag && ag.top < vh * .6 && ag.bottom > vh * .4)
+        wpp.classList.toggle('show', show)
+        if (show && !wppOpened && y > H * .45) { wppOpened = true; wpp.classList.add('open'); setTimeout(() => wpp.classList.remove('open'), 3200) }
+      }
+    }
+    let ticking = false
+    const sc = () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { onScroll(); ticking = false }) } }
+    const rs = () => { buildFio(); onScroll() }
+    addEventListener('scroll', sc, { passive: true }); addEventListener('resize', rs)
+    const t1 = setTimeout(rs, 400); buildFio(); onScroll()
+
+    // especialidades: inclinação leve com o mouse
+    const specEls = Array.from(r.querySelectorAll<HTMLElement>('.spec'))
+    const offs: Array<() => void> = []
+    if (matchMedia('(hover:hover)').matches && !reduce) specEls.forEach(s => {
+      const mv = (e: PointerEvent) => { const b = s.getBoundingClientRect(), x = (e.clientX - b.left) / b.width - .5, yy = (e.clientY - b.top) / b.height - .5; s.style.transform = `perspective(600px) rotateY(${x * 10}deg) rotateX(${-yy * 10}deg) translateY(-4px)` }
+      const lv = () => { s.style.transform = '' }
+      s.addEventListener('pointermove', mv); s.addEventListener('pointerleave', lv)
+      offs.push(() => { s.removeEventListener('pointermove', mv); s.removeEventListener('pointerleave', lv) })
+    })
+    return () => {
+      document.removeEventListener('pointerdown', arm, { capture: true }); io.disconnect()
+      removeEventListener('scroll', sc); removeEventListener('resize', rs); clearTimeout(t1); offs.forEach(f => f())
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // ── respiração guiada (4 s puxa, 4 s segura, 6 s solta, 4 ciclos) ──────
+  const [breath, setBreath] = useState<{ phase: '' | 'in' | 'hold' | 'out' | 'end'; label: string; n: number; cycle: number }>({ phase: '', label: 'Toque', n: 0, cycle: -1 })
+  const bTimers = useRef<ReturnType<typeof setTimeout>[]>([])
+  function bStop() { bTimers.current.forEach(clearTimeout); bTimers.current = []; setBreath({ phase: '', label: 'Toque', n: 0, cycle: -1 }) }
+  function bStep(label: string, phase: 'in' | 'hold' | 'out', secs: number, cycle: number, at: number) {
+    for (let s = 0; s < secs; s++) bTimers.current.push(setTimeout(() => setBreath({ phase, label, n: secs - s, cycle }), (at + s) * 1000))
+  }
+  function bStart() {
+    if (breath.phase) { bStop(); return }
+    play('clique')
+    for (let c = 0; c < 4; c++) { const at = c * 14; bStep('Inspire', 'in', 4, c, at); bStep('Segure', 'hold', 4, c, at + 4); bStep('Solte', 'out', 6, c, at + 8) }
+    bTimers.current.push(setTimeout(() => { setBreath({ phase: 'end', label: 'Muito bem', n: 0, cycle: 4 }); playRef.current('resposta') }, 56000))
+    bTimers.current.push(setTimeout(bStop, 60000))
+  }
+  useEffect(() => () => bTimers.current.forEach(clearTimeout), [])
+
+  // ── galeria arrastável ─────────────────────────────────────────────────
+  const track_ = useRef<HTMLDivElement>(null)
+  const [gi, setGi] = useState(0)
+  const [lightbox, setLightbox] = useState<string | null>(null)
+  const drag = useRef<{ x: number | null; sl: number; moved: boolean }>({ x: null, sl: 0, moved: false })
+  function gUpdate() {
+    const el = track_.current; if (!el) return
+    const shots = Array.from(el.children) as HTMLElement[]; const c = el.scrollLeft + el.clientWidth / 2
+    let best = 0, bd = 1e9
+    shots.forEach((s, i) => {
+      const scx = s.offsetLeft + s.offsetWidth / 2, d = Math.abs(scx - c); if (d < bd) { bd = d; best = i }
+      const img = s.querySelector('img'); if (img) img.style.transform = `translateX(${((scx - c) / el.clientWidth) * -12}%)`
+    })
+    setGi(prev => { if (prev !== best) playRef.current('cartao', 150); return best })
+  }
+  function gGo(i: number) {
+    const el = track_.current; if (!el) return
+    const n = Math.max(0, Math.min(el.children.length - 1, i)); const s = el.children[n] as HTMLElement
+    el.scrollTo({ left: s.offsetLeft - (el.clientWidth - s.offsetWidth) / 2, behavior: 'smooth' })
+  }
+  useEffect(() => {
+    const el = track_.current; if (!el) return
+    const mv = (e: PointerEvent) => { const d = drag.current; if (d.x === null) return; const dx = e.clientX - d.x; if (Math.abs(dx) > 4) d.moved = true; el.scrollLeft = d.sl - dx }
+    const up = () => { const d = drag.current; if (d.x === null) return; d.x = null; el.classList.remove('drag'); gUpdate() }
+    addEventListener('pointermove', mv); addEventListener('pointerup', up)
+    const t = setTimeout(gUpdate, 300)
+    return () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); clearTimeout(t) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // ── depoimentos estilo stories ─────────────────────────────────────────
+  const [si, setSi] = useState(0)
+  const [sPaused, setSPaused] = useState(false)
+  const [storyVis, setStoryVis] = useState(false)
+  const storyRef = useRef<HTMLDivElement>(null)
+  const SD = 7000
+  useEffect(() => {
+    const el = storyRef.current; if (!el) return
+    const o = new IntersectionObserver(([e]) => setStoryVis(e.isIntersecting), { threshold: .35 }); o.observe(el)
+    return () => o.disconnect()
+  }, [])
+  function sGo(d: number) { play('clique'); setSi(p => (p + d + testimonials.length) % testimonials.length); setSPaused(false) }
+  function penSplit(text: string) {
+    // destaca as últimas palavras do depoimento com um traço de caneta
+    const w = text.trim().split(/\s+/); if (w.length < 6) return { a: '', b: text }
+    const k = Math.min(3, Math.floor(w.length / 3)); return { a: w.slice(0, -k).join(' ') + ' ', b: w.slice(-k).join(' ') }
+  }
+
+  // ── agendamento ────────────────────────────────────────────────────────
+  const today = useMemo(() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d }, [])
+  const [mod, setMod] = useState<'online' | 'presencial' | null>(P.online && !P.in_person ? 'online' : !P.online && P.in_person ? 'presencial' : null)
+  const [calView, setCalView] = useState({ y: today.getFullYear(), m: today.getMonth() })
+  const [selDate, setSelDate] = useState<string | null>(null)
+  const [selTime, setSelTime] = useState<string | null>(null)
+  const [taken, setTaken] = useState<string[]>([])
+  const [cn, setCn] = useState(''); const [cp, setCp] = useState(''); const [ce, setCe] = useState(''); const [notes, setNotes] = useState('')
+  const [submitting, setSub] = useState(false)
+  const [bookError, setBookError] = useState('')
+  const [done, setDone] = useState(false)
+  const [calShow, setCalShow] = useState(false)
+  const bkRef = useRef<HTMLDivElement>(null)
+  const [leaves, setLeaves] = useState<React.CSSProperties[]>([])
+
+  useEffect(() => {
+    const el = bkRef.current; if (!el) return
+    const o = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setCalShow(true); o.disconnect() } }, { threshold: .2 }); o.observe(el)
+    return () => o.disconnect()
+  }, [])
+  // os dias entram em cascata quando a seção aparece e a cada troca de mês
+  const [calIn, setCalIn] = useState(false)
+  useEffect(() => {
+    if (!calShow) return
+    setCalIn(false)
+    let r2 = 0
+    const r1 = requestAnimationFrame(() => { r2 = requestAnimationFrame(() => setCalIn(true)) })
+    return () => { cancelAnimationFrame(r1); cancelAnimationFrame(r2) }
+  }, [calView, calShow])
+
+  const availFor = (d: Date) => avail.find(a => a.day_of_week === d.getDay())
+  function isDayBlocked(ds: string) {
+    return agendaBlocks.some(b => {
+      if (b.tipo === 'dia_inteiro') return b.data_inicial === ds
+      if (b.tipo === 'ferias') return ds >= b.data_inicial && ds <= (b.data_final || b.data_inicial)
+      return false
+    })
+  }
+  function slotsFor(ds: string) {
+    const d = new Date(ds + 'T12:00'); const a = availFor(d); if (!a) return []
+    const br = schedBreaks.filter(b => b.weekday === d.getDay())
+    return genSlots(a.start_time, a.end_time, a.slot_minutes).filter(s => {
+      const x = toMin(s)
+      if (agendaBlocks.some(b => b.tipo === 'horario' && b.data_inicial === ds && x >= toMin(b.hora_inicio || '00:00') && x < toMin(b.hora_fim || '23:59'))) return false
+      return !br.some(b => x >= toMin(b.start_time) && x < toMin(b.end_time))
+    })
+  }
+  const demoTaken = (ds: string) => { const seed = ds.split('-').reduce((a, b) => a * 31 + +b, 7); return slotsFor(ds).filter((_, i) => ((seed >> i) & 3) === 0) }
+
+  useEffect(() => {
+    if (!selDate) return
+    if (demo) { setTaken(demoTaken(selDate)); return }
+    supabase.from('appointments').select('appt_time')
+      .eq('professional_id', P.id).eq('appt_date', selDate).in('status', ['pending', 'confirmed'])
+      .then(({ data }) => setTaken((data || []).map(a => a.appt_time.slice(0, 5))))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selDate])
+
+  const daySlots = selDate ? slotsFor(selDate) : []
+  const nowH = new Date().getHours()
+  const isTodaySel = selDate === isoLocal(today)
+  const slotDisabled = (s: string) => taken.includes(s) || (isTodaySel && +s.slice(0, 2) <= nowH)
+
+  // primeiro dia com atendimento (selo do topo)
+  const nextDay = useMemo(() => {
+    for (let i = 0; i < 30; i++) {
+      const d = new Date(today); d.setDate(d.getDate() + i); const ds = isoLocal(d)
+      if (!availFor(d) || isDayBlocked(ds)) continue
+      const free = slotsFor(ds).filter(s => i > 0 || +s.slice(0, 2) > new Date().getHours())
+      if (free.length) return (i === 0 ? 'Hoje' : i === 1 ? 'Amanhã' : d.toLocaleDateString('pt-BR', { weekday: 'long' }).replace(/^./, c => c.toUpperCase()))
+    }
+    return null
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [avail, agendaBlocks, schedBreaks])
+
+  const modDefs = [
+    ...(P.in_person ? [{ k: 'presencial' as const, t: 'Presencial', s: P.clinic_address || P.city || '', pr: P.presential_price, ic: <IcHeart/> }] : []),
+    ...(P.online ? [{ k: 'online' as const, t: 'Online', s: P.online_platform ? 'via ' + P.online_platform : 'por vídeo', pr: P.online_price, ic: <IcMon/> }] : []),
+  ]
+  const md = modDefs.find(x => x.k === mod) || modDefs[0]
+  const stepsOn = [true, !!selDate, !!selTime, done]
+
+  function pickDay(ds: string) {
+    if (both && !mod) { toast('Escolha antes se prefere online ou presencial'); return }
+    setSelDate(ds); setSelTime(null); setBookError(''); play('clique')
+  }
+  function pickTime(s: string) {
+    setSelTime(s); play('clique')
+    setTimeout(() => document.getElementById('pp-form')?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'nearest' }), 350)
+  }
+  function fallLeaves() {
+    if (reduce) return
+    const cs = getComputedStyle(root.current!); const cols = ['--lt', '--p', '--gold', '--pale'].map(v => cs.getPropertyValue(v).trim())
+    setLeaves(Array.from({ length: 34 }, (_, i) => ({
+      left: Math.random() * 100 + '%', background: cols[i % 4], ['--dx' as string]: (Math.random() * 120 - 60) + 'px',
+      ['--r' as string]: (Math.random() * 720 - 360) + 'deg', animationDuration: (1.8 + Math.random() * 1.6) + 's', animationDelay: (Math.random() * .5) + 's',
+    } as React.CSSProperties)))
+  }
+
+  async function handleBook(e: React.FormEvent) {
+    e.preventDefault()
+    if (!selDate || !selTime) return
+    setSub(true); setBookError(''); play('clique')
+    if (demo) {
+      setTimeout(() => { setSub(false); setDone(true); playRef.current('certo'); fallLeaves(); showDone() }, 1100)
+      return
+    }
+    const apptPrice = mod === 'online' ? P.online_price : mod === 'presencial' ? P.presential_price : null
+    const fmtPrice = apptPrice ? brl(apptPrice) : undefined
+    const modalityLabel = mod === 'online' ? 'Online' : mod === 'presencial' ? 'Presencial' : undefined
+    const { data: apptId, error } = await supabase.rpc('book_appointment', {
+      p_professional_id: P.id, p_client_name: cn, p_client_phone: cp,
+      p_client_email: ce || null, p_notes: notes || null,
+      p_appt_date: selDate, p_appt_time: selTime + ':00',
+      p_appointment_type: mod, p_appointment_price: apptPrice,
+    })
+    if (error?.code === '23505') {
+      setTaken(prev => [...prev, selTime]); setSelTime(null)
+      setBookError('Esse horário acabou de ser reservado por outra pessoa. Escolha outro horário.')
+      setSub(false); return
+    }
+    if (!error) {
+      track('booking_completed')
+      if (apptId) {
+        fetch('/api/patients/link-appointment', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ appointment_id: apptId }) }).catch(() => {})
+        fetch('/api/email', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: 'new_booking', appointment_id: apptId, professional_id: P.id, client: cn, phone: cp, date: selDate, time: selTime, notes: notes || undefined, modality: modalityLabel, price: fmtPrice }) })
+        if (ce) {
+          fetch('/api/email', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ type: 'booking_received', appointment_id: apptId, professional_id: P.id, client: cn, professional: P.name, date: selDate, time: selTime, modality: modalityLabel, price: fmtPrice }) })
+        }
+      }
+      setDone(true); play('certo'); fallLeaves(); showDone()
+    } else if (error.message?.includes('LIMITE_BASIC_200')) {
+      setBookError('Esse profissional atingiu o limite de agendamentos deste mês. Entre em contato diretamente pelo WhatsApp para verificar disponibilidade.')
+    } else {
+      setBookError('Não foi possível confirmar o agendamento. Tente novamente ou entre em contato pelo WhatsApp.')
+    }
+    setSub(false)
+  }
+  function showDone() { setTimeout(() => bkRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' }), 60) }
+  function again() {
+    setDone(false); setSelDate(null); setSelTime(null); setCn(''); setCp(''); setCe(''); setNotes(''); setLeaves([])
+    if (both) setMod(null); play('clique')
+  }
+
+  // calendário do mês
+  const first = new Date(calView.y, calView.m, 1), nDays = new Date(calView.y, calView.m + 1, 0).getDate()
+  const canPrev = !(calView.y === today.getFullYear() && calView.m === today.getMonth())
+  const monthLabel = first.toLocaleDateString('pt-BR', { month: 'long' }).replace(/^./, c => c.toUpperCase()) + ' de ' + calView.y
+  const dayAvail = (dt: Date, ds: string) => {
+    if (dt < today || isDayBlocked(ds) || !availFor(dt)) return false
+    const sl = slotsFor(ds); if (+dt === +today) return sl.some(s => +s.slice(0, 2) > nowH)
+    return sl.length > 0
+  }
+
+  const quote = tmpl.quote || 'Cuidar de si mesmo é o primeiro passo para uma vida plena.'
+  const quoteWords = quote.split(' ')
+  const em = new Set([quoteWords.length - 1, Math.max(0, Math.floor(quoteWords.length / 2) - 1)])
+  const marquee = (tmpl.differentials?.items || []).map(d => d.title)
+  const diffItems = tmpl.differentials?.items || []
+  const nameWords = P.name.trim().split(/\s+/)
+  const headline = tmpl.hero.headline || 'Um atendimento profissional pensado para você.'
+  const hlWords = headline.replace(/\.$/, '').split(' ')
+  const hlMarkFrom = Math.max(0, hlWords.length - 2)
+
+  return (
+    <div ref={root} className="pp" style={sectionVars}>
+      <GlobalStyles/>
+      <style>{PREMIUM_CSS}</style>
+      <div id="progress"/>
+
+      {intro !== 'gone' && (
+        <div id="intro" className={intro === 'out' ? 'out' : ''} onClick={() => endIntro(false)} aria-hidden="true">
+          <div className="mono" id="introMono"><Monogram initials={initials} ring="draw"/></div>
+          <div className="nm">
+            {P.name.split('').map((c, i) => <span key={i} style={{ animationDelay: `${.7 + i * .035}s` }}>{c === ' ' ? '\u00a0' : c}</span>)}
+            <small><span style={{ animationDelay: '1.25s' }}>{P.profession}</span></small>
+          </div>
+          <div className="skip">toque para pular</div>
+        </div>
+      )}
+
+      <header className="nav">
+        <a className="brand" href="#topo" aria-label="Início">
+          <span className="m" id="navMono"><Monogram initials={initials} ring="static"/></span>
+          <span><b>{P.name}</b><small>{P.profession}</small></span>
+        </a>
+        <div className="nav-r">
+          <button className="som" id="som" aria-pressed={somUi} aria-label={somUi ? 'Desligar o som da página' : 'Ligar o som da página'} onClick={toggleSom}>
+            <svg className="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6M16 9l6 6"/></svg>
+            <svg className="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>
+          </button>
+          <button className="btn btn-p" onClick={goBook}>Agendar</button>
+        </div>
+      </header>
+
+      <main id="topo">
+        {/* TOPO */}
+        <section className={'hero' + (go ? ' go' : '')} id="hero">
+          <div className="aurora"><i/><i/><i/></div><div className="grain"/>
+          <div className="wrap hero-g">
+            <div>
+              <div className="chips">
+                {[P.city ? [<IcPin key="a"/>, P.city + (P.state ? ', ' + P.state : '')] : null,
+                  P.online ? [<IcMon key="b"/>, 'Online'] : null,
+                  P.in_person ? [<IcHeart key="c"/>, 'Presencial'] : null].filter(Boolean).map((c, i) => (
+                  <span key={i} className="chip" style={{ transitionDelay: `${.15 + i * .09}s` }}>{(c as [React.ReactNode, string])[0]}{(c as [React.ReactNode, string])[1]}</span>
+                ))}
+              </div>
+              <div className="prof">{profLine}</div>
+              <h1>{nameWords.map((w, i) => <span key={i}><span className="mask"><span style={{ transitionDelay: `${i * .12}s` }}>{w}</span></span>{i < nameWords.length - 1 ? ' ' : ''}</span>)}</h1>
+              <p className="hl">{hlWords.slice(0, hlMarkFrom).join(' ')} <span className="mark">{hlWords.slice(hlMarkFrom).join(' ')}</span>.</p>
+              <p className="sub">{tmpl.hero.sub}</p>
+              <div className="ctas">
+                <button className="btn btn-p" onClick={goBook}><span>{tmpl.hero.cta || 'Agendar consulta'}</span><span className="arr"><IcArrow/></span></button>
+                {(wppLink || demo) && <a className="btn btn-l" href={wppLink || '#'} target="_blank" rel="noopener" onClick={openWpp}><span style={{ width: 18, height: 18, display: 'inline-flex' }}><IcWpp/></span>WhatsApp</a>}
+              </div>
+            </div>
+            <div className="photo">
+              <div className="orbit"/>
+              <div className="arch">
+                {P.photo_url
+                  // eslint-disable-next-line @next/next/no-img-element
+                  ? <img src={P.photo_url} alt={'Foto de ' + P.name} decoding="async"/>
+                  : <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', color: 'var(--lt)', fontFamily: 'var(--serif)', fontSize: 96 }}>{initials}</div>}
+              </div>
+              {nextDay && <div className="float f1"><span className="dot"/><div><b>{nextDay}</b><span>próximo dia com horários</span></div></div>}
+              <div className="float f2"><span className="ic"><IcShield/></span><div><b>Sigilo total</b><span>ambiente seguro</span></div></div>
+            </div>
+          </div>
+          <div className="cue"><span/></div>
+        </section>
+
+        {marquee.length > 0 && (
+          <div className="marquee" aria-hidden="true"><div className="t">{[...marquee, ...marquee, ...marquee, ...marquee].map((t, i) => <span key={i}>{t}</span>)}</div></div>
+        )}
+
+        {/* RESPIRE */}
+        {on('breathing') && (
+          <section className="breathe pad" id="respire">
+            <div className="wrap br-g">
+              <div className="rv">
+                <span className="eyebrow">Um minuto para você</span>
+                <h2 className="title">Antes de qualquer coisa, <em>respire comigo.</em></h2>
+                <p className="lead">Quatro segundos para puxar o ar, quatro para segurar e seis para soltar. Toque no círculo e acompanhe o ritmo.</p>
+              </div>
+              <div className="rv">
+                <button className={'bcircle ' + (breath.phase === 'end' ? '' : breath.phase)} onClick={bStart} aria-label="Começar a respiração guiada">
+                  <span className="r"/><span className="r"/><span className="r"/>
+                  <span className="halo"/><span className={'core' + (breath.phase ? '' : ' idle')}/>
+                  <span className="bword">{breath.label}<small>{breath.phase === 'end' ? 'como você está?' : breath.phase ? breath.n : 'para começar'}</small></span>
+                </button>
+                <div className="ticks">{[0, 1, 2, 3].map(i => (
+                  <i key={i}><b style={{ transform: breath.cycle > i ? 'scaleX(1)' : breath.cycle === i ? 'scaleX(1)' : 'scaleX(0)', transition: breath.cycle === i ? 'transform 14s linear' : 'none' }}/></i>
+                ))}</div>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* FRASE */}
+        <section className="quote"><div className="wrap"><p id="quote1">
+          {quoteWords.map((w, i) => <span key={i} className={em.has(i) ? 'em' : ''}>{w}{i < quoteWords.length - 1 ? ' ' : ''}</span>)}
+        </p></div></section>
+
+        <div className="flow" id="flow">
+          <svg id="fio" aria-hidden="true"><path className="base"/><path className="draw"/><circle className="tip" r="5"/></svg>
+
+          {/* SOBRE */}
+          {P.bio && on('about') && (
+            <section className="pad" id="sobre">
+              <div className="wrap about-g">
+                <div className="about-ph rv">
+                  {aboutPhoto
+                    // eslint-disable-next-line @next/next/no-img-element
+                    ? <img id="aboutPhoto" src={aboutPhoto} alt={P.name} loading="lazy" decoding="async"/>
+                    : <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(160deg,var(--md),var(--dk))' }}/>}
+                  <div className="tag"><span className="ic"><IcHeart/></span><div><b>{P.profession}</b>{P.crm_cro_crp && <><br/><small style={{ opacity: .7 }}>{P.crm_cro_crp}</small></>}</div></div>
+                </div>
+                <div>
+                  <span className="eyebrow rv">Sobre mim</span>
+                  <h2 className="title rv">{tmpl.about.title || 'Sobre mim'}</h2>
+                  <p className="bio rv">{P.bio}</p>
+                  <ul className="vals" id="vals">{(tmpl.about.values || []).map(v => <li key={v}><Check/><span>{v}</span></li>)}</ul>
+                  <div className="facts rv" id="facts">
+                    <div className="fact"><b data-count={specs.length}>0</b><span>áreas de atuação</span></div>
+                    <div className="fact"><b data-count={slotMin}>0</b><span>minutos por sessão</span></div>
+                    <div className="fact"><b data-count={both ? 2 : 1}>0</b><span>{both ? 'formatos: online e presencial' : P.online ? 'formato: online' : 'formato: presencial'}</span></div>
+                  </div>
+                </div>
+              </div>
+            </section>
+          )}
+
+          {/* ESPECIALIDADES */}
+          {specs.length > 0 && on('specialties') && (
+            <section className="pad" id="especialidades" style={{ paddingTop: P.bio && on('about') ? 0 : undefined }}>
+              <div className="wrap">
+                <span className="eyebrow rv">Áreas de atuação</span>
+                <h2 className="title rv">{tmpl.specialties.title || 'Áreas de atuação'}</h2>
+                <p className="lead rv">{tmpl.specialties.sub}</p>
+                <div className="specs">
+                  {specs.map((s, i) => (
+                    <div key={s} className="spec rv" style={{ transitionDelay: `${(i % 4) * 80}ms` }}
+                      onClick={e => { const el = e.currentTarget; root.current?.querySelectorAll('.spec.tap').forEach(x => x !== el && x.classList.remove('tap')); el.classList.toggle('tap'); play('item') }}>
+                      <span className="e">{specIcons[s] || tmpl.hero.emoji || '🌱'}</span><b>{s}</b>{SPEC_TXT[s] && <small>{SPEC_TXT[s]}</small>}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+          )}
+
+          {/* DIFERENCIAIS */}
+          {diffItems.length > 0 && on('differentials') && (
+            <section className="pad diff" id="diferenciais" style={{ paddingTop: 0 }}>
+              <div className="wrap">
+                <span className="eyebrow rv">Diferenciais</span>
+                <h2 className="title rv">{tmpl.differentials.title || 'Por que me escolher'}</h2>
+                <p className="lead rv">{tmpl.differentials.sub}</p>
+                <div className="stack">
+                  {diffItems.map((d, i) => (
+                    <article key={d.title} className="card" style={{ ['--i' as string]: i } as React.CSSProperties}>
+                      <span className="lum"/><span className="n">{pad(i + 1)} / {pad(diffItems.length)}</span>
+                      <div className="e">{d.icon}</div><h3>{d.title}</h3><p>{d.desc}</p><span className="big">{i + 1}</span>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            </section>
+          )}
+        </div>
+
+        {/* GALERIA E VÍDEO */}
+        {(gallery.length > 0 || P.intro_video_url) && on('gallery') && (
+          <section className="pad gal" id="galeria">
+            <div className="wrap">
+              <span className="eyebrow rv">O espaço</span>
+              <h2 className="title rv">Um lugar pensado para <em>você ficar à vontade.</em></h2>
+            </div>
+            <div className="track" ref={track_} onScroll={() => requestAnimationFrame(gUpdate)}
+              onPointerDown={e => { if (e.pointerType !== 'mouse') return; drag.current = { x: e.clientX, sl: track_.current!.scrollLeft, moved: false }; track_.current!.classList.add('drag') }}>
+              {P.intro_video_url && (
+                <figure className={'shot video' + (gi === 0 ? ' cur' : '')}>
+                  <video src={P.intro_video_url} autoPlay muted loop playsInline preload="metadata" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }}/>
+                  <figcaption>Vídeo</figcaption>
+                </figure>
+              )}
+              {gallery.map((u, i) => {
+                const idx = i + (P.intro_video_url ? 1 : 0)
+                return (
+                  <figure key={u} className={'shot' + (gi === idx ? ' cur' : '')} onClick={() => { if (drag.current.moved) return; setLightbox(u); play('cartao') }}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={u} alt={'Foto de ' + P.name} loading="lazy" decoding="async"/>
+                  </figure>
+                )
+              })}
+            </div>
+            {(gallery.length + (P.intro_video_url ? 1 : 0)) > 1 && (
+              <div className="gal-nav">
+                <button className="circ" aria-label="Foto anterior" onClick={() => { play('clique'); gGo(gi - 1) }}><IcPrev/></button>
+                <span className="count"><b>{pad(gi + 1)}</b> / {pad(gallery.length + (P.intro_video_url ? 1 : 0))}</span>
+                <button className="circ" aria-label="Próxima foto" onClick={() => { play('clique'); gGo(gi + 1) }}><IcNext/></button>
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* DEPOIMENTOS */}
+        {testimonials.length > 0 && on('testimonials') && (
+          <section className="pad dep" id="depoimentos">
+            <div className="wrap">
+              <span className="eyebrow rv">Depoimentos</span>
+              <h2 className="title rv">O que dizem <em>depois das sessões</em></h2>
+              <div className="story rv" ref={storyRef}
+                onPointerDown={e => { if ((e.target as HTMLElement).closest('button')) return; setSPaused(true) }}
+                onPointerUp={() => setSPaused(false)} onPointerLeave={() => setSPaused(false)} onPointerCancel={() => setSPaused(false)}>
+                <div className="bars">{testimonials.map((_, i) => (
+                  <i key={i} className={i < si ? 'done' : ''}>
+                    {i === si
+                      ? <b key={'b' + si} style={{ animation: storyVis ? `ppfill ${SD}ms linear forwards` : 'none', animationPlayState: sPaused ? 'paused' : 'running' }}
+                          onAnimationEnd={() => setSi(p => (p + 1) % testimonials.length)}/>
+                      : <b/>}
+                  </i>
+                ))}</div>
+                <div className="st-body" key={si}>
+                  {(() => {
+                    const t = testimonials[si]; const { a, b } = penSplit(t.text)
+                    return <div style={{ animation: 'fadeIn .5s ease' }}>
+                      <p className="st-text">“{a}<span className="pen draw">{b}<svg viewBox="0 0 120 40" preserveAspectRatio="none"><path d="M8 22C10 9 52 4 86 6c22 1 32 8 30 16-3 11-44 15-74 13C18 33 4 28 7 19c2-6 12-10 24-12"/></svg></span>”</p>
+                      <div className="who"><i>{(t.name || '•').charAt(0).toUpperCase()}</i>{t.name}</div>
+                    </div>
+                  })()}
+                </div>
+                {testimonials.length > 1 && (
+                  <div className="st-ctl">
+                    <button className="circ" aria-label="Depoimento anterior" onClick={() => sGo(-1)}><IcPrev/></button>
+                    <span className="count"><b>{pad(si + 1)}</b> / {pad(testimonials.length)}</span>
+                    <button className="circ" aria-label="Próximo depoimento" onClick={() => sGo(1)}><IcNext/></button>
+                  </div>
+                )}
+              </div>
+              {demo && <p className="ex-note">Textos de exemplo. Na página real aparecem os depoimentos que a profissional cadastrar em Meu perfil.</p>}
+            </div>
+          </section>
+        )}
+
+        {/* CHAMADA */}
+        <section className="pad cta">
+          <div className="rings"><i/><i/><i/></div>
+          <div className="wrap">
+            <p className="q rv">Dar o primeiro passo já é um jeito de cuidar de você.</p>
+            <button className="btn btn-p rv" onClick={goBook}><span>Escolher meu horário</span><span className="arr"><IcArrow/></span></button>
+          </div>
+        </section>
+
+        {/* AGENDAMENTO */}
+        <section className="pad book" id="agendar">
+          <div className="wrap" style={{ textAlign: 'center' }}>
+            <span className="eyebrow rv">Agendamento</span>
+            <h2 className="title rv">{tmpl.booking.title || 'Agende sua consulta'}</h2>
+            <p className="lead rv" style={{ margin: '0 auto' }}>{tmpl.booking.sub}</p>
+          </div>
+          <div className="wrap">
+            <div className="bk rv" ref={bkRef}>
+              <div className="steps">{stepsOn.map((s, i) => <i key={i} className={s ? 'on' : ''}/>)}</div>
+              {both && (
+                <div>
+                  <p className="lbl">1. Como você prefere</p>
+                  <div className="mods">{modDefs.map(d => (
+                    <button key={d.k} type="button" className="mod" aria-pressed={mod === d.k} onClick={() => { setMod(d.k); play('clique') }}>
+                      <span className="ic">{d.ic}</span><span><b>{d.t}</b><small>{d.s}</small></span>
+                      <span className="pr">{d.pr ? brl(d.pr) : ''}</span>
+                    </button>
+                  ))}</div>
+                </div>
+              )}
+              <div className="cal">
+                <p className="lbl">{both ? '2. ' : '1. '}Escolha o dia</p>
+                <div className="cal-h">
+                  <button type="button" className="circ" aria-label="Mês anterior" disabled={!canPrev}
+                    onClick={() => { if (!canPrev) return; play('clique'); setCalView(v => v.m === 0 ? { y: v.y - 1, m: 11 } : { y: v.y, m: v.m - 1 }) }}><IcPrev/></button>
+                  <b>{monthLabel}</b>
+                  <button type="button" className="circ" aria-label="Próximo mês"
+                    onClick={() => { play('clique'); setCalView(v => v.m === 11 ? { y: v.y + 1, m: 0 } : { y: v.y, m: v.m + 1 }) }}><IcNext/></button>
+                </div>
+                <div className="dows">{['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((d, i) => <span key={i}>{d}</span>)}</div>
+                <div className={'days' + (calIn ? ' show' : '')}>
+                  {Array.from({ length: first.getDay() }, (_, i) => <span key={'e' + i}/>)}
+                  {Array.from({ length: nDays }, (_, i) => {
+                    const d = i + 1, dt = new Date(calView.y, calView.m, d), ds = isoLocal(dt), av = dayAvail(dt, ds)
+                    return <button key={ds} type="button" disabled={!av} onClick={() => pickDay(ds)}
+                      className={'day' + (av ? ' av' : '') + (ds === selDate ? ' sel' : '') + (+dt === +today ? ' today' : '')}
+                      style={{ transitionDelay: `${(d % 7) * 18 + Math.floor(d / 7) * 30}ms` }}>{d}</button>
+                  })}
+                </div>
+              </div>
+              <div className={'reveal-h' + (selDate ? ' open' : '')}><div><div>
+                <p className="lbl">{both ? '3. ' : '2. '}Escolha o horário</p>
+                {selDate && daySlots.length === 0 && <p className="demo-note" style={{ textAlign: 'left' }}>Sem horários neste dia.</p>}
+                <div className="slots" key={selDate || ''}>
+                  {daySlots.map((s, i) => (
+                    <button key={s} type="button" className={'slot in' + (selTime === s ? ' sel' : '')} disabled={slotDisabled(s)}
+                      style={{ animation: `ppslot .4s cubic-bezier(.22,1,.36,1) ${140 + i * 45}ms both` }} onClick={() => pickTime(s)}>{s}</button>
+                  ))}
+                </div>
+              </div></div></div>
+              <div className={'reveal-h' + (selTime ? ' open' : '')} id="pp-form"><div><div>
+                <p className="lbl">{both ? '4. ' : '3. '}Seus dados</p>
+                {selDate && selTime && md && (
+                  <div className="sum"><span className="ic">{md.ic}</span><div>
+                    <b>{new Date(selDate + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })} · {selTime}</b><br/>
+                    {md.t}{md.pr ? ' · ' + brl(md.pr) : ''}</div></div>
+                )}
+                <form onSubmit={handleBook} autoComplete="off">
+                  <div className="fld"><input id="pp-fn" placeholder=" " required value={cn} onChange={e => setCn(e.target.value)}/><label htmlFor="pp-fn">Seu nome</label></div>
+                  <div className="fld"><input id="pp-fp" placeholder=" " inputMode="tel" required value={cp} onChange={e => setCp(e.target.value)}/><label htmlFor="pp-fp">WhatsApp</label></div>
+                  <div className="fld"><input id="pp-fe" placeholder=" " type="email" value={ce} onChange={e => setCe(e.target.value)}/><label htmlFor="pp-fe">E-mail (opcional)</label></div>
+                  <div className="fld"><textarea id="pp-fo" placeholder=" " value={notes} onChange={e => setNotes(e.target.value)}/><label htmlFor="pp-fo">Quer contar algo antes? (opcional)</label></div>
+                  {bookError && <p className="demo-note" style={{ color: '#b42318', marginBottom: 10 }}>{bookError}</p>}
+                  <button className={'btn btn-p confirm' + (submitting ? ' load' : '')} type="submit" disabled={submitting}><span className="t">Confirmar agendamento</span><span className="spin"/></button>
+                  {demo && <p className="demo-note">Página de exemplo: nada é enviado e nenhum horário é reservado.</p>}
+                </form>
+              </div></div></div>
+              <div className={'done' + (done ? ' show' : '')}>
+                <div className="leafs">{leaves.map((s, i) => <i key={i} style={s}/>)}</div>
+                <div>
+                  <svg className="ok" viewBox="0 0 100 100"><circle className="c1" cx="50" cy="50" r="45"/><circle className="c2" cx="50" cy="50" r="45"/><path className="ck" d="M31 51l13 13 26-27"/></svg>
+                  <h3>Pedido enviado!</h3>
+                  {selDate && selTime && <p style={{ color: 'var(--ink)', fontWeight: 700, marginBottom: 6 }}>
+                    {new Date(selDate + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })} · {selTime}{md ? ' · ' + md.t : ''}</p>}
+                  {ce && !demo && <p style={{ marginBottom: 6 }}>Confirmação enviada para {ce}</p>}
+                  <p>{tmpl.booking.confirmMsg || 'Em breve você receberá uma confirmação. Qualquer dúvida, fale pelo WhatsApp.'}</p>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center' }}>
+                    {wppLink && <a className="btn" href={wppLink} target="_blank" rel="noopener" onClick={openWpp} style={{ background: '#25D366', color: '#fff' }}><span style={{ width: 18, height: 18, display: 'inline-flex' }}><IcWpp/></span>Falar no WhatsApp</a>}
+                    <button className="btn btn-p" type="button" onClick={again}>Fazer outro agendamento</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer>
+        <div className="wrap">
+          <div className="giant" id="giant">{P.name.split('').map((c, i) => <span key={i} style={{ transitionDelay: `${i * 45}ms` }}>{c === ' ' ? '\u00a0' : c}</span>)}</div>
+          <div className="ft-g">
+            <div><h4>Atendimento</h4><p>{P.profession}{P.crm_cro_crp ? ' · ' + P.crm_cro_crp : ''}</p>
+              {(P.clinic_name || P.clinic_address || P.city) && <p>{P.clinic_name ? P.clinic_name + ' · ' : ''}{P.clinic_address || [P.city, P.state].filter(Boolean).join(', ')}</p>}
+              {P.clinic_maps_link && <a href={P.clinic_maps_link} target="_blank" rel="noopener"><IcPin/>Ver no mapa</a>}
+            </div>
+            {((P.online && P.online_price) || (P.in_person && P.presential_price)) ? (
+              <div><h4>Valores</h4>
+                {P.online && P.online_price ? <p>Online{P.online_platform ? ' (' + P.online_platform + ')' : ''} · {brl(P.online_price)}</p> : null}
+                {P.in_person && P.presential_price ? <p>Presencial · {brl(P.presential_price)}</p> : null}
+              </div>
+            ) : null}
+            <div><h4>Contato</h4>
+              {(wppLink || demo) && <a href={wppLink || '#'} target="_blank" rel="noopener" onClick={openWpp}><IcWpp/>WhatsApp</a>}
+              {P.instagram && <a href={demo ? '#' : igLink!} target="_blank" rel="noopener" onClick={e => { if (demo) { e.preventDefault(); toast('Na página real, abre o Instagram da profissional') } }}>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/></svg>{P.instagram}</a>}
+            </div>
+          </div>
+          <div className="made"><span>© {new Date().getFullYear()} {P.name}</span><span>{demo ? 'Página de exemplo com dados fictícios · ' : ''}Página criada com Organiza+</span></div>
+        </div>
+      </footer>
+
+      {(wppLink || demo) && <a className="wpp" id="wpp" href={wppLink || '#'} target="_blank" rel="noopener" onClick={openWpp} aria-label="Falar no WhatsApp"><IcWpp/><span>Fale comigo</span></a>}
+
+      <div id="lb" className={lightbox ? 'open' : ''} onClick={() => setLightbox(null)}>
+        <button className="x" aria-label="Fechar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {lightbox && <img src={lightbox} alt=""/>}
+      </div>
+      <div id="toast" className={toastTxt ? 'show' : ''} role="status">{toastTxt}</div>
+    </div>
+  )
+}

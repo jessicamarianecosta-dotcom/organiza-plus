@@ -9,6 +9,8 @@ import { getFont } from '@/lib/fonts'
 import { MapPin, Clock, Monitor, Heart, ArrowRight, Check, ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { format, addDays, startOfDay } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
+import PremiumProfile, { usesPremiumPage } from './Premium'
+import { DEMO_SLUG, demoAllowed, DEMO_PROFILE, DEMO_THEME, DEMO_AVAIL, DEMO_BREAKS } from './demoPsicologia'
 
 // ── WhatsApp SVG icon ──────────────────────────────────────────────────────
 function WppIcon({ size=20 }: { size?: number }) {
@@ -220,7 +222,17 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
     return () => window.removeEventListener('scroll', fn)
   }, [])
 
+  const [isDemo, setIsDemo] = useState(false)
+
   useEffect(() => {
+    // Página de exemplo (só nas prévias): dados fictícios, sem banco.
+    if (slug === DEMO_SLUG && demoAllowed()) {
+      const q = new URLSearchParams(window.location.search).get('tema')
+      setIsDemo(true); setProfile(DEMO_PROFILE)
+      setTh(q && THEMES[q] ? THEMES[q] : DEMO_THEME)
+      setTmpl(getTemplate(DEMO_PROFILE.profession)); setAvail(DEMO_AVAIL); setSchedBreaks(DEMO_BREAKS)
+      setLoading(false); return
+    }
     // Public, unauthenticated page: read from the `public_profiles` view, which
     // only exposes non-sensitive columns at the database level (RLS on the base
     // `profiles` table now restricts SELECT to the owning row only, so a direct
@@ -251,7 +263,7 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
   }, [profile])
 
   useEffect(() => {
-    if (!profile || !selDate) return
+    if (!profile || !selDate || isDemo) return
     supabase.from('appointments').select('appt_time')
       .eq('professional_id', profile.id).eq('appt_date', selDate)
       .in('status', ['pending','confirmed'])
@@ -379,6 +391,13 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
   )
 
   if (!profile) return null
+
+  // Página premium: toda a área de saúde mental (psicólogos, psicoterapeutas,
+  // psicanalistas, psiquiatras e terapeutas). As outras profissões vêm depois.
+  if (tmpl && usesPremiumPage(profile.profession, tmpl.key)) return (
+    <PremiumProfile profile={profile} avail={avail} agendaBlocks={agendaBlocks} schedBreaks={schedBreaks}
+      th={th} tmpl={tmpl.key === 'generic' ? getTemplate('Psicólogo(a)') : tmpl} specIcons={SPEC_ICONS} demo={isDemo}/>
+  )
 
   const wppLink = profile.whatsapp ? `https://wa.me/55${profile.whatsapp.replace(/\D/g,'')}` : null
   // Gallery photo distinct from the hero portrait, used in "Sobre mim" so
