@@ -12,21 +12,14 @@ import type { Palette } from '@/lib/palettes'
 import { getFont } from '@/lib/fonts'
 import { getTemplate } from '@/lib/templates'
 import { GlobalStyles } from '@/lib/ds'
-import { panelForProfession } from '@/lib/panels'
 import { PREMIUM_CSS } from './premiumStyles'
+import { premiumVariant, VARIANT_COPY, PLATE, type PremiumVariant } from './premiumVariants'
 
 type Template = ReturnType<typeof getTemplate>
 
-/**
- * Quem usa a página premium: toda a área de saúde mental. Psicologia,
- * psicoterapia e psicanálise (mesmo grupo do painel de Psicologia),
- * psiquiatria e terapeutas. Terapeuta Ocupacional fica de fora: tem área própria.
- */
+/** Quem usa a página premium: veja premiumVariant() em premiumVariants.ts. */
 export function usesPremiumPage(profession: string | null | undefined, templateKey: string): boolean {
-  const panel = panelForProfession(profession)
-  if (panel === 'psicologia') return true
-  if (panel === 'terapia_ocupacional') return false
-  return templateKey === 'psychologist' || templateKey === 'psychiatrist' || templateKey === 'therapist'
+  return premiumVariant(profession, templateKey) !== null
 }
 
 type Props = {
@@ -37,6 +30,8 @@ type Props = {
   th: Palette
   tmpl: Template
   specIcons: Record<string, string>
+  /** Acabamento da profissão (saúde mental ou nutrição) */
+  variant: PremiumVariant
   /** Página de exemplo: não lê nem grava nada no banco. */
   demo?: boolean
 }
@@ -58,12 +53,6 @@ function genSlots(start: string, end: string, mins: number) {
   return out
 }
 
-const SPEC_TXT: Record<string, string> = {
-  'Ansiedade': 'quando a cabeça não desliga', 'Depressão': 'quando tudo pesa demais', 'TCC': 'ferramentas para o dia a dia',
-  'Relacionamentos': 'vínculos mais leves', 'Autoconhecimento': 'entender o que você sente', 'Burnout': 'cansaço que não passa',
-  'Autoestima': 'voltar a confiar em si', 'Luto': 'atravessar a perda', 'Trauma': 'cuidar do que ficou', 'TDAH': 'foco e organização',
-}
-
 // ── sons (efeitos curtos, só depois do primeiro toque) ─────────────────────
 const SFX: Record<string, number> = { clique: .35, cartao: .32, item: .22, mensagem: .3, resposta: .35, passagem: .22, pouso: .3, certo: .4, liga: .3 }
 
@@ -71,6 +60,7 @@ const SFX: Record<string, number> = { clique: .35, cartao: .32, item: .22, mensa
 const IcPin = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 21s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>
 const IcMon = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
 const IcHeart = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></svg>
+const IcLeaf = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
 const IcShield = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
 const IcArrow = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
 const IcPrev = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="m15 18-6-6 6-6"/></svg>
@@ -92,8 +82,9 @@ function Monogram({ initials, ring }: { initials: string; ring: 'draw' | 'static
 }
 
 // ════════════════════════════════════════════════════════════════════════════
-export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedBreaks, th, tmpl, specIcons, demo }: Props) {
+export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedBreaks, th, tmpl, specIcons, variant, demo }: Props) {
   const root = useRef<HTMLDivElement>(null)
+  const copy = VARIANT_COPY[variant]
   const font = getFont(P.font_style)
   const on = (id: string) => !(P.hidden_sections || []).includes(id)
   const reduce = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -317,6 +308,29 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
   }
   useEffect(() => () => bTimers.current.forEach(clearTimeout), [])
 
+  // ── prato colorido (Nutrição): cada toque coloca uma cor no prato ─────
+  const [plate, setPlate] = useState<string[]>([])
+  const [plateTxt, setPlateTxt] = useState('')
+  const plateT = useRef<ReturnType<typeof setTimeout>[]>([])
+  useEffect(() => () => plateT.current.forEach(clearTimeout), [])
+  function addColor(k: string) {
+    const c = PLATE.find(x => x.k === k)!
+    setPlateTxt(c.txt)
+    if (plate.includes(k)) { play('item'); return }
+    const next = [...plate, k]; setPlate(next)
+    if (next.length === PLATE.length) {
+      plateT.current.push(setTimeout(() => playRef.current('certo'), 450))
+      plateT.current.push(setTimeout(() => setPlateTxt('Prato colorido! Na consulta a gente monta o seu, do seu jeito e com o que você gosta.'), 2600))
+    }
+    else play('item')
+  }
+  function resetPlate() { play('clique'); plateT.current.forEach(clearTimeout); plateT.current = []; setPlate([]); setPlateTxt('') }
+  const wedge = (i: number) => {
+    const n = PLATE.length, a0 = (-90 + i * 360 / n + 1.5) * Math.PI / 180, a1 = (-90 + (i + 1) * 360 / n - 1.5) * Math.PI / 180, r = 70
+    const x0 = 100 + r * Math.cos(a0), y0 = 100 + r * Math.sin(a0), x1 = 100 + r * Math.cos(a1), y1 = 100 + r * Math.sin(a1)
+    return `M100 100 L${x0.toFixed(2)} ${y0.toFixed(2)} A${r} ${r} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)} Z`
+  }
+
   // ── galeria arrastável ─────────────────────────────────────────────────
   const track_ = useRef<HTMLDivElement>(null)
   const [gi, setGi] = useState(0)
@@ -532,7 +546,7 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
   const hlMarkFrom = Math.max(0, hlWords.length - 2)
 
   return (
-    <div ref={root} className="pp" style={sectionVars}>
+    <div ref={root} className={'pp v-' + variant} style={sectionVars}>
       <GlobalStyles/>
       <style>{PREMIUM_CSS}</style>
       <div id="progress"/>
@@ -586,6 +600,7 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
             </div>
             <div className="photo">
               <div className="orbit"/>
+              {variant === 'nutri' && <div className="seeds" aria-hidden="true"><i/><i/><i/><i/></div>}
               <div className="arch">
                 {P.photo_url
                   // eslint-disable-next-line @next/next/no-img-element
@@ -593,7 +608,7 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
                   : <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', color: 'var(--lt)', fontFamily: 'var(--serif)', fontSize: 96 }}>{initials}</div>}
               </div>
               {nextDay && <div className="float f1"><span className="dot"/><div><b>{nextDay}</b><span>próximo dia com horários</span></div></div>}
-              <div className="float f2"><span className="ic"><IcShield/></span><div><b>Sigilo total</b><span>ambiente seguro</span></div></div>
+              <div className="float f2"><span className="ic">{variant === 'nutri' ? <IcLeaf/> : <IcShield/>}</span><div><b>{copy.badge.t}</b><span>{copy.badge.s}</span></div></div>
             </div>
           </div>
           <div className="cue"><span/></div>
@@ -603,8 +618,44 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
           <div className="marquee" aria-hidden="true"><div className="t">{[...marquee, ...marquee, ...marquee, ...marquee].map((t, i) => <span key={i}>{t}</span>)}</div></div>
         )}
 
-        {/* RESPIRE */}
-        {on('breathing') && (
+        {/* PRATO COLORIDO (Nutrição) */}
+        {variant === 'nutri' && on('breathing') && (
+          <section className="plate-s pad" id="prato">
+            <div className="wrap br-g">
+              <div className="rv">
+                <span className="eyebrow">Um minuto para você</span>
+                <h2 className="title">Quantas cores tem <em>o seu prato?</em></h2>
+                <p className="lead">Cada cor de alimento traz nutrientes diferentes. Toque nas cores e monte um prato bem variado.</p>
+              </div>
+              <div className="rv">
+                <div className={'plate' + (plate.length ? ' started' : '') + (plate.length === PLATE.length ? ' full' : '')}>
+                  <span className="halo"/>
+                  <svg viewBox="0 0 200 200" aria-hidden="true">
+                    <circle className="rim" cx="100" cy="100" r="96"/>
+                    <circle className="rim2" cx="100" cy="100" r="82"/>
+                    <g className="wds">
+                      {PLATE.map((c, i) => <path key={'g' + c.k} className="ghost" d={wedge(i)}/>)}
+                      {PLATE.map((c, i) => <path key={c.k} className={'wd' + (plate.includes(c.k) ? ' on' : '')} d={wedge(i)} style={{ fill: c.c }}/>)}
+                    </g>
+                    <circle className="hub" cx="100" cy="100" r="25"/>
+                    <text className="hub-n" x="100" y="103" textAnchor="middle">{plate.length}/{PLATE.length}</text>
+                    <text className="hub-s" x="100" y="115" textAnchor="middle">cores</text>
+                  </svg>
+                </div>
+                <div className="pl-chips">{PLATE.map(c => (
+                  <button key={c.k} type="button" className="pl-chip" aria-pressed={plate.includes(c.k)} style={{ ['--c' as string]: c.c } as React.CSSProperties} onClick={() => addColor(c.k)}>
+                    <i/>{c.t}
+                  </button>
+                ))}</div>
+                <p className="pl-msg" key={plateTxt} aria-live="polite">{plateTxt || 'Comece por qualquer cor.'}</p>
+                {plate.length > 0 && <button type="button" className="pl-reset" onClick={resetPlate}>Montar de novo</button>}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* RESPIRE (saúde mental) */}
+        {variant === 'mente' && on('breathing') && (
           <section className="breathe pad" id="respire">
             <div className="wrap br-g">
               <div className="rv">
@@ -652,7 +703,7 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
                   <ul className="vals" id="vals">{(tmpl.about.values || []).map(v => <li key={v}><Check/><span>{v}</span></li>)}</ul>
                   <div className="facts rv" id="facts">
                     <div className="fact"><b data-count={specs.length}>0</b><span>áreas de atuação</span></div>
-                    <div className="fact"><b data-count={slotMin}>0</b><span>minutos por sessão</span></div>
+                    <div className="fact"><b data-count={slotMin}>0</b><span>{copy.unit}</span></div>
                     <div className="fact"><b data-count={both ? 2 : 1}>0</b><span>{both ? 'formatos: online e presencial' : P.online ? 'formato: online' : 'formato: presencial'}</span></div>
                   </div>
                 </div>
@@ -671,7 +722,7 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
                   {specs.map((s, i) => (
                     <div key={s} className="spec rv" style={{ transitionDelay: `${(i % 4) * 80}ms` }}
                       onClick={e => { const el = e.currentTarget; root.current?.querySelectorAll('.spec.tap').forEach(x => x !== el && x.classList.remove('tap')); el.classList.toggle('tap'); play('item') }}>
-                      <span className="e">{specIcons[s] || tmpl.hero.emoji || '🌱'}</span><b>{s}</b>{SPEC_TXT[s] && <small>{SPEC_TXT[s]}</small>}
+                      <span className="e">{specIcons[s] || tmpl.hero.emoji || '🌱'}</span><b>{s}</b>{copy.specTxt[s] && <small>{copy.specTxt[s]}</small>}
                     </div>
                   ))}
                 </div>
@@ -704,7 +755,7 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
           <section className="pad gal" id="galeria">
             <div className="wrap">
               <span className="eyebrow rv">O espaço</span>
-              <h2 className="title rv">Um lugar pensado para <em>você ficar à vontade.</em></h2>
+              <h2 className="title rv">{copy.galleryTitle[0]}<em>{copy.galleryTitle[1]}</em></h2>
             </div>
             <div className="track" ref={track_} onScroll={() => requestAnimationFrame(gUpdate)}
               onPointerDown={e => { if (e.pointerType !== 'mouse') return; drag.current = { x: e.clientX, sl: track_.current!.scrollLeft, moved: false }; track_.current!.classList.add('drag') }}>
@@ -739,7 +790,7 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
           <section className="pad dep" id="depoimentos">
             <div className="wrap">
               <span className="eyebrow rv">Depoimentos</span>
-              <h2 className="title rv">O que dizem <em>depois das sessões</em></h2>
+              <h2 className="title rv">{copy.depTitle[0]}<em>{copy.depTitle[1]}</em></h2>
               <div className="story rv" ref={storyRef}
                 onPointerDown={e => { if ((e.target as HTMLElement).closest('button')) return; setSPaused(true) }}
                 onPointerUp={() => setSPaused(false)} onPointerLeave={() => setSPaused(false)} onPointerCancel={() => setSPaused(false)}>
@@ -777,7 +828,7 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
         <section className="pad cta">
           <div className="rings"><i/><i/><i/></div>
           <div className="wrap">
-            <p className="q rv">Dar o primeiro passo já é um jeito de cuidar de você.</p>
+            <p className="q rv">{copy.ctaLine}</p>
             <button className="btn btn-p rv" onClick={goBook}><span>Escolher meu horário</span><span className="arr"><IcArrow/></span></button>
           </div>
         </section>
