@@ -116,7 +116,8 @@ h2.title em{font-style:italic;color:var(--p)}
 .go .sub{opacity:1;transform:none;transition-delay:.6s}
 .ctas{display:flex;flex-wrap:wrap;gap:10px}
 .go .ctas{opacity:1;transform:none;transition-delay:.75s}
-.photo{position:relative;justify-self:center;width:min(100%,440px);aspect-ratio:3/4;margin-bottom:-1px}
+.photo{position:relative;justify-self:center;width:min(100%,440px)}
+.frame{position:relative;aspect-ratio:3/4}
 .arch{position:absolute;inset:0;border-radius:999px 999px 28px 28px;overflow:hidden;clip-path:inset(100% 0 0 0 round 999px 999px 28px 28px);transition:clip-path 1.4s var(--ease2) .2s;background:var(--md)}
 .go .arch{clip-path:inset(0 0 0 0 round 999px 999px 28px 28px)}
 .arch img{width:100%;height:100%;object-fit:cover;object-position:50% 15%;transform:scale(1.18);transition:transform 2.6s var(--ease) .2s}
@@ -124,12 +125,13 @@ h2.title em{font-style:italic;color:var(--p)}
 .arch::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,color-mix(in srgb,var(--dk) 55%,transparent),transparent 40%)}
 .orbit{position:absolute;inset:-14px;border-radius:999px 999px 36px 36px;border:1px solid color-mix(in srgb,var(--lt) 35%,transparent);opacity:0;transition:opacity 1s 1.2s}
 .go .orbit{opacity:1}
-.float{position:absolute;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:16px;background:rgba(247,244,236,.94);color:var(--ink);box-shadow:0 18px 40px -16px rgba(0,0,0,.5);font-size:13px;line-height:1.25;opacity:0;transform:translateY(14px) scale(.95);transition:.8s var(--ease)}
+/* os selos ficam numa fileira embaixo da foto, nunca em cima da pessoa */
+.floats{position:relative;z-index:2;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:20px}
+.float{position:relative;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:16px;background:rgba(247,244,236,.94);color:var(--ink);box-shadow:0 18px 40px -16px rgba(0,0,0,.5);font-size:13px;line-height:1.25;opacity:0;transform:translateY(14px) scale(.95);transition:.8s var(--ease)}
 .float b{display:block;font-size:14px}
 .go .float{opacity:1;transform:none}
-.f1{left:-12px;bottom:56px;transition-delay:1.3s!important;animation:bob 6s ease-in-out 2.4s infinite}
-.f2{right:-10px;top:26%;transition-delay:1.5s!important;animation:bob 7s ease-in-out 3s infinite reverse}
-@media(min-width:900px){.f1{left:-40px}.f2{right:-34px}}
+.f1{transition-delay:1.3s!important;animation:bob 6s ease-in-out 2.4s infinite}
+.f2{transition-delay:1.5s!important;animation:bob 7s ease-in-out 3s infinite reverse}
 @keyframes bob{50%{translate:0 -7px}}
 .dot{width:9px;height:9px;border-radius:50%;background:#2fbf6a;box-shadow:0 0 0 0 rgba(47,191,106,.6);animation:ping 2s infinite;flex:none}
 @keyframes ping{70%{box-shadow:0 0 0 9px rgba(47,191,106,0)}100%{box-shadow:0 0 0 0 rgba(47,191,106,0)}}
@@ -188,8 +190,9 @@ h2.title em{font-style:italic;color:var(--p)}
 @media(min-width:900px){.about-g{grid-template-columns:.9fr 1.1fr;gap:70px}}
 .about-ph{position:relative;border-radius:28px;overflow:hidden;aspect-ratio:4/5;box-shadow:0 40px 80px -40px color-mix(in srgb,var(--dk) 55%,transparent)}
 .about-ph img{position:absolute;inset:-8% 0;width:100%;height:116%;object-fit:cover;object-position:50% 30%;will-change:transform}
-.about-ph .tag{position:absolute;left:14px;bottom:14px;right:14px;background:color-mix(in srgb,var(--dk) 78%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:var(--onDk);border-radius:18px;padding:14px 16px;display:flex;align-items:center;gap:12px}
-.about-ph .tag .ic{background:color-mix(in srgb,var(--lt) 18%,transparent);color:var(--lt)}
+.about-col{position:relative}
+.about-col .tag{margin-top:12px;background:var(--dk);color:var(--onDk);border-radius:18px;padding:14px 16px;display:flex;align-items:center;gap:12px}
+.about-col .tag .ic{background:color-mix(in srgb,var(--lt) 18%,transparent);color:var(--lt)}
 .bio{font-size:16.5px;color:color-mix(in srgb,var(--ink) 85%,#fff);margin:6px 0 24px}
 .vals{list-style:none;display:grid;gap:12px}
 .vals li{display:flex;align-items:center;gap:12px;font-weight:700;font-size:15px}
@@ -490,7 +493,6 @@ h2.title em{font-style:italic;color:var(--p)}
 .v-treino .orbit{inset:0;border:0;border-radius:0;background:var(--p);clip-path:polygon(10% 0,100% 0,90% 100%,0 100%);transform:translate(16px,16px);opacity:0;transition:opacity .8s 1.2s,transform 1s var(--ease) 1.2s}
 .v-treino .hero.go .orbit{opacity:.85;transform:translate(12px,12px)}
 .v-treino .arch::after{background:linear-gradient(0deg,color-mix(in srgb,var(--dk) 50%,transparent),transparent 35%)}
-.v-treino .f1{left:-4px}
 .v-treino .float{border-radius:12px}
 .v-treino h2.title{font-family:var(--sans);font-weight:800;letter-spacing:-.035em;line-height:1.02}
 .v-treino h2.title em{font-style:normal}

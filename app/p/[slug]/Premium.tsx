@@ -240,7 +240,8 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
     function onScroll() {
       const y = scrollY, vh = innerHeight, H = document.documentElement.scrollHeight - vh
       prog.style.transform = `scaleX(${H > 0 ? y / H : 0})`
-      nav.classList.toggle('solid', y > vh * .55)
+      // fundo sólido assim que a página rola, para o nome do menu não embolar com o texto do topo
+      nav.classList.toggle('solid', y > 12)
       const q = r!.querySelector('#quote1')
       if (q) {
         const b = q.getBoundingClientRect(); const qp = Math.min(1, Math.max(0, (vh * .85 - b.top) / (b.height + vh * .35)))
@@ -615,6 +616,7 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
               </div>
             </div>
             <div className="photo">
+              <div className="frame">
               <div className="orbit"/>
               {variant === 'nutri' && <div className="seeds" aria-hidden="true"><i/><i/><i/><i/></div>}
               <div className="arch">
@@ -623,8 +625,12 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
                   ? <img src={P.photo_url} alt={'Foto de ' + P.name} decoding="async"/>
                   : <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', color: 'var(--lt)', fontFamily: 'var(--serif)', fontSize: 96 }}>{initials}</div>}
               </div>
+              </div>
+              {/* os selos ficam embaixo da foto, nunca em cima da pessoa */}
+              <div className="floats">
               {nextDay && <div className="float f1"><span className="dot"/><div><b>{nextDay}</b><span>próximo dia com horários</span></div></div>}
               <div className="float f2"><span className="ic">{variant === 'nutri' ? <IcLeaf/> : variant === 'treino' ? <IcBolt/> : <IcShield/>}</span><div><b>{copy.badge.t}</b><span>{copy.badge.s}</span></div></div>
+              </div>
             </div>
           </div>
           <div className="cue"><span/></div>
@@ -736,11 +742,13 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
           {P.bio && on('about') && (
             <section className="pad" id="sobre">
               <div className="wrap about-g">
-                <div className="about-ph rv">
+                <div className="about-col rv">
+                <div className="about-ph">
                   {aboutPhoto
                     // eslint-disable-next-line @next/next/no-img-element
                     ? <img id="aboutPhoto" src={aboutPhoto} alt={P.name} loading="lazy" decoding="async"/>
                     : <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(160deg,var(--md),var(--dk))' }}/>}
+                </div>
                   <div className="tag"><span className="ic"><IcHeart/></span><div><b>{P.profession}</b>{P.crm_cro_crp && <><br/><small style={{ opacity: .7 }}>{P.crm_cro_crp}</small></>}</div></div>
                 </div>
                 <div>
