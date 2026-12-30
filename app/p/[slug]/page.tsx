@@ -13,11 +13,13 @@ import PremiumProfile from './Premium'
 import { premiumVariant } from './premiumVariants'
 import { DEMO_SLUG, demoAllowed, DEMO_PROFILE, DEMO_THEME, DEMO_AVAIL, DEMO_BREAKS } from './demoPsicologia'
 import { DEMO_NUTRI_SLUG, DEMO_NUTRI_PROFILE, DEMO_NUTRI_THEME, DEMO_NUTRI_AVAIL, DEMO_NUTRI_BREAKS } from './demoNutricao'
+import { DEMO_PERSONAL_SLUG, DEMO_PERSONAL_PROFILE, DEMO_PERSONAL_THEME, DEMO_PERSONAL_AVAIL, DEMO_PERSONAL_BREAKS } from './demoPersonal'
 
 // Páginas de exemplo (só nas prévias): dados fictícios, sem banco.
 const DEMOS: Record<string, { profile: typeof DEMO_PROFILE; theme: typeof DEMO_THEME; avail: typeof DEMO_AVAIL; breaks: typeof DEMO_BREAKS }> = {
   [DEMO_SLUG]: { profile: DEMO_PROFILE, theme: DEMO_THEME, avail: DEMO_AVAIL, breaks: DEMO_BREAKS },
   [DEMO_NUTRI_SLUG]: { profile: DEMO_NUTRI_PROFILE, theme: DEMO_NUTRI_THEME, avail: DEMO_NUTRI_AVAIL, breaks: DEMO_NUTRI_BREAKS },
+  [DEMO_PERSONAL_SLUG]: { profile: DEMO_PERSONAL_PROFILE, theme: DEMO_PERSONAL_THEME, avail: DEMO_PERSONAL_AVAIL, breaks: DEMO_PERSONAL_BREAKS },
 }
 
 // ── WhatsApp SVG icon ──────────────────────────────────────────────────────
@@ -188,7 +190,7 @@ const SPEC_ICONS: Record<string,string> = {
   'Propósito':'🌟','Mindset':'🧠','Propósito de Vida':'🌟','Tomada de Decisão':'🎲',
   'Personal Trainer':'💪','Musculação':'🏋️','Funcional':'⚡',
   'Cardio':'🏃','CrossFit':'🔥','Esportes':'⚽','Natação':'🏊',
-  'Performance':'🏆','Condicionamento Físico':'🏅',
+  'Performance':'🏆','Condicionamento Físico':'🏅','Mobilidade':'🤸','Corrida':'👟','Saúde e Bem-estar':'💚',
   'Consultoria':'💼','Atendimento Personalizado':'🤝','Excelência':'⭐',
 }
 
@@ -402,13 +404,16 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
   if (!profile) return null
 
   // Página premium: saúde mental (psicólogos, psicoterapeutas, psicanalistas,
-  // psiquiatras e terapeutas) e Nutrição (nutricionistas e nutrólogos).
+  // psiquiatras e terapeutas), Nutrição (nutricionistas e nutrólogos) e
+  // Personal (personal trainers e educadores físicos).
   // As outras profissões continuam na página clássica por enquanto.
   const pv = tmpl ? premiumVariant(profile.profession, tmpl.key) : null
   if (tmpl && pv) return (
     <PremiumProfile profile={profile} avail={avail} agendaBlocks={agendaBlocks} schedBreaks={schedBreaks}
       th={th} variant={pv} specIcons={SPEC_ICONS} demo={isDemo}
-      tmpl={pv === 'nutri' ? (tmpl.key === 'nutritionist' ? tmpl : getTemplate('Nutricionista')) : tmpl.key === 'generic' ? getTemplate('Psicólogo(a)') : tmpl}/>
+      tmpl={pv === 'nutri' ? (tmpl.key === 'nutritionist' ? tmpl : getTemplate('Nutricionista'))
+        : pv === 'treino' ? (tmpl.key === 'fitness' ? tmpl : getTemplate('Personal Trainer'))
+        : tmpl.key === 'generic' ? getTemplate('Psicólogo(a)') : tmpl}/>
   )
 
   const wppLink = profile.whatsapp ? `https://wa.me/55${profile.whatsapp.replace(/\D/g,'')}` : null
