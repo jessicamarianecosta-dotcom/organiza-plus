@@ -671,7 +671,7 @@ h2.title em{font-style:italic;color:var(--p)}
 .v-fala .float{border-radius:20px 20px 20px 6px}
 .v-fala .marquee{background:var(--p);transform:rotate(-1deg) scale(1.03)}
 .v-fala .marquee span{font-family:var(--sans);font-style:normal;font-weight:800;font-size:17px}
-.v-fala .marquee span::after{content:"“ ”";font-family:var(--serif);opacity:.7}
+.v-fala .marquee span::after{content:"•";opacity:.7}
 .v-fala .card{border-radius:26px 26px 26px 8px}
 .v-fala .spec{border-radius:22px 22px 22px 6px}
 .v-fala .quote p{font-family:var(--sans);font-weight:800;letter-spacing:-.03em}
