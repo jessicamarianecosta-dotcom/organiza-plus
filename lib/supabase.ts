@@ -264,6 +264,8 @@ export type Patient = {
   physio_functional_limitations: string | null
   physio_habitual_activities: string | null
   physio_treatment_objectives: string | null
+  physio_manual_cautions: string[] | null
+  physio_manual_cautions_notes: string | null
   // Responsável/representante legal — genérico, usado por qualquer painel pediátrico
   guardian_name: string | null
   guardian_phone: string | null
@@ -1044,6 +1046,51 @@ export type FunctionalTest = {
   unit: string | null
   scale_used: string | null
   result: string | null
+  notes: string | null
+  created_at: string
+}
+
+export type PosturalEvaluation = {
+  id: string
+  patient_id: string
+  professional_id: string
+  evaluation_date: string
+  anterior_view: string | null
+  lateral_view: string | null
+  posterior_view: string | null
+  head_neck: string | null
+  shoulders: string | null
+  spine: string | null
+  pelvis: string | null
+  knees_feet: string | null
+  clinical_notes: string | null
+  created_at: string
+  updated_at: string
+}
+
+export type PosturalImage = {
+  id: string
+  patient_id: string
+  professional_id: string
+  evaluation_id: string | null
+  view: 'frente' | 'lado_direito' | 'lado_esquerdo' | 'costas' | 'outro'
+  storage_path: string
+  file_size_bytes: number
+  taken_at: string
+  notes: string | null
+  created_at: string
+}
+
+export type ManualIntervention = {
+  id: string
+  patient_id: string
+  professional_id: string
+  session_date: string
+  region: string
+  segment: string | null
+  technique: string
+  side: 'direito' | 'esquerdo' | 'bilateral' | 'central' | null
+  patient_response: string | null
   notes: string | null
   created_at: string
 }

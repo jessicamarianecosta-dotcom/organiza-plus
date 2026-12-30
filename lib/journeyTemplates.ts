@@ -7,6 +7,7 @@ export type JourneyActivityKey =
   | 'reflection' | 'practice_log' | 'task_log' | 'photo_log' | 'weight_log'
   | 'pain_checkin' | 'performance_checkin' | 'audio_log' | 'video_log'
   | 'file_log' | 'symptom_log' | 'question_log' | 'health_checkin' | 'behavior_log'
+  | 'post_session_checkin'
 
 export type JourneyActivityDef = {
   key: JourneyActivityKey
@@ -90,6 +91,15 @@ export const ACTIVITY_DEFS: Record<JourneyActivityKey, JourneyActivityDef> = {
       { key: 'photo', label: 'Foto (opcional)', type: 'photo' },
     ],
   },
+  post_session_checkin: {
+    key: 'post_session_checkin', label: 'Depois da sessão', icon: '🌀',
+    fields: [
+      { key: 'pain', label: 'Como está a dor agora? (0 a 10)', type: 'number' },
+      { key: 'stiffness', label: 'Sentiu o corpo rígido ou dolorido depois? Onde?', type: 'textarea' },
+      { key: 'movement', label: 'O movimento ficou melhor, igual ou pior?', type: 'text' },
+      { key: 'note', label: 'Mais alguma coisa que você notou? (opcional)', type: 'textarea' },
+    ],
+  },
   performance_checkin: {
     key: 'performance_checkin', label: 'Desempenho em atividade', icon: '🎯',
     fields: [
@@ -154,7 +164,7 @@ export const ACTIVITY_DEFS: Record<JourneyActivityKey, JourneyActivityDef> = {
 export const PROFESSION_TEMPLATES: Record<string, { label: string; activities: JourneyActivityKey[] }> = {
   nutricao:            { label: 'Nutrição',            activities: ['meal_log', 'water_log', 'weight_log', 'task_log'] },
   psicologia:          { label: 'Psicologia',          activities: ['reflection', 'homework', 'mood_log'] },
-  fisioterapia:        { label: 'Fisioterapia',        activities: ['exercise_log', 'pain_checkin', 'task_log', 'photo_log'] },
+  fisioterapia:        { label: 'Fisioterapia, quiropraxia e osteopatia', activities: ['exercise_log', 'pain_checkin', 'post_session_checkin', 'task_log', 'photo_log'] },
   personal:            { label: 'Educação física / Personal', activities: ['exercise_log', 'photo_log', 'task_log'] },
   fonoaudiologia:      { label: 'Fonoaudiologia',       activities: ['practice_log', 'performance_checkin', 'audio_log', 'photo_log', 'task_log'] },
   psicopedagogia:      { label: 'Psicopedagogia',       activities: ['task_log', 'homework'] },
@@ -170,7 +180,7 @@ export function professionToTemplateKey(profession: string | null | undefined): 
   const p = (profession || '').toLowerCase()
   if (p.includes('nutri') || p.includes('nutrólog') || p.includes('nutrolog')) return 'nutricao'
   if (p.includes('psicólog') || p.includes('psicolog')) return 'psicologia'
-  if (p.includes('fisioterap')) return 'fisioterapia'
+  if (p.includes('fisioterap') || p.includes('quiropra') || p.includes('osteopat')) return 'fisioterapia'
   if (p.includes('educador físico') || p.includes('personal') || p.includes('educador fisico')) return 'personal'
   if (p.includes('fono')) return 'fonoaudiologia'
   if (p.includes('psicopedagog')) return 'psicopedagogia'

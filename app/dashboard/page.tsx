@@ -187,7 +187,7 @@ function DashboardContent() {
           supabase.from('treatment_plans').select('id', { count:'exact', head:true }).eq('professional_id', user.id).eq('status','active'),
           supabase.from('workout_plans').select('id', { count:'exact', head:true }).eq('professional_id', user.id).eq('status','active'),
           supabase.from('workout_session_logs').select('id', { count:'exact', head:true }).eq('professional_id', user.id).gte('performed_at', recentSince),
-          supabase.from('journey_entries').select('id, journeys!inner(professional_id)', { count:'exact', head:true }).eq('journeys.professional_id', user.id).in('type_key', ['pain_checkin','task_log']).gte('entry_date', recentSince),
+          supabase.from('journey_entries').select('id, journeys!inner(professional_id)', { count:'exact', head:true }).eq('journeys.professional_id', user.id).in('type_key', ['pain_checkin','post_session_checkin','task_log']).gte('entry_date', recentSince),
           supabase.from('journeys').select('patient_id').eq('professional_id', user.id).eq('status','active'),
           supabase.from('workout_session_logs').select('patient_id').eq('professional_id', user.id).gte('performed_at', inactiveSince),
           supabase.from('journey_entries').select('journeys!inner(professional_id, patient_id)').eq('journeys.professional_id', user.id).gte('entry_date', inactiveSince),
@@ -2043,7 +2043,7 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
       {/* Info form */}
       <form onSubmit={save} style={{ background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, padding:24, marginBottom:20 }}>
         <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16 }}>
-          {[['name','Nome completo','Dra. Ana Beatriz Silva'],['crm','CRM / CRO / CRP','CRP 06/12345'],['whatsapp','WhatsApp','(11) 99999-9999'],['instagram','Instagram','@usuario'],['city','Cidade','São Paulo'],['state','Estado','SP']].map(([k,l,p])=>(
+          {[['name','Nome completo','Dra. Ana Beatriz Silva'],['crm','Registro profissional (CRM, CRP, CRO, CREFITO...)','CRP 06/12345'],['whatsapp','WhatsApp','(11) 99999-9999'],['instagram','Instagram','@usuario'],['city','Cidade','São Paulo'],['state','Estado','SP']].map(([k,l,p])=>(
             <div key={k}>
               <label style={{ display:'block', fontSize:13, fontWeight:600, color:T.dark, marginBottom:6 }}>{l}</label>
               <InputF value={(form as any)[k]} onChange={(v:string)=>upd(k,v)} placeholder={p} maxLen={k==='state'?2:undefined}/>

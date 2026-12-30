@@ -14,12 +14,14 @@ import { premiumVariant } from './premiumVariants'
 import { DEMO_SLUG, demoAllowed, DEMO_PROFILE, DEMO_THEME, DEMO_AVAIL, DEMO_BREAKS } from './demoPsicologia'
 import { DEMO_NUTRI_SLUG, DEMO_NUTRI_PROFILE, DEMO_NUTRI_THEME, DEMO_NUTRI_AVAIL, DEMO_NUTRI_BREAKS } from './demoNutricao'
 import { DEMO_PERSONAL_SLUG, DEMO_PERSONAL_PROFILE, DEMO_PERSONAL_THEME, DEMO_PERSONAL_AVAIL, DEMO_PERSONAL_BREAKS } from './demoPersonal'
+import { DEMO_FISIO_SLUG, DEMO_FISIO_PROFILE, DEMO_FISIO_THEME, DEMO_FISIO_AVAIL, DEMO_FISIO_BREAKS } from './demoFisio'
 
 // Páginas de exemplo (só nas prévias): dados fictícios, sem banco.
 const DEMOS: Record<string, { profile: typeof DEMO_PROFILE; theme: typeof DEMO_THEME; avail: typeof DEMO_AVAIL; breaks: typeof DEMO_BREAKS }> = {
   [DEMO_SLUG]: { profile: DEMO_PROFILE, theme: DEMO_THEME, avail: DEMO_AVAIL, breaks: DEMO_BREAKS },
   [DEMO_NUTRI_SLUG]: { profile: DEMO_NUTRI_PROFILE, theme: DEMO_NUTRI_THEME, avail: DEMO_NUTRI_AVAIL, breaks: DEMO_NUTRI_BREAKS },
   [DEMO_PERSONAL_SLUG]: { profile: DEMO_PERSONAL_PROFILE, theme: DEMO_PERSONAL_THEME, avail: DEMO_PERSONAL_AVAIL, breaks: DEMO_PERSONAL_BREAKS },
+  [DEMO_FISIO_SLUG]: { profile: DEMO_FISIO_PROFILE, theme: DEMO_FISIO_THEME, avail: DEMO_FISIO_AVAIL, breaks: DEMO_FISIO_BREAKS },
 }
 
 // ── WhatsApp SVG icon ──────────────────────────────────────────────────────
@@ -172,6 +174,7 @@ const SPEC_ICONS: Record<string,string> = {
   'Ortopedia':'🦴','Neurológica':'🧠','Pós-operatório':'🏥','Pilates':'🤸',
   'RPG':'🧘','Estética':'✨','Respiratória':'🫁','Pediatria':'👶',
   'Geriatria':'👴','Dor Crônica':'💊','Reabilitação':'🔄',
+  'Coluna e Quiropraxia':'🦴','Quiropraxia':'🦴','Osteopatia':'🤲','Esportiva':'🏃','Coluna':'🦴',
   'Prevenção de Lesões':'🛡️','Equilíbrio Postural':'⚖️',
   'Clínica Geral':'⚕️','Cardiologia':'❤️','Dermatologia':'🌸','Endocrinologia':'🧬',
   'Ginecologia':'🌺','Saúde Preventiva':'🛡️','Check-up':'📋','Doenças Crônicas':'💊',
@@ -405,7 +408,8 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
 
   // Página premium: saúde mental (psicólogos, psicoterapeutas, psicanalistas,
   // psiquiatras e terapeutas), Nutrição (nutricionistas e nutrólogos) e
-  // Personal (personal trainers e educadores físicos).
+  // Personal (personal trainers e educadores físicos) e Fisioterapia
+  // (fisioterapeutas, quiropraxistas e osteopatas).
   // As outras profissões continuam na página clássica por enquanto.
   const pv = tmpl ? premiumVariant(profile.profession, tmpl.key) : null
   if (tmpl && pv) return (
@@ -413,6 +417,7 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
       th={th} variant={pv} specIcons={SPEC_ICONS} demo={isDemo}
       tmpl={pv === 'nutri' ? (tmpl.key === 'nutritionist' ? tmpl : getTemplate('Nutricionista'))
         : pv === 'treino' ? (tmpl.key === 'fitness' ? tmpl : getTemplate('Personal Trainer'))
+        : pv === 'fisio' ? (tmpl.key === 'physiotherapist' ? tmpl : getTemplate('Fisioterapeuta'))
         : tmpl.key === 'generic' ? getTemplate('Psicólogo(a)') : tmpl}/>
   )
 
