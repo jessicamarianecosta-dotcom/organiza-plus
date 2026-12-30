@@ -11,7 +11,8 @@ import { ptBR } from 'date-fns/locale'
 type Task     = { id:string; title:string; done:boolean; priority:'low'|'normal'|'high'; due_date:string|null }
 type Note     = { id:string; content:string; color:string; updated_at:string }
 type Reminder = { id:string; title:string; remind_at:string; done:boolean }
-type Appt     = { id:string; appt_date:string; appt_time:string; client_name:string; status:string }
+type Appt     = { id:string; appt_date:string; appt_time:string; client_name:string; status:string; service_name?:string|null }
+type Svc      = { id:string; name:string; price:number|null; duration_minutes:number|null; modality:'presencial'|'online'|'ambos'|null }
 
 const STATUS_OPTIONS: [string,string][] = [
   ['pending','Pendente'], ['confirmed','Confirmado'], ['completed','Concluído'],
@@ -77,6 +78,8 @@ export default function AgendaPage() {
   const [apptTime, setApptTime]   = useState('')
   const [apptType, setApptType]   = useState<''|'online'|'presencial'>('')
   const [apptNotes, setApptNotes] = useState('')
+  const [apptServiceId, setApptServiceId] = useState('')
+  const [services, setServices] = useState<Svc[]>([])
   const [apptRecur, setApptRecur] = useState(false)
   const [apptRecurWeeks, setApptRecurWeeks] = useState('4')
   const [apptRecurResult, setApptRecurResult] = useState('')
@@ -100,13 +103,14 @@ export default function AgendaPage() {
     ).catch(() => ({ data: null }))
     if (!profile) { router.push('/onboarding'); return }
     setProfId(profile.id)
-    const [{ data:tk },{ data:no },{ data:rm },{ data:wl }] = await Promise.all([
+    const [{ data:tk },{ data:no },{ data:rm },{ data:wl },{ data:sv }] = await Promise.all([
       supabase.from('tasks').select('*').eq('user_id',user.id).order('created_at',{ascending:false}),
       supabase.from('notes').select('*').eq('user_id',user.id).order('updated_at',{ascending:false}),
       supabase.from('reminders').select('*').eq('user_id',user.id).order('remind_at'),
       supabase.from('waitlist').select('*').eq('professional_id',user.id).eq('status','waiting').order('created_at'),
+      supabase.from('services').select('id,name,price,duration_minutes,modality').eq('professional_id',user.id).eq('active',true).order('sort_order'),
     ])
-    setTasks(tk||[]); setNotes(no||[]); setRem(rm||[]); setWaitlist(wl||[])
+    setTasks(tk||[]); setNotes(no||[]); setRem(rm||[]); setWaitlist(wl||[]); setServices((sv||[]) as Svc[])
     setLoading(false)
   }, [router])
 
@@ -186,7 +190,7 @@ export default function AgendaPage() {
     let cancelled = false
     ;(async () => {
       const { data } = await supabase.from('appointments')
-        .select('id,appt_date,appt_time,client_name,status')
+        .select('id,appt_date,appt_time,client_name,status,service_name')
         .eq('professional_id', profId)
         .gte('appt_date', format(start,'yyyy-MM-dd'))
         .lte('appt_date', format(end,'yyyy-MM-dd'))
@@ -296,7 +300,7 @@ export default function AgendaPage() {
   function getDayAppts(d:Date) { const ds=format(d,'yyyy-MM-dd'); return appts.filter(a=>a.appt_date===ds) }
 
   function openApptModal() {
-    setApptName(''); setApptPhone(''); setApptNotes(''); setApptType(''); setApptError('')
+    setApptName(''); setApptPhone(''); setApptNotes(''); setApptType(''); setApptServiceId(''); setApptError('')
     setApptDate(selDay ? format(selDay,'yyyy-MM-dd') : format(new Date(),'yyyy-MM-dd'))
     setApptTime('')
     setShowApptModal(true)
@@ -325,10 +329,12 @@ export default function AgendaPage() {
         appt_date: dateStr,
         appt_time: normTime,
         appointment_type: apptType || null,
+        service_id: apptServiceId || null,
+        service_name: services.find(sv=>sv.id===apptServiceId)?.name || null,
         notes: apptNotes.trim() || null,
         status: 'confirmed',
         recurrence_group_id: recurGroupId,
-      }).select('id,appt_date,appt_time,client_name,status').single()
+      }).select('id,appt_date,appt_time,client_name,status,service_name').single()
       if (error) { skipped++; continue }
       created++
       if (data) { if (!firstRow) firstRow = data as Appt; setAppts(p=>[...p, data as Appt]) }
@@ -622,6 +628,7 @@ export default function AgendaPage() {
                       </div>
                       <div style={{ flex:1 }}>
                         <p style={{ fontWeight:600, fontSize:14, color:T.dark, margin:0 }}>{a.client_name}</p>
+                        {a.service_name && <p style={{ fontSize:12, color:T.muted, margin:'2px 0 0' }}>{a.service_name}</p>}
                       </div>
                       <select value={a.status} onChange={e=>updateApptStatus(a.id, e.target.value)}
                         style={{ fontSize:11, fontWeight:700, padding:'4px 8px', borderRadius:T.r100, background:`${(sc[a.status]||T.sage)}18`, color:sc[a.status]||T.sage, border:'none', cursor:'pointer', fontFamily:T.fontSans }}>
@@ -806,6 +813,28 @@ export default function AgendaPage() {
                 <label style={{ fontSize:11, fontWeight:700, color:T.muted, display:'block', marginBottom:5 }}>Hora *</label>
                 <FI value={apptTime} set={setApptTime} type="time" style={{ width:'100%' }}/>
               </div>
+            </div>
+            <div>
+              <label style={{ fontSize:11, fontWeight:700, color:T.muted, display:'block', marginBottom:5 }}>Serviço</label>
+              {services.length > 0 ? (
+                <select value={apptServiceId} onChange={e=>{
+                    const id = e.target.value
+                    setApptServiceId(id)
+                    const m = services.find(sv=>sv.id===id)?.modality
+                    if (m === 'presencial' || m === 'online') setApptType(m)
+                  }} style={{ width:'100%', padding:'9px 12px', fontSize:13, color:T.dark, background:T.off, border:`1.5px solid ${T.nude}`, borderRadius:T.r10, outline:'none', fontFamily:T.fontSans, cursor:'pointer' }}>
+                  <option value="">Não especificar</option>
+                  {services.map(sv => (
+                    <option key={sv.id} value={sv.id}>
+                      {sv.name}{sv.duration_minutes ? ` · ${sv.duration_minutes} min` : ''}{sv.price!=null ? ` · R$ ${Number(sv.price).toLocaleString('pt-BR',{minimumFractionDigits:2})}` : ''}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <p style={{ fontSize:12, color:T.muted, margin:0 }}>
+                  Nenhum serviço cadastrado ainda. <Link href="/dashboard/servicos" style={{ color:T.sage, fontWeight:600 }}>Cadastrar serviços</Link>
+                </p>
+              )}
             </div>
             <div>
               <label style={{ fontSize:11, fontWeight:700, color:T.muted, display:'block', marginBottom:5 }}>Modalidade</label>
