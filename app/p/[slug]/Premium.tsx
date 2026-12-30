@@ -99,7 +99,8 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
   const reduce = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
   const initials = useMemo(() => {
-    const w = P.name.trim().split(/\s+/)
+    // ignora títulos como Dr., Dra., Prof. ao montar o monograma
+    const w = P.name.trim().split(/\s+/).filter((x, i, all) => !(all.length > 1 && i === 0 && /^(dr|dra|prof|profa|psi)\.?$/i.test(x)))
     return ((w[0]?.[0] || '') + (w.length > 1 ? w[w.length - 1][0] : '')).toUpperCase()
   }, [P.name])
   const wppLink = P.whatsapp ? `https://wa.me/55${P.whatsapp.replace(/\D/g, '')}` : null
