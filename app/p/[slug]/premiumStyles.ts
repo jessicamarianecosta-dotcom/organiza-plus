@@ -17,9 +17,9 @@ export const PREMIUM_CSS = String.raw`
 }
 .pp *,.pp *::before,.pp *::after{box-sizing:border-box;margin:0;padding:0}
 .pp{font-family:var(--sans);min-height:100vh;background:var(--cream);color:var(--ink);line-height:1.6;overflow-x:clip;-webkit-font-smoothing:antialiased}
-.pp img{display:block;max-width:100%}
-.pp button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.pp a{color:inherit;text-decoration:none}
+.pp :where(img){display:block;max-width:100%}
+.pp :where(button){font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pp :where(a){color:inherit;text-decoration:none}
 .wrap{width:min(1120px,100% - 40px);margin-inline:auto}
 .serif{font-family:var(--serif)}
 .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--p)}
