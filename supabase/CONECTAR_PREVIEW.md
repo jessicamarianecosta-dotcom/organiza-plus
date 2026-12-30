@@ -13,6 +13,7 @@ pacientes/profissionais reais):
 ```bash
 SUPABASE_URL=https://fqxwmvcxxhtgbxsuqaty.supabase.co \
 SUPABASE_SERVICE_ROLE_KEY=<sua service role key> \
+DEMO_PASSWORD=<senha que a conta demo vai ter> \
 node scripts/seed-production-demo.mjs
 ```
 

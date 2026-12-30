@@ -1,5 +1,7 @@
 import { chromium } from 'playwright'
 const BASE = 'http://localhost:3000'
+const DEMO_PASSWORD = process.env.DEMO_PASSWORD
+if (!DEMO_PASSWORD) { console.error('Defina DEMO_PASSWORD (senha da conta de teste) antes de rodar.'); process.exit(1) }
 
 async function main() {
   const browser = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', headless: true, args: ['--no-sandbox'] })
@@ -9,7 +11,7 @@ async function main() {
 
   await page.goto(BASE + '/login')
   await page.fill('input[type=email]', 'demo.nutri@organizaplus.test')
-  await page.fill('input[type=password]', 'DemoSenha123!')
+  await page.fill('input[type=password]', DEMO_PASSWORD)
   await page.click('button[type=submit]')
   await page.waitForURL('**/dashboard**')
   await page.waitForLoadState('networkidle')

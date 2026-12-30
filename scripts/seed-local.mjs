@@ -9,7 +9,8 @@ const admin = createClient(URL, SERVICE_KEY, { auth: { autoRefreshToken: false, 
 
 async function main() {
   const email = 'demo.nutri@organizaplus.test'
-  const password = 'DemoSenha123!'
+  const password = process.env.DEMO_PASSWORD
+  if (!password) { console.error('Defina DEMO_PASSWORD (a senha que a conta de teste vai ter) antes de rodar.'); process.exit(1) }
 
   const { data: existing } = await admin.auth.admin.listUsers()
   let user = existing.users.find(u => u.email === email)

@@ -2,7 +2,8 @@ import { chromium } from 'playwright'
 
 const BASE = 'http://localhost:3000'
 const EMAIL = 'demo.nutri@organizaplus.test'
-const PASSWORD = 'DemoSenha123!'
+const PASSWORD = process.env.DEMO_PASSWORD
+if (!PASSWORD) { console.error('Defina DEMO_PASSWORD (senha da conta de teste) antes de rodar.'); process.exit(1) }
 
 function log(step) { console.log('==>', step) }
 

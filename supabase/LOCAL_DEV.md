@@ -19,4 +19,6 @@ node scripts/seed-local.mjs
 rm supabase/migrations/20261224119000_local_only_baseline.sql
 ```
 
-Login de teste criado pelo seed: `demo.nutri@organizaplus.test` / `DemoSenha123!`.
+Login de teste criado pelo seed: `demo.nutri@organizaplus.test`, com a senha que você passar em `DEMO_PASSWORD`
+(ex.: `DEMO_PASSWORD=uma-senha-sua node scripts/seed-local.mjs`). Os scripts `scripts/e2e*.mjs` usam a mesma variável.
+Nunca escreva a senha no código: este repositório é público.
