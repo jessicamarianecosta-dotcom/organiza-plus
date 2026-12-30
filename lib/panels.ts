@@ -35,8 +35,11 @@ const PERSONAL_PROFESSIONS = [
 // Fisioterapeuta(a) tem painel próprio: avaliação funcional, mapa
 // corporal/escala de dor, testes de amplitude/força, plano terapêutico e
 // exercícios domiciliares (reaproveitando a infra de exercises/
-// workout_plans já criada para Personal Trainer).
-const FISIOTERAPIA_PROFESSIONS = ['fisioterapia', 'fisioterapeuta']
+// workout_plans já criada para Personal Trainer). Quiropraxia e Osteopatia
+// são do mesmo ramo e usam o mesmo painel, que ganhou avaliação postural,
+// registro de técnicas por sessão e cuidados antes de técnica manual
+// (lib/FisioManualPanel.tsx).
+const FISIOTERAPIA_PROFESSIONS = ['fisioterapia', 'fisioterapeuta', 'quiropra', 'osteopat']
 
 // Fonoaudiólogo(a) tem painel próprio: avaliação por área de atuação,
 // metas por habilidade, registro de acertos e erros, biblioteca de

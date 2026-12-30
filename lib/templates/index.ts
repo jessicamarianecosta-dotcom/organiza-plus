@@ -200,7 +200,7 @@ const TEMPLATES: ProfessionTemplate[] = [
   // ── FISIOTERAPEUTA ────────────────────────────────────────────────────────
   {
     key: 'physiotherapist',
-    keywords: ['fisioterapeuta','fisioterapia','fisio'],
+    keywords: ['fisioterapeuta','fisioterapia','fisio','quiropraxista','quiropraxia','quiropata','osteopata','osteopatia'],
     hero: {
       headline: 'Movimento, recuperação e qualidade de vida para o seu dia a dia.',
       sub: 'Atendimento personalizado para ajudar na sua reabilitação, mobilidade e bem-estar físico.',

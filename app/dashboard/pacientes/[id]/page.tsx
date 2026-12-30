@@ -9,6 +9,7 @@ import { useDiscreteMode, maskName } from '@/lib/discreteMode'
 import { DOC_TEMPLATES, DOC_TEMPLATES_ODONTO, DocTemplateId, buildDocument, buildPrescriptionDocument, buildBudgetDocument } from '@/lib/documentTemplates'
 import { ACTIVITY_DEFS, JourneyActivityKey } from '@/lib/journeyTemplates'
 import { BodyMap, BODY_REGION_LABELS, BodyRegionKey } from '@/lib/BodyMap'
+import FisioManualPanel from '@/lib/FisioManualPanel'
 import DentalChart from '@/lib/DentalOdontogram'
 import VetEvolutionChart from '@/lib/VetEvolutionChart'
 import { Denticao, FACE_OPTIONS, SUGGESTED_CONDITIONS, ToothRecordStatus, STATUS_LABELS } from '@/lib/dentalChart'
@@ -641,7 +642,7 @@ export default function PatientDetail() {
     if (fisio && j) {
       const { data: fje } = await supabase.from('journey_entries').select('*')
         .eq('journey_id', (j as Journey).id)
-        .in('type_key', ['pain_checkin', 'task_log', 'photo_log', 'exercise_log'])
+        .in('type_key', ['pain_checkin', 'post_session_checkin', 'task_log', 'photo_log', 'exercise_log'])
         .order('entry_date', { ascending: false }).limit(100)
       setFisioJourneyEntries((fje || []) as JourneyEntry[])
     } else {
@@ -2409,6 +2410,9 @@ export default function PatientDetail() {
           <Btn size="sm" onClick={saveFisioForm} loading={savingFisio}>Salvar anamnese</Btn>
         </section>
 
+        {/* Quiropraxia e osteopatia: cuidados antes da técnica manual, avaliação postural e técnicas por sessão */}
+        {patient && <FisioManualPanel patient={patient}/>}
+
         <section style={{ background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, padding:24 }}>
           <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:12 }}>
             <h2 style={{ fontFamily:T.fontSerif, fontSize:18, color:T.dark, margin:0, display:'flex', alignItems:'center', gap:8 }}>
@@ -2631,7 +2635,7 @@ export default function PatientDetail() {
           )}
           <div style={{ display:'flex', gap:10, marginBottom:12, flexWrap:'wrap' }}>
             <Select label="Tipo" value={fisioEntryTypeFilter} onChange={setFisioEntryTypeFilter}
-              options={[{value:'',label:'Todos'},{value:'pain_checkin',label:'Desconforto'},{value:'task_log',label:'Tarefa'},{value:'photo_log',label:'Foto'}]}/>
+              options={[{value:'',label:'Todos'},{value:'pain_checkin',label:'Desconforto'},{value:'post_session_checkin',label:'Depois da sessão'},{value:'task_log',label:'Tarefa'},{value:'photo_log',label:'Foto'}]}/>
             <Select label="Período" value={fisioEntryDaysFilter} onChange={setFisioEntryDaysFilter}
               options={[{value:'30',label:'Últimos 30 dias'},{value:'90',label:'Últimos 90 dias'},{value:'9999',label:'Todo o período'}]}/>
           </div>

@@ -14,6 +14,7 @@ const PROFESSIONS = [
   { label:'Psicólogo(a)', icon:'🧠' }, { label:'Psiquiatra',     icon:'💊' },
   { label:'Nutricionista', icon:'🥗' }, { label:'Médico(a) Nutrólogo(a)', icon:'🩺' },
   { label:'Fisioterapeuta', icon:'💆' },
+  { label:'Quiropraxista', icon:'🦴' }, { label:'Osteopata', icon:'🤲' },
   { label:'Fonoaudiólogo(a)', icon:'🗣️' },
   { label:'Terapeuta Ocupacional', icon:'🧩' },
   { label:'Médico(a)',     icon:'⚕️' }, { label:'Dentista',       icon:'🦷' },
@@ -500,7 +501,7 @@ export default function Onboarding() {
             <div style={{ background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, padding:22, marginBottom:20 }}>
               <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12 }}>
                 <FI label="Nome completo *" value={name} set={setName} placeholder="Dra. Ana Beatriz Silva" req/>
-                <FI label="Registro (CRM/CRP/CRO)" value={crm} set={setCrm} placeholder="CRP 06/12345"/>
+                <FI label="Registro profissional (CRM, CRP, CRO, CREFITO...)" value={crm} set={setCrm} placeholder={/quiropra|osteopat/i.test(profession) ? "CREFITO ou registro da sua associação" : "CRP 06/12345"}/>
                 <FI label="WhatsApp" value={whatsapp} set={setWhatsapp} placeholder="(11) 99999-9999"/>
                 <FI label="Instagram" value={instagram} set={setInstagram} placeholder="@usuario"/>
                 <FI label="Cidade" value={city} set={setCity} placeholder="São Paulo"/>

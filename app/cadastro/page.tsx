@@ -6,7 +6,7 @@ import { supabase, getUserSafe, withTimeout } from '@/lib/supabase'
 import { T, GlobalStyles } from '@/lib/ds'
 
 const PROFESSIONS = [
-  'Psicólogo(a)','Psiquiatra','Nutricionista','Médico(a) Nutrólogo(a)','Fisioterapeuta','Fonoaudiólogo(a)','Terapeuta Ocupacional','Médico(a)',
+  'Psicólogo(a)','Psiquiatra','Nutricionista','Médico(a) Nutrólogo(a)','Fisioterapeuta','Quiropraxista','Osteopata','Fonoaudiólogo(a)','Terapeuta Ocupacional','Médico(a)',
   'Dentista','Médico(a) Veterinário(a)','Esteticista','Terapeuta','Coach','Educador Físico','Personal Trainer','Outro',
 ]
 
