@@ -5,6 +5,7 @@ import { createClient } from '@supabase/supabase-js'
 // Rode assim, com as credenciais do projeto REAL (nunca commitadas):
 //   SUPABASE_URL=https://fqxwmvcxxhtgbxsuqaty.supabase.co \
 //   SUPABASE_SERVICE_ROLE_KEY=xxxx \
+//   DEMO_PASSWORD=uma-senha-sua \
 //   node scripts/seed-production-demo.mjs
 const URL = process.env.SUPABASE_URL
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY
@@ -17,7 +18,8 @@ const admin = createClient(URL, SERVICE_KEY, { auth: { autoRefreshToken: false, 
 
 async function main() {
   const email = 'demo.nutri@organizaplus.test'
-  const password = 'DemoSenha123!'
+  const password = process.env.DEMO_PASSWORD
+  if (!password) { console.error('Defina DEMO_PASSWORD (a senha que a conta de teste vai ter) antes de rodar.'); process.exit(1) }
 
   const { data: existing } = await admin.auth.admin.listUsers()
   let user = existing.users.find(u => u.email === email)
@@ -26,7 +28,7 @@ async function main() {
     if (error) throw error
     user = data.user
   }
-  console.log('Usuário demo:', user.id, email, '/ senha:', password)
+  console.log('Usuário demo:', user.id, email)
 
   await admin.from('profiles').upsert({
     id: user.id,
@@ -110,7 +112,7 @@ async function main() {
   console.log('Jornada 2 (sem consentimento) token:', journey2.access_token)
 
   console.log('\nSeed concluído.')
-  console.log('Login demo -> email:', email, 'senha:', password)
+  console.log('Login demo -> email:', email, '(senha: a que você passou em DEMO_PASSWORD)')
   console.log('Link de Jornada demo -> /jornada/' + journey.access_token)
 }
 
