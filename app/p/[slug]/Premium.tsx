@@ -13,7 +13,7 @@ import { getFont } from '@/lib/fonts'
 import { getTemplate } from '@/lib/templates'
 import { GlobalStyles } from '@/lib/ds'
 import { PREMIUM_CSS } from './premiumStyles'
-import { premiumVariant, VARIANT_COPY, PLATE, type PremiumVariant } from './premiumVariants'
+import { premiumVariant, VARIANT_COPY, PLATE, WEEK_GOAL, WEEK_DAYS, WEEK_MINS, type PremiumVariant } from './premiumVariants'
 
 type Template = ReturnType<typeof getTemplate>
 
@@ -61,6 +61,7 @@ const IcPin = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" s
 const IcMon = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
 const IcHeart = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></svg>
 const IcLeaf = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+const IcBolt = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg>
 const IcShield = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
 const IcArrow = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
 const IcPrev = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="m15 18-6-6 6-6"/></svg>
@@ -308,6 +309,20 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
   }
   useEffect(() => () => bTimers.current.forEach(clearTimeout), [])
 
+  // ── semana ativa (Personal): dias e minutos somam os minutos da semana ─
+  const [week, setWeek] = useState<boolean[]>(() => WEEK_DAYS.map(() => false))
+  const [wkMin, setWkMin] = useState(30)
+  const wkTotal = week.filter(Boolean).length * wkMin
+  const wkHit = useRef(false)
+  useEffect(() => {
+    if (wkTotal >= WEEK_GOAL && !wkHit.current) { wkHit.current = true; playRef.current('certo') }
+    if (wkTotal < WEEK_GOAL) wkHit.current = false
+  }, [wkTotal])
+  function toggleDay(i: number) { play('item'); setWeek(w => w.map((v, j) => j === i ? !v : v)) }
+  const wkMsg = wkTotal === 0 ? 'Toque nos dias em que dá para você se mexer.'
+    : wkTotal < WEEK_GOAL ? `Faltam ${WEEK_GOAL - wkTotal} minutos para os ${WEEK_GOAL} por semana que a OMS recomenda para adultos. Dá para chegar lá aos poucos.`
+    : 'Isso já fica dentro da recomendação da OMS, de 150 a 300 minutos de atividade moderada por semana. No treino a gente organiza isso no seu ritmo.'
+
   // ── prato colorido (Nutrição): cada toque coloca uma cor no prato ─────
   const [plate, setPlate] = useState<string[]>([])
   const [plateTxt, setPlateTxt] = useState('')
@@ -538,8 +553,9 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
   const quote = tmpl.quote || 'Cuidar de si mesmo é o primeiro passo para uma vida plena.'
   const quoteWords = quote.split(' ')
   const em = new Set([quoteWords.length - 1, Math.max(0, Math.floor(quoteWords.length / 2) - 1)])
-  const marquee = (tmpl.differentials?.items || []).map(d => d.title)
-  const diffItems = tmpl.differentials?.items || []
+  const patch = copy.tmplPatch || {}
+  const diffItems = patch.diffItems || tmpl.differentials?.items || []
+  const marquee = diffItems.map(d => d.title)
   const nameWords = P.name.trim().split(/\s+/)
   const headline = tmpl.hero.headline || 'Um atendimento profissional pensado para você.'
   const hlWords = headline.replace(/\.$/, '').split(' ')
@@ -608,7 +624,7 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
                   : <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', color: 'var(--lt)', fontFamily: 'var(--serif)', fontSize: 96 }}>{initials}</div>}
               </div>
               {nextDay && <div className="float f1"><span className="dot"/><div><b>{nextDay}</b><span>próximo dia com horários</span></div></div>}
-              <div className="float f2"><span className="ic">{variant === 'nutri' ? <IcLeaf/> : <IcShield/>}</span><div><b>{copy.badge.t}</b><span>{copy.badge.s}</span></div></div>
+              <div className="float f2"><span className="ic">{variant === 'nutri' ? <IcLeaf/> : variant === 'treino' ? <IcBolt/> : <IcShield/>}</span><div><b>{copy.badge.t}</b><span>{copy.badge.s}</span></div></div>
             </div>
           </div>
           <div className="cue"><span/></div>
@@ -649,6 +665,37 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
                 ))}</div>
                 <p className="pl-msg" key={plateTxt} aria-live="polite">{plateTxt || 'Comece por qualquer cor.'}</p>
                 {plate.length > 0 && <button type="button" className="pl-reset" onClick={resetPlate}>Montar de novo</button>}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* SEMANA ATIVA (Personal) */}
+        {variant === 'treino' && on('breathing') && (
+          <section className="week-s pad" id="semana">
+            <div className="wrap br-g">
+              <div className="rv">
+                <span className="eyebrow">Um minuto para você</span>
+                <h2 className="title">Quanto você <em>se mexe na semana?</em></h2>
+                <p className="lead">Marque os dias em que dá para treinar e quanto tempo você tem. A conta mostra onde você está.</p>
+              </div>
+              <div className="rv">
+                <div className={'wk' + (wkTotal >= WEEK_GOAL ? ' hit' : '')}>
+                  <div className="wk-top">
+                    <div className="wk-n"><b>{wkTotal}</b><span>min por semana</span></div>
+                    <div className="wk-meta">meta da OMS<b>{WEEK_GOAL}+</b></div>
+                  </div>
+                  <div className="wk-track"><i style={{ transform: `scaleX(${Math.min(1, wkTotal / 300)})` }}/><span className="g" style={{ left: `${WEEK_GOAL / 300 * 100}%` }}/></div>
+                  <div className="wk-days">{WEEK_DAYS.map((d, i) => (
+                    <button key={d} type="button" className="wk-d" aria-pressed={week[i]} aria-label={d + (week[i] ? ', marcado' : '')} onClick={() => toggleDay(i)}>
+                      <span className="bar"><i style={{ transform: `scaleY(${week[i] ? wkMin / 60 : 0})` }}/></span><small>{d}</small>
+                    </button>
+                  ))}</div>
+                  <div className="wk-mins">{WEEK_MINS.map(m => (
+                    <button key={m} type="button" className="wk-m" aria-pressed={wkMin === m} onClick={() => { setWkMin(m); play('clique') }}>{m} min</button>
+                  ))}</div>
+                </div>
+                <p className="pl-msg" key={wkMsg} aria-live="polite">{wkMsg}</p>
               </div>
             </div>
           </section>
@@ -717,7 +764,7 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
               <div className="wrap">
                 <span className="eyebrow rv">Áreas de atuação</span>
                 <h2 className="title rv">{tmpl.specialties.title || 'Áreas de atuação'}</h2>
-                <p className="lead rv">{tmpl.specialties.sub}</p>
+                <p className="lead rv">{patch.specSub || tmpl.specialties.sub}</p>
                 <div className="specs">
                   {specs.map((s, i) => (
                     <div key={s} className="spec rv" style={{ transitionDelay: `${(i % 4) * 80}ms` }}
@@ -736,7 +783,7 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
               <div className="wrap">
                 <span className="eyebrow rv">Diferenciais</span>
                 <h2 className="title rv">{tmpl.differentials.title || 'Por que me escolher'}</h2>
-                <p className="lead rv">{tmpl.differentials.sub}</p>
+                <p className="lead rv">{patch.diffSub || tmpl.differentials.sub}</p>
                 <div className="stack">
                   {diffItems.map((d, i) => (
                     <article key={d.title} className="card" style={{ ['--i' as string]: i } as React.CSSProperties}>
@@ -838,7 +885,7 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
           <div className="wrap" style={{ textAlign: 'center' }}>
             <span className="eyebrow rv">Agendamento</span>
             <h2 className="title rv">{tmpl.booking.title || 'Agende sua consulta'}</h2>
-            <p className="lead rv" style={{ margin: '0 auto' }}>{tmpl.booking.sub}</p>
+            <p className="lead rv" style={{ margin: '0 auto' }}>{patch.bookingSub || tmpl.booking.sub}</p>
           </div>
           <div className="wrap">
             <div className="bk rv" ref={bkRef}>
