@@ -9,7 +9,7 @@ import { getFont } from '@/lib/fonts'
 import { MapPin, Clock, Monitor, Heart, ArrowRight, Check, ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { format, addDays, startOfDay } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
-import PremiumProfile from './Premium'
+import PremiumProfile, { usesPremiumPage } from './Premium'
 import { DEMO_SLUG, demoAllowed, DEMO_PROFILE, DEMO_THEME, DEMO_AVAIL, DEMO_BREAKS } from './demoPsicologia'
 
 // ── WhatsApp SVG icon ──────────────────────────────────────────────────────
@@ -392,10 +392,11 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
 
   if (!profile) return null
 
-  // Página premium: por enquanto só para Psicologia (as outras profissões vêm depois).
-  if (tmpl?.key === 'psychologist') return (
+  // Página premium: toda a área de saúde mental (psicólogos, psicoterapeutas,
+  // psicanalistas, psiquiatras e terapeutas). As outras profissões vêm depois.
+  if (tmpl && usesPremiumPage(profile.profession, tmpl.key)) return (
     <PremiumProfile profile={profile} avail={avail} agendaBlocks={agendaBlocks} schedBreaks={schedBreaks}
-      th={th} tmpl={tmpl} specIcons={SPEC_ICONS} demo={isDemo}/>
+      th={th} tmpl={tmpl.key === 'generic' ? getTemplate('Psicólogo(a)') : tmpl} specIcons={SPEC_ICONS} demo={isDemo}/>
   )
 
   const wppLink = profile.whatsapp ? `https://wa.me/55${profile.whatsapp.replace(/\D/g,'')}` : null

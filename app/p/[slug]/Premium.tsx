@@ -12,9 +12,22 @@ import type { Palette } from '@/lib/palettes'
 import { getFont } from '@/lib/fonts'
 import { getTemplate } from '@/lib/templates'
 import { GlobalStyles } from '@/lib/ds'
+import { panelForProfession } from '@/lib/panels'
 import { PREMIUM_CSS } from './premiumStyles'
 
 type Template = ReturnType<typeof getTemplate>
+
+/**
+ * Quem usa a página premium: toda a área de saúde mental. Psicologia,
+ * psicoterapia e psicanálise (mesmo grupo do painel de Psicologia),
+ * psiquiatria e terapeutas. Terapeuta Ocupacional fica de fora: tem área própria.
+ */
+export function usesPremiumPage(profession: string | null | undefined, templateKey: string): boolean {
+  const panel = panelForProfession(profession)
+  if (panel === 'psicologia') return true
+  if (panel === 'terapia_ocupacional') return false
+  return templateKey === 'psychologist' || templateKey === 'psychiatrist' || templateKey === 'therapist'
+}
 
 type Props = {
   profile: Profile
@@ -97,7 +110,6 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
   const testimonials = (P.testimonials || []).filter(t => t && t.text)
   const slotMin = avail[0]?.slot_minutes || 50
   const both = P.online && P.in_person
-  const isPsy = tmpl.key === 'psychologist'
   const sectionVars = {
     '--p': th.primary, '--dk': th.dark, '--md': th.mid, '--lt': th.light, '--pale': th.pale, '--glow': th.glow,
     '--font-serif': font.serif, '--font-sans': font.sans,
@@ -589,8 +601,8 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
           <div className="marquee" aria-hidden="true"><div className="t">{[...marquee, ...marquee, ...marquee, ...marquee].map((t, i) => <span key={i}>{t}</span>)}</div></div>
         )}
 
-        {/* RESPIRE (só psicologia) */}
-        {isPsy && on('breathing') && (
+        {/* RESPIRE */}
+        {on('breathing') && (
           <section className="breathe pad" id="respire">
             <div className="wrap br-g">
               <div className="rv">
