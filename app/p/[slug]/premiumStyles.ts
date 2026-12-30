@@ -515,6 +515,93 @@ h2.title em{font-style:italic;color:var(--p)}
 .v-treino .leafs i{border-radius:2px;width:6px;height:16px}
 .v-treino .bk,.v-treino .story{border-radius:20px}
 
+/* ===== base clara de Fisioterapia (mesma da Nutrição) ===== */
+.v-fisio #flyer .ring{stroke:var(--p)}.v-fisio #flyer .leaf{fill:var(--p)}.v-fisio #flyer .ini{fill:var(--dk)}
+.v-fisio #intro{background:var(--glow)}
+.v-fisio #intro .ring{stroke:var(--p)}
+.v-fisio #intro .leaf{fill:var(--p)}
+.v-fisio #intro .ini{fill:var(--dk)}
+.v-fisio #intro .nm{color:var(--ink)}
+.v-fisio #intro .nm small{color:var(--p)}
+.v-fisio #intro .skip{color:color-mix(in srgb,var(--ink) 45%,transparent)}
+.v-fisio .nav{color:var(--ink)}
+.v-fisio .hero{background:linear-gradient(180deg,var(--glow),var(--cream));color:var(--ink)}
+.v-fisio .aurora{opacity:.5}
+.v-fisio .grain{opacity:.035}
+.v-fisio .chip{background:rgba(255,255,255,.75);border-color:var(--line);color:var(--ink)}
+.v-fisio .prof{color:var(--p)}
+.v-fisio .hl{color:color-mix(in srgb,var(--dk) 80%,var(--p))}
+.v-fisio .mark::after{background:color-mix(in srgb,var(--lt) 55%,transparent)}
+.v-fisio .sub{color:var(--muted)}
+.v-fisio .btn-l{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.v-fisio .float{background:#fff;box-shadow:0 18px 40px -18px color-mix(in srgb,var(--dk) 40%,transparent)}
+.v-fisio .cue span{border-color:color-mix(in srgb,var(--ink) 30%,transparent)}
+.v-fisio .card{background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:0 -14px 30px -24px color-mix(in srgb,var(--dk) 45%,transparent)}
+.v-fisio .card{filter:none!important}
+.v-fisio .card:nth-child(even){background:var(--glow)}
+.v-fisio .card .n{color:var(--p)}
+.v-fisio .card .e{width:56px;height:56px;border-radius:18px;background:var(--glow);display:grid;place-items:center;font-size:28px}
+.v-fisio .card:nth-child(even) .e{background:#fff}
+.v-fisio .card p{color:var(--muted)}
+.v-fisio .card .big{color:color-mix(in srgb,var(--p) 12%,transparent)}
+.v-fisio .cta{background:linear-gradient(160deg,var(--p),var(--md))}
+.v-fisio .cta .rings i{border-color:rgba(255,255,255,.22)}
+.v-fisio .cta .btn-p{background:#fff;color:var(--dk)}
+.v-fisio .cta .btn-p .arr{background:var(--p);color:#fff}
+
+/* ===== seção "Onde você sente?" (Fisioterapia) ===== */
+.pain-s{background:var(--cream)}
+.pn{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr);gap:16px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:24px;padding:18px 16px;box-shadow:0 30px 60px -40px color-mix(in srgb,var(--dk) 45%,transparent);max-width:520px;margin:0 auto}
+.pn-body{width:100%;height:auto;display:block;overflow:visible}
+.pn-body .sil>*{fill:color-mix(in srgb,var(--pale) 55%,#fff);stroke:color-mix(in srgb,var(--p) 30%,transparent);stroke-width:1.2}
+.pn .spot{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pn .spot .hit{fill:transparent}
+.pn .spot .ring{fill:none;stroke:var(--p);stroke-width:1.4;opacity:.35;transform-box:fill-box;transform-origin:center;transition:opacity .3s}
+.pn .spot .dot{fill:#fff;stroke:var(--p);stroke-width:1.6;transform-box:fill-box;transform-origin:center;transition:transform .45s cubic-bezier(.34,1.56,.64,1),fill .3s}
+.pn:not(.started) .spot .ring{animation:pnpulse 2.4s ease-in-out infinite}
+.pn .spot.on .dot{fill:var(--p);transform:scale(1.35)}
+.pn .spot.on .ring{opacity:1;animation:pnpulse 1.8s ease-in-out infinite}
+@keyframes pnpulse{0%,100%{transform:scale(.8);opacity:.25}50%{transform:scale(1.35);opacity:.7}}
+.pn-chips{display:flex;flex-wrap:wrap;gap:6px}
+.pn-chip{height:34px;padding:0 12px;border-radius:999px;border:1.5px solid var(--line);background:#fff;font-weight:800;font-size:12.5px;transition:.25s}
+.pn-chip[aria-pressed="true"]{background:var(--p);border-color:var(--p);color:#fff}
+.pn-chip:active,.pn-l:active{transform:scale(.94)}
+.pn-q{margin:16px 0 8px;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.pn-lv{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.pn-l{height:40px;border-radius:12px;border:1.5px solid var(--line);font-weight:800;font-size:12.5px;transition:.25s;background:#fff}
+.pn-l[aria-pressed="true"]{color:#fff;border-color:transparent}
+.pn-leve[aria-pressed="true"]{background:var(--lt)}
+.pn-media[aria-pressed="true"]{background:var(--p)}
+.pn-forte[aria-pressed="true"]{background:var(--dk)}
+.pn-go{display:flex;margin:6px auto 0}
+@media (max-width:420px){.pn{grid-template-columns:minmax(0,130px) minmax(0,1fr);gap:12px;padding:16px 12px}.pn-chip{height:32px;padding:0 10px;font-size:12px}}
+
+/* ===== acabamento de Fisioterapia: claro, ripado de madeira, coluna alinhada ===== */
+.v-fisio .hero::before{content:"";position:absolute;top:0;bottom:0;right:0;width:46%;z-index:-1;background:repeating-linear-gradient(90deg,transparent 0 14px,color-mix(in srgb,var(--p) 7%,transparent) 14px 16px);-webkit-mask:linear-gradient(90deg,transparent,#000 40%);mask:linear-gradient(90deg,transparent,#000 40%)}
+.v-fisio .aurora{opacity:.4}
+.v-fisio .aurora i:nth-child(1){background:var(--pale)}
+.v-fisio .aurora i:nth-child(2){background:var(--glow)}
+.v-fisio .aurora i:nth-child(3){background:color-mix(in srgb,var(--lt) 45%,#fff)}
+.v-fisio .hero h1{color:var(--dk)}
+.v-fisio .arch{border-radius:999px 999px 999px 999px / 46% 46% 30% 30%;clip-path:inset(0 100% 0 0 round 999px);transition:clip-path 1.5s var(--ease2) .2s;background:var(--pale)}
+.v-fisio .hero.go .arch{clip-path:inset(0 0 0 0 round 0)}
+.v-fisio .arch::after{background:linear-gradient(0deg,color-mix(in srgb,var(--p) 26%,transparent),transparent 36%)}
+.v-fisio .orbit{inset:0;border:0;border-radius:999px 999px 999px 999px / 46% 46% 30% 30%;background:var(--pale);transform:translate(0,0);opacity:0;transition:opacity .8s 1.1s,transform 1.1s var(--ease) 1.1s}
+.v-fisio .hero.go .orbit{opacity:1;transform:translate(14px,12px)}
+.spine{position:absolute;left:-20px;top:16%;bottom:22%;display:flex;flex-direction:column;justify-content:space-between;align-items:center;z-index:2;pointer-events:none}
+.spine i{display:block;width:16px;height:9px;border-radius:5px;background:var(--p);opacity:0;transform:translateX(-14px) rotate(-12deg);transition:opacity .5s ease,transform .7s cubic-bezier(.34,1.56,.64,1)}
+.spine i:nth-child(odd){width:13px;background:var(--lt)}
+.hero.go .spine i{opacity:.9;transform:none}
+.v-fisio .float{border-radius:999px;padding:9px 16px 9px 10px}
+.v-fisio .float .ic{border-radius:50%}
+.v-fisio .marquee{background:var(--dk);color:var(--pale);transform:none;margin:0}
+.v-fisio .marquee span::after{content:"•";color:var(--lt);font-style:normal}
+.v-fisio .spec{border-radius:24px}
+.v-fisio .spec .e{border-radius:50%}
+.v-fisio .card{border-top:5px solid var(--p)}
+.v-fisio .card:nth-child(even){border-top-color:var(--lt)}
+.v-fisio .leafs i{border-radius:4px;width:12px;height:7px}
+
 @media (prefers-reduced-motion: reduce){
   .pp *,.pp *::before,.pp *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0ms!important}
 }

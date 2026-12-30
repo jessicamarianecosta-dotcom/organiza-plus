@@ -13,7 +13,7 @@ import { getFont } from '@/lib/fonts'
 import { getTemplate } from '@/lib/templates'
 import { GlobalStyles } from '@/lib/ds'
 import { PREMIUM_CSS } from './premiumStyles'
-import { premiumVariant, VARIANT_COPY, PLATE, WEEK_GOAL, WEEK_DAYS, WEEK_MINS, type PremiumVariant } from './premiumVariants'
+import { premiumVariant, VARIANT_COPY, PLATE, WEEK_GOAL, WEEK_DAYS, WEEK_MINS, PAIN_SPOTS, PAIN_LEVELS, type PremiumVariant } from './premiumVariants'
 
 type Template = ReturnType<typeof getTemplate>
 
@@ -61,6 +61,7 @@ const IcPin = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" s
 const IcMon = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
 const IcHeart = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></svg>
 const IcLeaf = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
+const IcSpine = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="8" y="2.5" width="8" height="4" rx="2"/><rect x="7.5" y="10" width="9" height="4" rx="2"/><rect x="8" y="17.5" width="8" height="4" rx="2"/><path d="M12 6.5V10M12 14v3.5"/></svg>
 const IcBolt = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg>
 const IcShield = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
 const IcArrow = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
@@ -324,6 +325,30 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
     : wkTotal < WEEK_GOAL ? `Faltam ${WEEK_GOAL - wkTotal} minutos para os ${WEEK_GOAL} por semana que a OMS recomenda para adultos. Dá para chegar lá aos poucos.`
     : 'Isso já fica dentro da recomendação da OMS, de 150 a 300 minutos de atividade moderada por semana. No treino a gente organiza isso no seu ritmo.'
 
+  // ── onde você sente? (Fisioterapia): regiões do corpo e intensidade ──
+  const [pain, setPain] = useState<string[]>([])
+  const [painLast, setPainLast] = useState('')
+  const [painLvl, setPainLvl] = useState('')
+  const [painSent, setPainSent] = useState(false)
+  function togglePain(k: string) {
+    play('item'); setPainSent(false)
+    setPain(a => a.includes(k) ? a.filter(x => x !== k) : [...a, k])
+    setPainLast(l => (pain.includes(k) && l === k) ? '' : k)
+  }
+  function pickLvl(k: string) { play('clique'); setPainSent(false); setPainLvl(k) }
+  const painNames = PAIN_SPOTS.filter(x => pain.includes(x.k)).map(x => x.t)
+  const painJoin = painNames.length < 2 ? (painNames[0] || '') : painNames.slice(0, -1).join(', ') + ' e ' + painNames[painNames.length - 1]
+  const painSpot = PAIN_SPOTS.find(x => x.k === painLast && pain.includes(x.k))
+  const painLevel = PAIN_LEVELS.find(x => x.k === painLvl)
+  const painMsg = !pain.length ? 'Toque no corpo, ou nos nomes abaixo, onde você sente dor ou desconforto.'
+    : [painSpot?.txt, painLevel ? painLevel.txt : 'Agora marque como está a dor.'].filter(Boolean).join(' ')
+  function painToBooking() {
+    if (!pain.length) return
+    const lvlTxt = painLvl === 'leve' ? 'leve' : painLvl === 'media' ? 'atrapalha a rotina' : painLvl === 'forte' ? 'forte' : ''
+    setNotes('Sinto dor em: ' + painJoin.toLowerCase() + '.' + (lvlTxt ? ' Intensidade: ' + lvlTxt + '.' : ''))
+    setPainSent(true); playRef.current('certo'); goBook()
+  }
+
   // ── prato colorido (Nutrição): cada toque coloca uma cor no prato ─────
   const [plate, setPlate] = useState<string[]>([])
   const [plateTxt, setPlateTxt] = useState('')
@@ -551,7 +576,7 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
     return sl.length > 0
   }
 
-  const quote = tmpl.quote || 'Cuidar de si mesmo é o primeiro passo para uma vida plena.'
+  const quote = copy.tmplPatch?.quote || tmpl.quote || 'Cuidar de si mesmo é o primeiro passo para uma vida plena.'
   const quoteWords = quote.split(' ')
   const em = new Set([quoteWords.length - 1, Math.max(0, Math.floor(quoteWords.length / 2) - 1)])
   const patch = copy.tmplPatch || {}
@@ -619,6 +644,7 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
               <div className="frame">
               <div className="orbit"/>
               {variant === 'nutri' && <div className="seeds" aria-hidden="true"><i/><i/><i/><i/></div>}
+              {variant === 'fisio' && <div className="spine" aria-hidden="true">{[0,1,2,3,4,5,6,7,8].map(i => <i key={i} style={{ transitionDelay: `${.5 + i * .07}s` }}/>)}</div>}
               <div className="arch">
                 {P.photo_url
                   // eslint-disable-next-line @next/next/no-img-element
@@ -629,7 +655,7 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
               {/* os selos ficam embaixo da foto, nunca em cima da pessoa */}
               <div className="floats">
               {nextDay && <div className="float f1"><span className="dot"/><div><b>{nextDay}</b><span>próximo dia com horários</span></div></div>}
-              <div className="float f2"><span className="ic">{variant === 'nutri' ? <IcLeaf/> : variant === 'treino' ? <IcBolt/> : <IcShield/>}</span><div><b>{copy.badge.t}</b><span>{copy.badge.s}</span></div></div>
+              <div className="float f2"><span className="ic">{variant === 'nutri' ? <IcLeaf/> : variant === 'treino' ? <IcBolt/> : variant === 'fisio' ? <IcSpine/> : <IcShield/>}</span><div><b>{copy.badge.t}</b><span>{copy.badge.s}</span></div></div>
               </div>
             </div>
           </div>
@@ -702,6 +728,59 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
                   ))}</div>
                 </div>
                 <p className="pl-msg" key={wkMsg} aria-live="polite">{wkMsg}</p>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* ONDE VOCÊ SENTE? (Fisioterapia e quiropraxia) */}
+        {variant === 'fisio' && on('breathing') && (
+          <section className="pain-s pad" id="onde-doi">
+            <div className="wrap br-g">
+              <div className="rv">
+                <span className="eyebrow">Um minuto para você</span>
+                <h2 className="title">Onde você <em>sente?</em></h2>
+                <p className="lead">Marque onde dói e como está a dor. Isso não é um diagnóstico: serve para você chegar na avaliação sabendo o que contar.</p>
+              </div>
+              <div className="rv">
+                <div className={'pn' + (pain.length ? ' started' : '')}>
+                  <svg className="pn-body" viewBox="0 0 200 300" role="img" aria-label="Contorno de um corpo com regiões para tocar">
+                    <g className="sil">
+                      <circle cx="100" cy="26" r="17"/>
+                      <rect x="93" y="40" width="14" height="12" rx="5"/>
+                      <path d="M68 58 Q100 48 132 58 L138 112 Q134 150 124 156 L76 156 Q66 150 62 112 Z"/>
+                      <path d="M66 60 Q54 64 52 84 L48 146 Q50 154 58 152 L64 96 Z"/>
+                      <path d="M134 60 Q146 64 148 84 L152 146 Q150 154 142 152 L136 96 Z"/>
+                      <path d="M76 154 L98 154 L96 230 L92 282 Q86 288 80 284 L80 230 Z"/>
+                      <path d="M124 154 L102 154 L104 230 L108 282 Q114 288 120 284 L120 230 Z"/>
+                    </g>
+                    {PAIN_SPOTS.flatMap(sp => {
+                      const xs = 'x2' in sp ? [sp.x, sp.x2] : [sp.x]
+                      return xs.map((x, j) => (
+                        <g key={sp.k + j} className={'spot' + (pain.includes(sp.k) ? ' on' : '')} onClick={() => togglePain(sp.k)}>
+                          <circle className="hit" cx={x} cy={sp.y} r="15"/>
+                          <circle className="ring" cx={x} cy={sp.y} r="10"/>
+                          <circle className="dot" cx={x} cy={sp.y} r="5"/>
+                        </g>
+                      ))
+                    })}
+                  </svg>
+                  <div className="pn-side">
+                    <div className="pn-chips">{PAIN_SPOTS.map(sp => (
+                      <button key={sp.k} type="button" className="pn-chip" aria-pressed={pain.includes(sp.k)} onClick={() => togglePain(sp.k)}>{sp.t}</button>
+                    ))}</div>
+                    <p className="pn-q">Como está a dor?</p>
+                    <div className="pn-lv">{PAIN_LEVELS.map(l => (
+                      <button key={l.k} type="button" className={'pn-l pn-' + l.k} aria-pressed={painLvl === l.k} onClick={() => pickLvl(l.k)}>{l.t}</button>
+                    ))}</div>
+                  </div>
+                </div>
+                <p className="pl-msg" key={painMsg} aria-live="polite">{painMsg}</p>
+                {pain.length > 0 && (
+                  <button type="button" className="btn btn-p pn-go" onClick={painToBooking}>
+                    <span>{painSent ? 'Anotado no agendamento' : 'Levar para o agendamento'}</span><span className="arr"><IcArrow/></span>
+                  </button>
+                )}
               </div>
             </div>
           </section>

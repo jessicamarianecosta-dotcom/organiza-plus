@@ -3,7 +3,7 @@
 // interativa, os seus selos e o seu acabamento (classe .pp.<variante>).
 import { panelForProfession } from '@/lib/panels'
 
-export type PremiumVariant = 'mente' | 'nutri' | 'treino'
+export type PremiumVariant = 'mente' | 'nutri' | 'treino' | 'fisio'
 
 /**
  * Quem usa a página premium e com qual acabamento.
@@ -11,6 +11,8 @@ export type PremiumVariant = 'mente' | 'nutri' | 'treino'
  *   psiquiatria e terapeutas). Terapia Ocupacional fica de fora: tem área própria.
  * - nutri: Nutrição (nutricionistas e nutrólogos, o mesmo painel de Nutrição).
  * - treino: Personal Trainer e Educação Física (o mesmo painel de Personal).
+ * - fisio: Fisioterapia, com quiropraxia e osteopatia junto (mesmo ramo: coluna,
+ *   articulações e reabilitação).
  * null: a profissão continua na página clássica.
  */
 export function premiumVariant(profession: string | null | undefined, templateKey: string): PremiumVariant | null {
@@ -18,9 +20,13 @@ export function premiumVariant(profession: string | null | undefined, templateKe
   if (panel === 'psicologia') return 'mente'
   if (panel === 'nutricao') return 'nutri'
   if (panel === 'personal') return 'treino'
+  if (panel === 'fisioterapia') return 'fisio'
+  const p = (profession || '').toLowerCase()
+  if (p.includes('quiropra') || p.includes('osteopat')) return 'fisio'
   if (panel === 'terapia_ocupacional') return null
   if (templateKey === 'nutritionist') return 'nutri'
   if (templateKey === 'fitness') return 'treino'
+  if (templateKey === 'physiotherapist') return 'fisio'
   if (templateKey === 'psychologist' || templateKey === 'psychiatrist' || templateKey === 'therapist') return 'mente'
   return null
 }
@@ -41,6 +47,7 @@ type VariantCopy = {
     bookingSub?: string
     diffSub?: string
     diffItems?: { icon: string; title: string; desc: string }[]
+    quote?: string
   }
 }
 
@@ -100,6 +107,37 @@ export const VARIANT_COPY: Record<PremiumVariant, VariantCopy> = {
       ],
     },
   },
+  fisio: {
+    badge: { t: 'Avaliação primeiro', s: 'antes de qualquer técnica' },
+    unit: 'minutos por sessão',
+    galleryTitle: ['Um espaço feito para ', 'você voltar a se mexer.'],
+    depTitle: ['O que dizem ', 'depois das sessões'],
+    ctaLine: 'Dor não precisa ser parte da rotina. O primeiro passo é uma avaliação.',
+    specTxt: {
+      'Coluna e Quiropraxia': 'coluna, pescoço e postura', 'Quiropraxia': 'ajustes com avaliação antes', 'Osteopatia': 'o corpo como um conjunto',
+      'Coluna': 'lombar, costas e pescoço', 'Ortopedia': 'articulações, músculos e tendões', 'Dor Crônica': 'quando a dor não vai embora',
+      'Pós-operatório': 'recuperar com segurança', 'RPG': 'postura e alongamento global', 'Esportiva': 'voltar ao esporte', 'Pilates': 'força e controle do corpo',
+      'Geriatria': 'equilíbrio e autonomia', 'Neurológica': 'movimento depois de AVC e outras condições', 'Respiratória': 'fôlego e respiração',
+      'Pediatria': 'desenvolvimento motor', 'Reabilitação': 'de volta às atividades', 'Prevenção de Lesões': 'cuidar antes de doer',
+      'Equilíbrio Postural': 'postura no dia a dia', 'Estética': 'cuidado com a pele e o contorno',
+    },
+    // O modelo de Fisioterapia promete "resultados rápidos" e "equipe
+    // multidisciplinar"; na página premium fica o que a profissional entrega.
+    tmplPatch: {
+      specSub: 'Da coluna ao pós-operatório, cada queixa tem um plano.',
+      bookingSub: 'O primeiro passo é uma avaliação para entender de onde vem a dor.',
+      diffSub: 'Avaliação com calma, plano claro e exercícios que cabem na sua rotina.',
+      diffItems: [
+        { icon: '📋', title: 'Avaliação completa', desc: 'Entendo a sua queixa, o seu histórico e como você se movimenta antes de tratar.' },
+        { icon: '🦴', title: 'Coluna e quiropraxia', desc: 'Ajustes e técnicas manuais só depois da avaliação, sempre explicados antes.' },
+        { icon: '🎯', title: 'Plano para a sua queixa', desc: 'Cada sessão com um objetivo, ajustado conforme você evolui.' },
+        { icon: '🏠', title: 'Exercícios para casa', desc: 'Um plano simples para você continuar o cuidado entre as sessões.' },
+        { icon: '💻', title: 'Online e presencial', desc: 'Acompanhamento e orientação por vídeo quando você não puder vir.' },
+        { icon: '📈', title: 'Evolução acompanhada', desc: 'Dor, movimento e força registrados para a gente ver o progresso.' },
+      ],
+      quote: 'O corpo tem capacidade de se recuperar. Meu trabalho é mostrar o caminho, no seu ritmo.',
+    },
+  },
 }
 
 /** Recomendação da OMS (2020) para adultos: 150 a 300 minutos de atividade moderada por semana. */
@@ -114,4 +152,22 @@ export const PLATE = [
   { k: 'vermelho', t: 'Vermelhos', c: '#E0483C', txt: 'Tomate, melancia e goiaba vermelha têm licopeno, um antioxidante.' },
   { k: 'roxo', t: 'Roxos', c: '#7A3E8E', txt: 'Uva, açaí e repolho roxo têm antocianinas, pigmentos antioxidantes.' },
   { k: 'graos', t: 'Grãos', c: '#B98A5A', txt: 'Arroz e feijão juntos se completam e formam uma boa fonte de proteína vegetal.' },
+] as const
+
+/** As regiões do corpo da seção interativa de Fisioterapia ("Onde você sente?"). */
+export const PAIN_SPOTS = [
+  { k: 'pescoco', t: 'Pescoço', x: 100, y: 52, txt: 'No pescoço entram postura, tempo de tela e tensão. Na avaliação eu olho a mobilidade e como você se posiciona no dia a dia.' },
+  { k: 'ombros', t: 'Ombros', x: 70, y: 70, x2: 130, txt: 'Ombro que dói ao levantar o braço pede um olhar de perto: amplitude, força e como você usa o braço.' },
+  { k: 'costas', t: 'Costas', x: 100, y: 92, txt: 'Na parte de cima das costas, contam a postura, a respiração e a rotina de trabalho.' },
+  { k: 'lombar', t: 'Lombar', x: 100, y: 128, txt: 'A lombar é uma das queixas mais comuns. Eu avalio o movimento, a força do tronco e o que piora ou alivia a dor.' },
+  { k: 'punhos', t: 'Punhos', x: 56, y: 150, x2: 144, txt: 'Punho e mão sentem o uso repetido do celular, do teclado e do trabalho manual.' },
+  { k: 'quadril', t: 'Quadril', x: 82, y: 150, x2: 118, txt: 'No quadril, olho como você anda, senta e levanta, e a força das pernas.' },
+  { k: 'joelhos', t: 'Joelhos', x: 86, y: 212, x2: 114, txt: 'No joelho, vejo como você agacha, sobe escada e apoia o peso.' },
+  { k: 'pes', t: 'Tornozelos', x: 88, y: 266, x2: 112, txt: 'Tornozelo e pé mudam o jeito de pisar, e isso pode subir para o joelho e o quadril.' },
+] as const
+
+export const PAIN_LEVELS = [
+  { k: 'leve', t: 'Leve', txt: 'Mesmo leve, se ela volta sempre, vale entender a causa.' },
+  { k: 'media', t: 'Atrapalha', txt: 'Dor que atrapalha a rotina já é motivo para uma avaliação.' },
+  { k: 'forte', t: 'Forte', txt: 'Dor forte pede avaliação logo. Se veio depois de uma queda ou batida, ou com dormência ou perda de força, procure um pronto-atendimento.' },
 ] as const
