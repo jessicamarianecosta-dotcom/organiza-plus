@@ -468,7 +468,7 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
     if (!selDate || !selTime) return
     setSub(true); setBookError(''); play('clique')
     if (demo) {
-      setTimeout(() => { setSub(false); setDone(true); playRef.current('certo'); fallLeaves() }, 1100)
+      setTimeout(() => { setSub(false); setDone(true); playRef.current('certo'); fallLeaves(); showDone() }, 1100)
       return
     }
     const apptPrice = mod === 'online' ? P.online_price : mod === 'presencial' ? P.presential_price : null
@@ -496,7 +496,7 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
             body: JSON.stringify({ type: 'booking_received', appointment_id: apptId, professional_id: P.id, client: cn, professional: P.name, date: selDate, time: selTime, modality: modalityLabel, price: fmtPrice }) })
         }
       }
-      setDone(true); play('certo'); fallLeaves()
+      setDone(true); play('certo'); fallLeaves(); showDone()
     } else if (error.message?.includes('LIMITE_BASIC_200')) {
       setBookError('Esse profissional atingiu o limite de agendamentos deste mês. Entre em contato diretamente pelo WhatsApp para verificar disponibilidade.')
     } else {
@@ -504,6 +504,7 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
     }
     setSub(false)
   }
+  function showDone() { setTimeout(() => bkRef.current?.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' }), 60) }
   function again() {
     setDone(false); setSelDate(null); setSelTime(null); setCn(''); setCp(''); setCe(''); setNotes(''); setLeaves([])
     if (both) setMod(null); play('clique')
@@ -853,8 +854,14 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
                 <div>
                   <svg className="ok" viewBox="0 0 100 100"><circle className="c1" cx="50" cy="50" r="45"/><circle className="c2" cx="50" cy="50" r="45"/><path className="ck" d="M31 51l13 13 26-27"/></svg>
                   <h3>Pedido enviado!</h3>
+                  {selDate && selTime && <p style={{ color: 'var(--ink)', fontWeight: 700, marginBottom: 6 }}>
+                    {new Date(selDate + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })} · {selTime}{md ? ' · ' + md.t : ''}</p>}
+                  {ce && !demo && <p style={{ marginBottom: 6 }}>Confirmação enviada para {ce}</p>}
                   <p>{tmpl.booking.confirmMsg || 'Em breve você receberá uma confirmação. Qualquer dúvida, fale pelo WhatsApp.'}</p>
-                  <button className="btn btn-p" type="button" onClick={again}>Fazer outro agendamento</button>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center' }}>
+                    {wppLink && <a className="btn" href={wppLink} target="_blank" rel="noopener" onClick={openWpp} style={{ background: '#25D366', color: '#fff' }}><span style={{ width: 18, height: 18, display: 'inline-flex' }}><IcWpp/></span>Falar no WhatsApp</a>}
+                    <button className="btn btn-p" type="button" onClick={again}>Fazer outro agendamento</button>
+                  </div>
                 </div>
               </div>
             </div>
