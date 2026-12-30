@@ -57,6 +57,12 @@ h2.title em{font-style:italic;color:var(--p)}
 @keyframes fade{to{opacity:1}}
 @keyframes up{to{opacity:1;transform:none}}
 #flyer{position:fixed;z-index:510;pointer-events:none;transition:transform .85s var(--ease2)}
+/* o monograma que voa até o menu sai de dentro de #intro: repete as cores dele aqui */
+#flyer svg{width:100%;height:100%;overflow:visible}
+#flyer .ring{fill:none;stroke:var(--lt);stroke-width:1.6}
+#flyer .leaf{fill:var(--lt)}
+#flyer .ini{font-family:var(--serif);font-size:38px;fill:var(--onDk)}
+.v-nutri #flyer .ring{stroke:var(--p)}.v-nutri #flyer .leaf{fill:var(--p)}.v-nutri #flyer .ini{fill:var(--dk)}
 
 /* ===== menu ===== */
 .nav{position:fixed;top:12px;left:50%;transform:translateX(-50%);width:min(1120px,100% - 20px);z-index:200;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 8px 8px 12px;border-radius:999px;transition:background .4s,box-shadow .4s,backdrop-filter .4s,color .4s;color:var(--onDk)}
@@ -435,6 +441,7 @@ h2.title em{font-style:italic;color:var(--p)}
 .v-nutri .float{background:#fff;box-shadow:0 18px 40px -18px color-mix(in srgb,var(--dk) 40%,transparent)}
 .v-nutri .cue span{border-color:color-mix(in srgb,var(--ink) 30%,transparent)}
 .v-nutri .card{background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:0 -14px 30px -24px color-mix(in srgb,var(--dk) 45%,transparent)}
+.v-nutri .card{filter:none!important}
 .v-nutri .card:nth-child(even){background:var(--glow)}
 .v-nutri .card .n{color:var(--p)}
 .v-nutri .card .e{width:56px;height:56px;border-radius:18px;background:var(--glow);display:grid;place-items:center;font-size:28px}
