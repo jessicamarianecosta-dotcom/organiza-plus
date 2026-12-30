@@ -9,8 +9,16 @@ import { getFont } from '@/lib/fonts'
 import { MapPin, Clock, Monitor, Heart, ArrowRight, Check, ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { format, addDays, startOfDay } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
-import PremiumProfile, { usesPremiumPage } from './Premium'
+import PremiumProfile from './Premium'
+import { premiumVariant } from './premiumVariants'
 import { DEMO_SLUG, demoAllowed, DEMO_PROFILE, DEMO_THEME, DEMO_AVAIL, DEMO_BREAKS } from './demoPsicologia'
+import { DEMO_NUTRI_SLUG, DEMO_NUTRI_PROFILE, DEMO_NUTRI_THEME, DEMO_NUTRI_AVAIL, DEMO_NUTRI_BREAKS } from './demoNutricao'
+
+// Páginas de exemplo (só nas prévias): dados fictícios, sem banco.
+const DEMOS: Record<string, { profile: typeof DEMO_PROFILE; theme: typeof DEMO_THEME; avail: typeof DEMO_AVAIL; breaks: typeof DEMO_BREAKS }> = {
+  [DEMO_SLUG]: { profile: DEMO_PROFILE, theme: DEMO_THEME, avail: DEMO_AVAIL, breaks: DEMO_BREAKS },
+  [DEMO_NUTRI_SLUG]: { profile: DEMO_NUTRI_PROFILE, theme: DEMO_NUTRI_THEME, avail: DEMO_NUTRI_AVAIL, breaks: DEMO_NUTRI_BREAKS },
+}
 
 // ── WhatsApp SVG icon ──────────────────────────────────────────────────────
 function WppIcon({ size=20 }: { size?: number }) {
@@ -156,7 +164,7 @@ const SPEC_ICONS: Record<string,string> = {
   'Saúde Mental':'🧠','Prevenção':'🛡️','Qualidade de Vida':'🌟','Longevidade':'⏳',
   'Transtorno Bipolar':'🔵','Esquizofrenia':'🌀','Dependência Química':'🧪',
   'Transtorno de Personalidade':'🧬','Avaliação Diagnóstica':'📋',
-  'Emagrecimento':'⚖️','Hipertrofia':'💪','Diabetes':'🩸','Vegano/Vegetariano':'🥗',
+  'Emagrecimento':'⚖️','Hipertrofia':'💪','Diabetes':'🩸','Vegano/Vegetariano':'🥗','Vegetariano/Vegano':'🥗',
   'Alimentação Esportiva':'🏃','Nutrição Funcional':'🥦','Saúde Intestinal':'🫁',
   'Gestação':'🤱','Oncológica':'🎗️','Infantil':'👶','Reeducação Alimentar':'🍽️',
   'Ortopedia':'🦴','Neurológica':'🧠','Pós-operatório':'🏥','Pilates':'🤸',
@@ -226,11 +234,12 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
 
   useEffect(() => {
     // Página de exemplo (só nas prévias): dados fictícios, sem banco.
-    if (slug === DEMO_SLUG && demoAllowed()) {
+    const demo = DEMOS[slug]
+    if (demo && demoAllowed()) {
       const q = new URLSearchParams(window.location.search).get('tema')
-      setIsDemo(true); setProfile(DEMO_PROFILE)
-      setTh(q && THEMES[q] ? THEMES[q] : DEMO_THEME)
-      setTmpl(getTemplate(DEMO_PROFILE.profession)); setAvail(DEMO_AVAIL); setSchedBreaks(DEMO_BREAKS)
+      setIsDemo(true); setProfile(demo.profile)
+      setTh(q && THEMES[q] ? THEMES[q] : demo.theme)
+      setTmpl(getTemplate(demo.profile.profession)); setAvail(demo.avail); setSchedBreaks(demo.breaks)
       setLoading(false); return
     }
     // Public, unauthenticated page: read from the `public_profiles` view, which
@@ -392,11 +401,14 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
 
   if (!profile) return null
 
-  // Página premium: toda a área de saúde mental (psicólogos, psicoterapeutas,
-  // psicanalistas, psiquiatras e terapeutas). As outras profissões vêm depois.
-  if (tmpl && usesPremiumPage(profile.profession, tmpl.key)) return (
+  // Página premium: saúde mental (psicólogos, psicoterapeutas, psicanalistas,
+  // psiquiatras e terapeutas) e Nutrição (nutricionistas e nutrólogos).
+  // As outras profissões continuam na página clássica por enquanto.
+  const pv = tmpl ? premiumVariant(profile.profession, tmpl.key) : null
+  if (tmpl && pv) return (
     <PremiumProfile profile={profile} avail={avail} agendaBlocks={agendaBlocks} schedBreaks={schedBreaks}
-      th={th} tmpl={tmpl.key === 'generic' ? getTemplate('Psicólogo(a)') : tmpl} specIcons={SPEC_ICONS} demo={isDemo}/>
+      th={th} variant={pv} specIcons={SPEC_ICONS} demo={isDemo}
+      tmpl={pv === 'nutri' ? (tmpl.key === 'nutritionist' ? tmpl : getTemplate('Nutricionista')) : tmpl.key === 'generic' ? getTemplate('Psicólogo(a)') : tmpl}/>
   )
 
   const wppLink = profile.whatsapp ? `https://wa.me/55${profile.whatsapp.replace(/\D/g,'')}` : null

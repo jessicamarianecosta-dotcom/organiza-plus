@@ -372,6 +372,81 @@ h2.title em{font-style:italic;color:var(--p)}
 #toast{position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:#fff;font-size:13.5px;font-weight:700;padding:10px 16px;border-radius:999px;opacity:0;transition:.4s var(--ease);z-index:700;pointer-events:none;max-width:calc(100% - 32px);text-align:center}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 
+/* ===== prato colorido (Nutrição) ===== */
+.plate-s{background:var(--cream)}
+.plate{position:relative;width:min(78vw,340px);aspect-ratio:1;margin:0 auto}
+.plate svg{position:relative;width:100%;height:100%;overflow:visible}
+.plate .halo{position:absolute;inset:-6%;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--lt) 55%,transparent),transparent 68%);opacity:0;transform:scale(.8);transition:opacity 1s,transform 1.2s var(--ease)}
+.plate.full .halo{opacity:1;transform:scale(1.05)}
+.plate .rim{fill:#fff;filter:drop-shadow(0 26px 30px color-mix(in srgb,var(--dk) 22%,transparent))}
+.plate .rim2{fill:none;stroke:var(--pale);stroke-width:1.4}
+.plate .ghost{fill:color-mix(in srgb,var(--glow) 60%,#fff);stroke:var(--line);stroke-width:1.2;stroke-dasharray:3 4}
+.plate .wd{transform-box:view-box;transform-origin:100px 100px;transform:scale(0) rotate(-20deg);transition:transform .75s cubic-bezier(.34,1.56,.64,1);stroke:#fff;stroke-width:2.5;stroke-linejoin:round}
+.plate .wd.on{transform:none}
+.plate .wds{transform-box:view-box;transform-origin:100px 100px}
+.plate.full .wds{animation:plspin 22s linear .8s infinite}
+@keyframes plspin{to{transform:rotate(360deg)}}
+.plate:not(.started) svg{animation:plidle 4.5s ease-in-out infinite}
+@keyframes plidle{0%,100%{transform:scale(.97)}50%{transform:scale(1)}}
+.plate .hub{fill:#fff;filter:drop-shadow(0 4px 8px color-mix(in srgb,var(--dk) 18%,transparent))}
+.plate .hub-n{font-family:var(--serif);font-size:17px;fill:var(--ink)}
+.plate .hub-s{font-size:7.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;fill:var(--muted)}
+.pl-chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:22px}
+.pl-chip{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:#fff;font-weight:800;font-size:13.5px;transition:transform .3s var(--ease),border-color .3s,background .3s}
+.pl-chip i{width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 20%,transparent)}
+.pl-chip[aria-pressed="true"]{border-color:var(--c);background:color-mix(in srgb,var(--c) 12%,#fff)}
+.pl-chip:active{transform:scale(.94)}
+.pl-msg{min-height:3.2em;text-align:center;color:var(--muted);font-size:14.5px;max-width:26em;margin:14px auto 0;animation:ppfade .5s ease}
+@keyframes ppfade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.pl-reset{display:block;margin:2px auto 0;font-size:12.5px;font-weight:800;color:var(--p);text-decoration:underline;text-underline-offset:3px}
+
+/* ===== acabamento de Nutrição: topo claro, foto orgânica, cartões claros ===== */
+.v-nutri #intro{background:var(--glow)}
+.v-nutri #intro .ring{stroke:var(--p)}
+.v-nutri #intro .leaf{fill:var(--p)}
+.v-nutri #intro .ini{fill:var(--dk)}
+.v-nutri #intro .nm{color:var(--ink)}
+.v-nutri #intro .nm small{color:var(--p)}
+.v-nutri #intro .skip{color:color-mix(in srgb,var(--ink) 45%,transparent)}
+.v-nutri .nav{color:var(--ink)}
+.v-nutri .hero{background:linear-gradient(180deg,var(--glow),var(--cream));color:var(--ink)}
+.v-nutri .aurora{opacity:.5}
+.v-nutri .aurora i:nth-child(1){background:var(--lt)}
+.v-nutri .aurora i:nth-child(2){background:var(--pale)}
+.v-nutri .aurora i:nth-child(3){background:color-mix(in srgb,var(--p) 30%,#fff)}
+.v-nutri .grain{opacity:.035}
+.v-nutri .chip{background:rgba(255,255,255,.75);border-color:var(--line);color:var(--ink)}
+.v-nutri .prof{color:var(--p)}
+.v-nutri .hl{color:color-mix(in srgb,var(--dk) 80%,var(--p))}
+.v-nutri .mark::after{background:color-mix(in srgb,var(--lt) 55%,transparent)}
+.v-nutri .sub{color:var(--muted)}
+.v-nutri .btn-l{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.v-nutri .arch{border-radius:48% 52% 46% 54% / 40% 42% 58% 60%;clip-path:circle(0% at 50% 62%);transition:clip-path 1.5s var(--ease2) .2s;animation:blob 16s ease-in-out infinite alternate;background:var(--pale)}
+.v-nutri .hero.go .arch{clip-path:circle(80% at 50% 50%)}
+.v-nutri .arch::after{background:linear-gradient(0deg,color-mix(in srgb,var(--p) 22%,transparent),transparent 38%)}
+@keyframes blob{50%{border-radius:56% 44% 52% 48% / 46% 50% 50% 54%}100%{border-radius:44% 56% 42% 58% / 50% 38% 62% 50%}}
+.v-nutri .orbit{border-radius:50%;inset:-16px -8px;border:1.5px dashed color-mix(in srgb,var(--p) 40%,transparent)}
+.seeds i{position:absolute;border-radius:50%;opacity:0;transition:opacity 1s 1.5s;animation:bob 6s ease-in-out infinite}
+.hero.go .seeds i{opacity:1}
+.seeds i:nth-child(1){left:-8px;top:14%;width:16px;height:16px;background:var(--lt)}
+.seeds i:nth-child(2){right:8%;top:-6px;width:10px;height:10px;background:var(--p);animation-duration:7s}
+.seeds i:nth-child(3){right:-12px;bottom:34%;width:20px;height:20px;background:var(--pale);border:2px solid var(--lt);animation-duration:8s;animation-direction:reverse}
+.seeds i:nth-child(4){left:14%;bottom:6%;width:9px;height:9px;background:var(--gold);animation-duration:5s}
+.v-nutri .float{background:#fff;box-shadow:0 18px 40px -18px color-mix(in srgb,var(--dk) 40%,transparent)}
+.v-nutri .cue span{border-color:color-mix(in srgb,var(--ink) 30%,transparent)}
+.v-nutri .card{background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:0 -14px 30px -24px color-mix(in srgb,var(--dk) 45%,transparent)}
+.v-nutri .card:nth-child(even){background:var(--glow)}
+.v-nutri .card .n{color:var(--p)}
+.v-nutri .card .e{width:56px;height:56px;border-radius:18px;background:var(--glow);display:grid;place-items:center;font-size:28px}
+.v-nutri .card:nth-child(even) .e{background:#fff}
+.v-nutri .card p{color:var(--muted)}
+.v-nutri .card .big{color:color-mix(in srgb,var(--p) 12%,transparent)}
+.v-nutri .cta{background:linear-gradient(160deg,var(--p),var(--md))}
+.v-nutri .cta .rings i{border-color:rgba(255,255,255,.22)}
+.v-nutri .cta .btn-p{background:#fff;color:var(--dk)}
+.v-nutri .cta .btn-p .arr{background:var(--p);color:#fff}
+.v-nutri .leafs i{border-radius:50%;width:11px;height:11px}
+
 @media (prefers-reduced-motion: reduce){
   .pp *,.pp *::before,.pp *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0ms!important}
 }
