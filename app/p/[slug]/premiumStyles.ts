@@ -602,7 +602,168 @@ h2.title em{font-style:italic;color:var(--p)}
 .v-fisio .card:nth-child(even){border-top-color:var(--lt)}
 .v-fisio .leafs i{border-radius:4px;width:12px;height:7px}
 
+
+/* ===== seção "Como a fala cresce" (Fonoaudiologia) ===== */
+.talk-s{background:var(--cream)}
+.tk{background:#fff;border:1px solid var(--line);border-radius:26px;padding:18px 16px 20px;box-shadow:0 30px 60px -40px color-mix(in srgb,var(--dk) 45%,transparent);max-width:500px;margin:0 auto}
+.tk-ages{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;background:var(--glow);padding:5px;border-radius:999px}
+.tk-age{height:38px;border-radius:999px;font-weight:800;font-size:12.5px;color:var(--muted);transition:background .3s,color .3s,transform .3s var(--ease)}
+.tk-age[aria-selected="true"]{background:var(--p);color:#fff;box-shadow:0 8px 18px -10px var(--p)}
+.tk-age:active{transform:scale(.94)}
+.tk-stage{display:flex;align-items:flex-end;gap:12px;min-height:118px;padding:22px 4px 6px}
+.tk-kid{flex:none;position:relative;width:58px;height:58px;border-radius:50%;background:var(--pale);display:flex;align-items:center;justify-content:center;gap:5px}
+.tk-kid i{width:7px;height:7px;border-radius:50%;background:var(--p);animation:tkdot 1.2s ease-in-out infinite}
+.tk-kid i:nth-child(2){animation-delay:.15s}.tk-kid i:nth-child(3){animation-delay:.3s}
+@keyframes tkdot{0%,100%{transform:translateY(0);opacity:.5}50%{transform:translateY(-5px);opacity:1}}
+.tk-bubble{position:relative;flex:1;background:var(--p);color:#fff;font-family:var(--serif);font-size:clamp(20px,6vw,28px);line-height:1.2;padding:14px 18px;border-radius:22px 22px 22px 6px;animation:tkpop .55s cubic-bezier(.34,1.56,.64,1)}
+@keyframes tkpop{from{opacity:0;transform:scale(.6) translateY(10px);transform-origin:0 100%}to{opacity:1;transform:none}}
+.tk-list{list-style:none;display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.tk-list li{display:flex;align-items:flex-start;gap:10px;font-size:14.5px;color:var(--ink);opacity:0;animation:tkin .5s var(--ease) forwards}
+@keyframes tkin{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
+.tk-ok{flex:none;width:22px;height:22px;border-radius:50%;background:var(--glow);color:var(--p);display:grid;place-items:center;margin-top:1px}
+.tk-ok svg{width:13px;height:13px}
+
+/* ===== acabamento de Fonoaudiologia: claro, balão de fala, ondas de som ===== */
+.v-fala #flyer .ring{stroke:var(--p)}.v-fala #flyer .leaf{fill:var(--p)}.v-fala #flyer .ini{fill:var(--dk)}
+.v-fala #intro{background:var(--glow)}
+.v-fala #intro .ring{stroke:var(--p)}
+.v-fala #intro .leaf{fill:var(--p)}
+.v-fala #intro .ini{fill:var(--dk)}
+.v-fala #intro .nm{color:var(--ink)}
+.v-fala #intro .nm small{color:var(--p)}
+.v-fala #intro .skip{color:color-mix(in srgb,var(--ink) 45%,transparent)}
+.v-fala .nav{color:var(--ink)}
+.v-fala .hero{background:linear-gradient(180deg,var(--glow),var(--cream));color:var(--ink)}
+.v-fala .aurora{opacity:.5}
+.v-fala .grain{opacity:.035}
+.v-fala .chip{background:rgba(255,255,255,.75);border-color:var(--line);color:var(--ink)}
+.v-fala .prof{color:var(--p)}
+.v-fala .hl{color:color-mix(in srgb,var(--dk) 80%,var(--p))}
+.v-fala .mark::after{background:color-mix(in srgb,var(--lt) 55%,transparent)}
+.v-fala .sub{color:var(--muted)}
+.v-fala .btn-l{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.v-fala .float{background:#fff;box-shadow:0 18px 40px -18px color-mix(in srgb,var(--dk) 40%,transparent)}
+.v-fala .cue span{border-color:color-mix(in srgb,var(--ink) 30%,transparent)}
+.v-fala .card{background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:0 -14px 30px -24px color-mix(in srgb,var(--dk) 45%,transparent)}
+.v-fala .card{filter:none!important}
+.v-fala .card:nth-child(even){background:var(--glow)}
+.v-fala .card .n{color:var(--p)}
+.v-fala .card .e{width:56px;height:56px;border-radius:18px;background:var(--glow);display:grid;place-items:center;font-size:28px}
+.v-fala .card:nth-child(even) .e{background:#fff}
+.v-fala .card p{color:var(--muted)}
+.v-fala .card .big{color:color-mix(in srgb,var(--p) 12%,transparent)}
+.v-fala .cta{background:linear-gradient(160deg,var(--p),var(--md))}
+.v-fala .cta .rings i{border-color:rgba(255,255,255,.22)}
+.v-fala .cta .btn-p{background:#fff;color:var(--dk)}
+.v-fala .cta .btn-p .arr{background:var(--p);color:#fff}
+.v-fala .hero::before{content:"";position:absolute;right:-30%;top:18%;width:120%;aspect-ratio:1;z-index:-1;border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 34px,color-mix(in srgb,var(--p) 9%,transparent) 34px 36px);-webkit-mask:radial-gradient(circle,#000 30%,transparent 70%);mask:radial-gradient(circle,#000 30%,transparent 70%)}
+.v-fala .aurora{opacity:.35}
+.v-fala .aurora i:nth-child(1){background:var(--pale)}
+.v-fala .aurora i:nth-child(2){background:var(--glow)}
+.v-fala .aurora i:nth-child(3){background:color-mix(in srgb,var(--lt) 45%,#fff)}
+.v-fala .hero h1{color:var(--dk);font-family:var(--sans);font-weight:800;letter-spacing:-.035em}
+.v-fala h2.title{font-family:var(--sans);font-weight:800;letter-spacing:-.03em}
+.v-fala h2.title em{font-family:var(--serif)}
+.v-fala .arch{border-radius:44px 44px 44px 12px;clip-path:inset(30% 30% 30% 30% round 44px);transition:clip-path 1.3s cubic-bezier(.34,1.3,.64,1) .2s;background:var(--pale)}
+.v-fala .hero.go .arch{clip-path:inset(0 0 0 0 round 44px 44px 44px 12px)}
+.v-fala .arch::after{background:linear-gradient(0deg,color-mix(in srgb,var(--p) 24%,transparent),transparent 36%)}
+.v-fala .orbit{inset:-14px;border:0;border-radius:56px 56px 56px 18px;background:none;box-shadow:0 0 0 2px color-mix(in srgb,var(--p) 22%,transparent),0 0 0 16px color-mix(in srgb,var(--p) 6%,transparent)}
+.v-fala .float{border-radius:20px 20px 20px 6px}
+.v-fala .marquee{background:var(--p);transform:rotate(-1deg) scale(1.03)}
+.v-fala .marquee span{font-family:var(--sans);font-style:normal;font-weight:800;font-size:17px}
+.v-fala .marquee span::after{content:"•";opacity:.7}
+.v-fala .card{border-radius:26px 26px 26px 8px}
+.v-fala .spec{border-radius:22px 22px 22px 6px}
+.v-fala .quote p{font-family:var(--sans);font-weight:800;letter-spacing:-.03em}
+
+/* ===== página infantil (interruptor em Meu perfil), por cima de qualquer profissão ===== */
+.pp.kids #flyer .ring{stroke:var(--p)}.pp.kids #flyer .leaf{fill:var(--p)}.pp.kids #flyer .ini{fill:var(--dk)}
+.pp.kids #intro{background:var(--glow)}
+.pp.kids #intro .ring{stroke:var(--p)}
+.pp.kids #intro .leaf{fill:var(--p)}
+.pp.kids #intro .ini{fill:var(--dk)}
+.pp.kids #intro .nm{color:var(--ink)}
+.pp.kids #intro .nm small{color:var(--p)}
+.pp.kids #intro .skip{color:color-mix(in srgb,var(--ink) 45%,transparent)}
+.pp.kids .nav{color:var(--ink)}
+.pp.kids .hero{background:linear-gradient(180deg,var(--glow),var(--cream));color:var(--ink)}
+.pp.kids .aurora{opacity:.5}
+.pp.kids .grain{opacity:.035}
+.pp.kids .chip{background:rgba(255,255,255,.75);border-color:var(--line);color:var(--ink)}
+.pp.kids .prof{color:var(--p)}
+.pp.kids .hl{color:color-mix(in srgb,var(--dk) 80%,var(--p))}
+.pp.kids .mark::after{background:color-mix(in srgb,var(--lt) 55%,transparent)}
+.pp.kids .sub{color:var(--muted)}
+.pp.kids .btn-l{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.pp.kids .float{background:#fff;box-shadow:0 18px 40px -18px color-mix(in srgb,var(--dk) 40%,transparent)}
+.pp.kids .cue span{border-color:color-mix(in srgb,var(--ink) 30%,transparent)}
+.pp.kids .card{background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:0 -14px 30px -24px color-mix(in srgb,var(--dk) 45%,transparent)}
+.pp.kids .card{filter:none!important}
+.pp.kids .card:nth-child(even){background:var(--glow)}
+.pp.kids .card .n{color:var(--p)}
+.pp.kids .card .e{width:56px;height:56px;border-radius:18px;background:var(--glow);display:grid;place-items:center;font-size:28px}
+.pp.kids .card:nth-child(even) .e{background:#fff}
+.pp.kids .card p{color:var(--muted)}
+.pp.kids .card .big{color:color-mix(in srgb,var(--p) 12%,transparent)}
+.pp.kids .cta{background:linear-gradient(160deg,var(--p),var(--md))}
+.pp.kids .cta .rings i{border-color:rgba(255,255,255,.22)}
+.pp.kids .cta .btn-p{background:#fff;color:var(--dk)}
+.pp.kids .cta .btn-p .arr{background:var(--p);color:#fff}
+.pp.kids .hero{position:relative}
+.pp.kids .hero::before,.pp.kids .spine{display:none}
+.pp.kids .hero h1,.pp.kids h2.title,.pp.kids .card h3,.pp.kids .quote p,.pp.kids .cta p.q,.pp.kids .giant,.pp.kids #intro .nm{font-family:var(--serif);font-weight:700;font-style:normal;text-transform:none;letter-spacing:-.01em}
+.pp.kids .hero h1{line-height:1.02;font-size:clamp(44px,12vw,88px)}
+.pp.kids .hl{font-family:var(--sans);font-style:normal;font-weight:800}
+.pp.kids h2.title em,.pp.kids .quote p span.em{font-style:normal;color:var(--p);text-decoration:underline wavy color-mix(in srgb,var(--lt) 80%,transparent);text-underline-offset:6px;text-decoration-thickness:2px}
+.pp.kids .mark::after{height:.32em;border-radius:99px;background:color-mix(in srgb,#FFD36E 70%,transparent);opacity:1}
+.pp.kids .arch{border-radius:42% 58% 50% 50% / 48% 44% 56% 52%;clip-path:circle(0% at 50% 60%);transition:clip-path 1.4s cubic-bezier(.34,1.3,.64,1) .2s;animation:blob 14s ease-in-out infinite alternate;background:var(--pale);box-shadow:inset 0 0 0 8px #fff}
+.pp.kids .hero.go .arch{clip-path:circle(80% at 50% 50%)}
+.pp.kids .arch::after{background:none}
+.pp.kids .orbit{inset:-12px;border-radius:50%;border:3px dashed color-mix(in srgb,var(--lt) 70%,transparent);background:none;box-shadow:none;transform:none;clip-path:none}
+.pp.kids .float{border-radius:999px;border:2px solid var(--pale)}
+.pp.kids .kd-bear{width:auto;height:76px;padding:0;border:0;background:none;box-shadow:none;border-radius:0;filter:drop-shadow(0 8px 10px color-mix(in srgb,var(--dk) 22%,transparent));transition-delay:1.7s!important;animation:kdwave 3.5s ease-in-out 2.6s infinite;transform-origin:50% 90%}
+@keyframes kdwave{0%,100%{transform:rotate(0)}20%{transform:rotate(-8deg)}40%{transform:rotate(6deg)}60%{transform:rotate(0)}}
+.pp.kids .kd-hero{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.pp.kids .kd{position:absolute;opacity:0;transition:opacity 1s 1s}
+.pp.kids .hero.go .kd{opacity:1}
+.pp.kids .kd-c1{width:96px;top:74px;right:-18px;animation:kdfloat 9s ease-in-out infinite}
+.pp.kids .kd-c2{width:70px;top:46%;left:-22px;animation:kdfloat 11s ease-in-out infinite reverse}
+.pp.kids .kd-s1{width:26px;top:150px;right:62px;animation:kdtwinkle 3s ease-in-out infinite}
+.pp.kids .kd-s2{width:18px;top:58%;right:14px;animation:kdtwinkle 4s ease-in-out 1s infinite}
+.pp.kids .kd-b1{width:26px;bottom:14%;left:12px;animation:kdfloat 7s ease-in-out infinite}
+@keyframes kdfloat{50%{transform:translateY(-12px)}}
+@keyframes kdtwinkle{50%{transform:scale(.7) rotate(20deg);opacity:.6}}
+.pp.kids .eyebrow::before{width:16px;height:16px;opacity:1;background:no-repeat center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.5l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 16.4l-5.6 3.1 1.3-6.2L3 9l6.3-.7z' fill='%23FFD36E' stroke='%23E9AE2C' stroke-width='1.2'/%3E%3C/svg%3E")}
+.pp.kids .btn{border-radius:999px;box-shadow:0 6px 0 -1px color-mix(in srgb,var(--dk) 30%,transparent)}
+.pp.kids .btn:active{transform:translateY(3px);box-shadow:0 2px 0 -1px color-mix(in srgb,var(--dk) 30%,transparent)}
+.pp.kids .card{border-radius:32px;border:2px solid var(--pale)}
+.pp.kids .card .e{border-radius:50%}
+.pp.kids .spec{border-radius:28px;border-width:2px}
+.pp.kids .spec .e{border-radius:50%}
+.pp.kids .marquee{background:var(--p);color:#fff;transform:rotate(-1.4deg) scale(1.03)}
+.pp.kids .marquee span{font-family:var(--serif);font-style:normal;font-weight:700}
+.pp.kids .marquee span::after{content:"★";color:#FFD36E}
+.pp.kids .cta{background:linear-gradient(160deg,var(--p),var(--md))}
+.pp.kids .bk,.pp.kids .story,.pp.kids .tk,.pp.kids .pn,.pp.kids .wk{border-radius:30px;border-width:2px}
+.pp.kids .pad:not(.cta){background-image:radial-gradient(color-mix(in srgb,var(--lt) 16%,transparent) 1.6px,transparent 1.8px);background-size:24px 24px}
+
 @media (prefers-reduced-motion: reduce){
   .pp *,.pp *::before,.pp *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0ms!important}
 }
+
+/* bichinhos da página infantil: sempre ao lado do texto ou nas bordas, nunca em cima da pessoa */
+.pp .kp{display:block;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.pp.kids .eyebrow.rv,.pp.kids .eyebrow{display:inline-flex;align-items:center;gap:10px}
+.pp.kids .kp-ey{width:auto;height:58px;margin:-14px 0 -12px 2px;filter:drop-shadow(0 6px 8px color-mix(in srgb,var(--dk) 18%,transparent));animation:kpbob 4.2s ease-in-out infinite;transform-origin:50% 90%}
+.pp.kids .quote{overflow:visible}
+.pp.kids .kp-q{position:absolute;width:auto;height:72px;z-index:2;filter:drop-shadow(0 8px 10px color-mix(in srgb,var(--dk) 20%,transparent))}
+.pp.kids .kp-q1{left:14px;bottom:-30px;animation:kpbob 5s ease-in-out infinite}
+.pp.kids .kp-q2{right:14px;bottom:-26px;animation:kpswim 6s ease-in-out infinite}
+.pp.kids .kp-parade{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 10px;margin:34px auto 0;max-width:760px}
+.pp.kids .kp-pa{height:60px;width:auto;filter:drop-shadow(0 6px 8px rgba(0,0,0,.18));animation:kpbob 3.6s ease-in-out infinite}
+.pp.kids .kp-pa:nth-child(3n+2){animation-delay:-1.2s}.pp.kids .kp-pa:nth-child(3n){animation-delay:-2.4s}
+@media(min-width:760px){.pp.kids .kp-ey{height:66px}.pp.kids .kp-q{height:92px}.pp.kids .kp-q1{left:6%}.pp.kids .kp-q2{right:6%}.pp.kids .kp-pa{height:74px}}
+@keyframes kpbob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-5px) rotate(2deg)}}
+@keyframes kpswim{0%,100%{transform:translateX(0) rotate(0)}50%{transform:translateX(-8px) rotate(-4deg)}}
+@media(prefers-reduced-motion:reduce){.pp.kids .kp{animation:none!important}}
 `

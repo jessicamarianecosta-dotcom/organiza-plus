@@ -180,8 +180,8 @@ export function professionToTemplateKey(profession: string | null | undefined): 
   const p = (profession || '').toLowerCase()
   if (p.includes('nutri') || p.includes('nutrólog') || p.includes('nutrolog')) return 'nutricao'
   if (p.includes('psicólog') || p.includes('psicolog')) return 'psicologia'
-  if (p.includes('fisioterap') || p.includes('quiropra') || p.includes('osteopat')) return 'fisioterapia'
-  if (p.includes('educador físico') || p.includes('personal') || p.includes('educador fisico')) return 'personal'
+  if (['fisioterap', 'quiropra', 'osteopat', 'pilates', 'rpg', 'reeducação postural', 'massoterap'].some(k => p.includes(k))) return 'fisioterapia'
+  if (['educador físico', 'educador fisico', 'educadora física', 'personal', 'educação física', 'educacao fisica'].some(k => p.includes(k))) return 'personal'
   if (p.includes('fono')) return 'fonoaudiologia'
   if (p.includes('psicopedagog')) return 'psicopedagogia'
   if (p.includes('terapia ocupacional') || p.includes('terapeuta ocupacional')) return 'terapia_ocupacional'
@@ -189,7 +189,7 @@ export function professionToTemplateKey(profession: string | null | undefined): 
   // substring "médic", então precisa ser identificado como veterinária
   // primeiro, senão cairia incorretamente no template de Medicina.
   if (p.includes('veterinár') || p.includes('veterinar')) return 'veterinaria'
-  if (p.includes('médic') || p.includes('medic')) return 'medicina'
+  if (p.includes('médic') || p.includes('medic') || p.includes('enfermeir') || p.includes('enfermag')) return 'medicina'
   return 'generic'
 }
 

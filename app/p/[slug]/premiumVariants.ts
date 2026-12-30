@@ -3,16 +3,19 @@
 // interativa, os seus selos e o seu acabamento (classe .pp.<variante>).
 import { panelForProfession } from '@/lib/panels'
 
-export type PremiumVariant = 'mente' | 'nutri' | 'treino' | 'fisio'
+export type PremiumVariant = 'mente' | 'nutri' | 'treino' | 'fisio' | 'fala'
 
 /**
  * Quem usa a página premium e com qual acabamento.
  * - mente: toda a área de saúde mental (Psicologia, psicoterapia, psicanálise,
- *   psiquiatria e terapeutas). Terapia Ocupacional fica de fora: tem área própria.
+ *   psicopedagogia e psiquiatria). Terapia Ocupacional fica de fora: tem área
+ *   própria. Terapeutas de reiki, acupuntura e afins também: vão ganhar a
+ *   página de Terapias Integrativas.
  * - nutri: Nutrição (nutricionistas e nutrólogos, o mesmo painel de Nutrição).
  * - treino: Personal Trainer e Educação Física (o mesmo painel de Personal).
  * - fisio: Fisioterapia, com quiropraxia e osteopatia junto (mesmo ramo: coluna,
- *   articulações e reabilitação).
+ *   articulações e reabilitação), e Pilates, RPG e massoterapia.
+ * - fala: Fonoaudiologia (o mesmo painel de Fonoaudiologia).
  * null: a profissão continua na página clássica.
  */
 export function premiumVariant(profession: string | null | undefined, templateKey: string): PremiumVariant | null {
@@ -21,13 +24,15 @@ export function premiumVariant(profession: string | null | undefined, templateKe
   if (panel === 'nutricao') return 'nutri'
   if (panel === 'personal') return 'treino'
   if (panel === 'fisioterapia') return 'fisio'
+  if (panel === 'fonoaudiologia') return 'fala'
   const p = (profession || '').toLowerCase()
   if (p.includes('quiropra') || p.includes('osteopat')) return 'fisio'
   if (panel === 'terapia_ocupacional') return null
   if (templateKey === 'nutritionist') return 'nutri'
   if (templateKey === 'fitness') return 'treino'
   if (templateKey === 'physiotherapist') return 'fisio'
-  if (templateKey === 'psychologist' || templateKey === 'psychiatrist' || templateKey === 'therapist') return 'mente'
+  if (templateKey === 'speech') return 'fala'
+  if (templateKey === 'psychologist' || templateKey === 'psychiatrist') return 'mente'
   return null
 }
 
@@ -138,6 +143,21 @@ export const VARIANT_COPY: Record<PremiumVariant, VariantCopy> = {
       quote: 'O corpo tem capacidade de se recuperar. Meu trabalho é mostrar o caminho, no seu ritmo.',
     },
   },
+  fala: {
+    badge: { t: 'Fala, voz e linguagem', s: 'da infância à vida adulta' },
+    unit: 'minutos por sessão',
+    galleryTitle: ['Um espaço feito para ', 'brincar, falar e aprender.'],
+    depTitle: ['O que dizem ', 'as famílias e os pacientes'],
+    ctaLine: 'Se comunicar bem muda o dia a dia. O primeiro passo é uma avaliação.',
+    specTxt: {
+      'Linguagem Infantil': 'das primeiras palavras às frases', 'Atraso de Fala': 'quando a fala demora a chegar',
+      'Gagueira/Fluência': 'falar com mais tranquilidade', 'Voz': 'voz saudável para o dia a dia e o trabalho',
+      'Motricidade Orofacial': 'mastigação, respiração e deglutição', 'Disfagia': 'engolir com segurança',
+      'Audiologia': 'como a pessoa ouve', 'Alfabetização': 'sons, letras e leitura',
+      'Transtornos de Aprendizagem': 'apoio na leitura e na escrita', 'TEA/Comunicação Alternativa': 'outros jeitos de se comunicar',
+      'Terceira Idade': 'comunicação e deglutição com o passar dos anos',
+    },
+  },
 }
 
 /** Recomendação da OMS (2020) para adultos: 150 a 300 minutos de atividade moderada por semana. */
@@ -170,4 +190,17 @@ export const PAIN_LEVELS = [
   { k: 'leve', t: 'Leve', txt: 'Mesmo leve, se ela volta sempre, vale entender a causa.' },
   { k: 'media', t: 'Atrapalha', txt: 'Dor que atrapalha a rotina já é motivo para uma avaliação.' },
   { k: 'forte', t: 'Forte', txt: 'Dor forte pede avaliação logo. Se veio depois de uma queda ou batida, ou com dormência ou perda de força, procure um pronto-atendimento.' },
+] as const
+
+/**
+ * Seção interativa de Fonoaudiologia: o que costuma aparecer na fala em cada
+ * idade. É uma referência geral (cada criança tem o seu ritmo), não uma
+ * avaliação: a mensagem final convida a conversar com a fono em caso de dúvida.
+ */
+export const SPEECH_AGES = [
+  { k: '1', t: '1 ano', say: 'mamã!', items: ['Balbucia e brinca com sons', 'Fala as primeiras palavras, como mamã ou papá', 'Atende quando chamam pelo nome'] },
+  { k: '2', t: '2 anos', say: 'mais água', items: ['Junta duas palavras, como mais água', 'Aprende palavras novas quase todo dia', 'Aponta e nomeia coisas do dia a dia'] },
+  { k: '3', t: '3 anos', say: 'eu quero suco', items: ['Fala frases de três palavras ou mais', 'A família entende a maior parte do que ela diz', 'Faz muitas perguntas'] },
+  { k: '4', t: '4 anos', say: 'ontem eu fui no parque', items: ['Conta o que aconteceu', 'Pessoas de fora entendem quase tudo', 'Usa frases mais longas'] },
+  { k: '5', t: '5 anos', say: 'quando eu crescer eu vou ser…', items: ['Conversa com frases completas', 'Conta histórias com começo, meio e fim', 'Ainda pode trocar alguns sons, como o R'] },
 ] as const

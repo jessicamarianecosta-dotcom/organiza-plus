@@ -53,7 +53,7 @@ const TEMPLATES: ProfessionTemplate[] = [
   // ── PSICÓLOGO ────────────────────────────────────────────────────────────
   {
     key: 'psychologist',
-    keywords: ['psicólogo','psicóloga','psicologia','psicoterapeuta','psicoterapia'],
+    keywords: ['psicólogo','psicóloga','psicologia','psicoterapeuta','psicoterapia','psicopedagogo','psicopedagoga','psicopedagogia','neuropsicopedagogo','neuropsicopedagoga','neuropsicopedagogia'],
     hero: {
       headline: 'Um espaço seguro para cuidar da sua saúde emocional.',
       sub: 'Atendimento acolhedor e profissional para ajudar você a viver com mais leveza e equilíbrio.',
@@ -200,7 +200,7 @@ const TEMPLATES: ProfessionTemplate[] = [
   // ── FISIOTERAPEUTA ────────────────────────────────────────────────────────
   {
     key: 'physiotherapist',
-    keywords: ['fisioterapeuta','fisioterapia','fisio','quiropraxista','quiropraxia','quiropata','osteopata','osteopatia'],
+    keywords: ['fisioterapeuta','fisioterapia','fisio','quiropraxista','quiropraxia','quiropata','osteopata','osteopatia','pilates','rpg','massoterapeuta','massoterapia'],
     hero: {
       headline: 'Movimento, recuperação e qualidade de vida para o seu dia a dia.',
       sub: 'Atendimento personalizado para ajudar na sua reabilitação, mobilidade e bem-estar físico.',
@@ -244,6 +244,55 @@ const TEMPLATES: ProfessionTemplate[] = [
     profLabel: 'Fisioterapeuta',
     defaultSpecs: ['Ortopedia','Pós-operatório','Pilates','Neurológica','RPG','Estética'],
     icons: { about:'💪', specs:'🏃', diff:'⚕️', book:'📅' },
+  },
+
+  // ── FONOAUDIÓLOGO ─────────────────────────────────────────────────────────
+  {
+    key: 'speech',
+    keywords: ['fonoaudiólogo','fonoaudióloga','fonoaudiologo','fonoaudiologa','fonoaudiologia','fono'],
+    hero: {
+      headline: 'Comunicação que abre caminhos, da primeira palavra à voz do dia a dia.',
+      sub: 'Atendimento em fala, linguagem, voz e aprendizagem, para crianças e adultos, no ritmo de cada um.',
+      cta: 'Agendar avaliação',
+      badge: 'Fonoaudiologia',
+      emoji: '🗣️',
+    },
+    about: {
+      title: 'Cada voz no seu tempo',
+      intro: 'Meu trabalho é ajudar cada pessoa a se comunicar com mais segurança, do jeito dela.',
+      values: [
+        'Avaliação completa antes de qualquer plano',
+        'Atividades que parecem brincadeira, com objetivo claro',
+        'Orientação para a família e para a escola',
+        'Evolução acompanhada sessão a sessão',
+      ],
+    },
+    specialties: {
+      title: 'Áreas de atuação',
+      sub: 'Fala, linguagem, voz e aprendizagem: cada caso tem um plano.',
+      extras: ['Linguagem Infantil','Voz','Gagueira/Fluência','Alfabetização'],
+    },
+    booking: {
+      title: 'Agende sua avaliação',
+      sub: 'O primeiro passo é uma avaliação com calma, para entender o que está acontecendo.',
+      confirmMsg: 'Se tiver relatórios da escola ou de outros profissionais, traga para a primeira consulta.',
+    },
+    differentials: {
+      title: 'Por que me escolher',
+      sub: 'Avaliação cuidadosa, sessões leves e a família por perto.',
+      items: [
+        { icon:'📋', title:'Avaliação completa', desc:'Entendo a história, a rotina e como a pessoa se comunica hoje antes de montar o plano.' },
+        { icon:'🧩', title:'Sessões que engajam', desc:'Jogos, histórias e atividades escolhidos para cada objetivo.' },
+        { icon:'👨‍👩‍👧', title:'Família junto', desc:'Orientações simples para continuar o trabalho em casa.' },
+        { icon:'🏫', title:'Conversa com a escola', desc:'Quando faz sentido, alinho com professores e outros profissionais.' },
+        { icon:'💻', title:'Online e presencial', desc:'Atendimento e orientação por vídeo quando for melhor para você.' },
+        { icon:'📈', title:'Evolução registrada', desc:'Metas por habilidade, acompanhadas a cada sessão.' },
+      ],
+    },
+    quote: 'Toda forma de comunicação merece ser ouvida. Meu trabalho é ajudar cada voz a chegar mais longe.',
+    profLabel: 'Fonoaudiólogo(a)',
+    defaultSpecs: ['Linguagem Infantil','Atraso de Fala','Gagueira/Fluência','Voz','Motricidade Orofacial','Alfabetização'],
+    icons: { about:'🗣️', specs:'🧩', diff:'✨', book:'📅' },
   },
 
   // ── MÉDICO ────────────────────────────────────────────────────────────────
@@ -494,7 +543,7 @@ const TEMPLATES: ProfessionTemplate[] = [
   // ── EDUCADOR FÍSICO / PERSONAL ───────────────────────────────────────────
   {
     key: 'fitness',
-    keywords: ['educador físico','personal trainer','personal','fitness','musculação','academia','treino'],
+    keywords: ['educador físico','educadora física','educação física','personal trainer','personal','fitness','musculação','academia','treino'],
     hero: {
       headline: 'Evolua sua saúde, performance e qualidade de vida.',
       sub: 'Treinamentos personalizados para ajudar você a alcançar seus objetivos com acompanhamento profissional.',

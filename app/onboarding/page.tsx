@@ -11,13 +11,14 @@ import { Globe, Sparkles, ArrowRight, ArrowLeft, ChevronRight } from 'lucide-rea
 
 // ─── DATA ──────────────────────────────────────────────────────────────────
 const PROFESSIONS = [
-  { label:'Psicólogo(a)', icon:'🧠' }, { label:'Psiquiatra',     icon:'💊' },
+  { label:'Psicólogo(a)', icon:'🧠' }, { label:'Psicopedagogo(a)', icon:'📚' }, { label:'Psiquiatra',     icon:'💊' },
   { label:'Nutricionista', icon:'🥗' }, { label:'Médico(a) Nutrólogo(a)', icon:'🩺' },
   { label:'Fisioterapeuta', icon:'💆' },
   { label:'Quiropraxista', icon:'🦴' }, { label:'Osteopata', icon:'🤲' },
+  { label:'Instrutor(a) de Pilates', icon:'🤸' }, { label:'Massoterapeuta', icon:'💆' },
   { label:'Fonoaudiólogo(a)', icon:'🗣️' },
   { label:'Terapeuta Ocupacional', icon:'🧩' },
-  { label:'Médico(a)',     icon:'⚕️' }, { label:'Dentista',       icon:'🦷' },
+  { label:'Médico(a)',     icon:'⚕️' }, { label:'Enfermeiro(a)', icon:'🩺' }, { label:'Dentista',       icon:'🦷' },
   { label:'Médico(a) Veterinário(a)', icon:'🐾' },
   { label:'Esteticista',  icon:'🌸' }, { label:'Terapeuta',      icon:'🧘' },
   { label:'Coach',        icon:'🎯' }, { label:'Educador Físico',icon:'🏃' },

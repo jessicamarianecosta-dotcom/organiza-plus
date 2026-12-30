@@ -15,6 +15,7 @@ import { DEMO_SLUG, demoAllowed, DEMO_PROFILE, DEMO_THEME, DEMO_AVAIL, DEMO_BREA
 import { DEMO_NUTRI_SLUG, DEMO_NUTRI_PROFILE, DEMO_NUTRI_THEME, DEMO_NUTRI_AVAIL, DEMO_NUTRI_BREAKS } from './demoNutricao'
 import { DEMO_PERSONAL_SLUG, DEMO_PERSONAL_PROFILE, DEMO_PERSONAL_THEME, DEMO_PERSONAL_AVAIL, DEMO_PERSONAL_BREAKS } from './demoPersonal'
 import { DEMO_FISIO_SLUG, DEMO_FISIO_PROFILE, DEMO_FISIO_THEME, DEMO_FISIO_AVAIL, DEMO_FISIO_BREAKS } from './demoFisio'
+import { DEMO_FONO_SLUG, DEMO_FONO_PROFILE, DEMO_FONO_THEME, DEMO_FONO_AVAIL, DEMO_FONO_BREAKS } from './demoFono'
 
 // Páginas de exemplo (só nas prévias): dados fictícios, sem banco.
 const DEMOS: Record<string, { profile: typeof DEMO_PROFILE; theme: typeof DEMO_THEME; avail: typeof DEMO_AVAIL; breaks: typeof DEMO_BREAKS }> = {
@@ -22,6 +23,7 @@ const DEMOS: Record<string, { profile: typeof DEMO_PROFILE; theme: typeof DEMO_T
   [DEMO_NUTRI_SLUG]: { profile: DEMO_NUTRI_PROFILE, theme: DEMO_NUTRI_THEME, avail: DEMO_NUTRI_AVAIL, breaks: DEMO_NUTRI_BREAKS },
   [DEMO_PERSONAL_SLUG]: { profile: DEMO_PERSONAL_PROFILE, theme: DEMO_PERSONAL_THEME, avail: DEMO_PERSONAL_AVAIL, breaks: DEMO_PERSONAL_BREAKS },
   [DEMO_FISIO_SLUG]: { profile: DEMO_FISIO_PROFILE, theme: DEMO_FISIO_THEME, avail: DEMO_FISIO_AVAIL, breaks: DEMO_FISIO_BREAKS },
+  [DEMO_FONO_SLUG]: { profile: DEMO_FONO_PROFILE, theme: DEMO_FONO_THEME, avail: DEMO_FONO_AVAIL, breaks: DEMO_FONO_BREAKS },
 }
 
 // ── WhatsApp SVG icon ──────────────────────────────────────────────────────
@@ -174,7 +176,8 @@ const SPEC_ICONS: Record<string,string> = {
   'Ortopedia':'🦴','Neurológica':'🧠','Pós-operatório':'🏥','Pilates':'🤸',
   'RPG':'🧘','Estética':'✨','Respiratória':'🫁','Pediatria':'👶',
   'Geriatria':'👴','Dor Crônica':'💊','Reabilitação':'🔄',
-  'Coluna e Quiropraxia':'🦴','Quiropraxia':'🦴','Osteopatia':'🤲','Esportiva':'🏃','Coluna':'🦴',
+  'Coluna e Quiropraxia':'🦴',
+  'Linguagem Infantil':'🧸','Atraso de Fala':'💬','Gagueira/Fluência':'🌊','Voz':'🎤','Motricidade Orofacial':'👄','Disfagia':'🥄','Audiologia':'👂','Alfabetização':'🔤','Transtornos de Aprendizagem':'📚','TEA/Comunicação Alternativa':'🧩','Terceira Idade':'🌼','Quiropraxia':'🦴','Osteopatia':'🤲','Esportiva':'🏃','Coluna':'🦴',
   'Prevenção de Lesões':'🛡️','Equilíbrio Postural':'⚖️',
   'Clínica Geral':'⚕️','Cardiologia':'❤️','Dermatologia':'🌸','Endocrinologia':'🧬',
   'Ginecologia':'🌺','Saúde Preventiva':'🛡️','Check-up':'📋','Doenças Crônicas':'💊',
@@ -236,13 +239,16 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
   }, [])
 
   const [isDemo, setIsDemo] = useState(false)
+  // Versão infantil da página: profiles.page_kids (Meu perfil) ou ?infantil=1 nas páginas de exemplo.
+  const [kids, setKids] = useState(false)
 
   useEffect(() => {
     // Página de exemplo (só nas prévias): dados fictícios, sem banco.
     const demo = DEMOS[slug]
     if (demo && demoAllowed()) {
-      const q = new URLSearchParams(window.location.search).get('tema')
-      setIsDemo(true); setProfile(demo.profile)
+      const sp = new URLSearchParams(window.location.search)
+      const q = sp.get('tema')
+      setIsDemo(true); setProfile(demo.profile); setKids(sp.get('infantil') === '1')
       setTh(q && THEMES[q] ? THEMES[q] : demo.theme)
       setTmpl(getTemplate(demo.profile.profession)); setAvail(demo.avail); setSchedBreaks(demo.breaks)
       setLoading(false); return
@@ -261,6 +267,9 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
       const tc = p.theme_color
       if (tc && THEMES[tc]) setTh(THEMES[tc])
       setTmpl(getTemplate(p.profession || ''))
+      // Lido à parte: se a coluna ainda não existir no banco, a página segue normal.
+      supabase.from('public_profiles').select('page_kids').eq('slug', slug).maybeSingle()
+        .then(({ data: k, error }) => { if (!error && k && (k as { page_kids?: boolean }).page_kids) setKids(true) })
       supabase.from('availability').select('*').eq('professional_id', p.id).eq('active', true).then(({ data }) => setAvail(data||[]))
       supabase.from('agenda_blocks').select('*').eq('professional_id', p.id).then(({ data }) => setAgendaBlocks((data||[]) as AgendaBlock[]))
       supabase.from('schedule_breaks').select('*').eq('professional_id', p.id).then(({ data }) => setSchedBreaks((data||[]) as ScheduleBreak[]))
@@ -414,10 +423,11 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
   const pv = tmpl ? premiumVariant(profile.profession, tmpl.key) : null
   if (tmpl && pv) return (
     <PremiumProfile profile={profile} avail={avail} agendaBlocks={agendaBlocks} schedBreaks={schedBreaks}
-      th={th} variant={pv} specIcons={SPEC_ICONS} demo={isDemo}
+      th={th} variant={pv} specIcons={SPEC_ICONS} demo={isDemo} kids={kids}
       tmpl={pv === 'nutri' ? (tmpl.key === 'nutritionist' ? tmpl : getTemplate('Nutricionista'))
         : pv === 'treino' ? (tmpl.key === 'fitness' ? tmpl : getTemplate('Personal Trainer'))
         : pv === 'fisio' ? (tmpl.key === 'physiotherapist' ? tmpl : getTemplate('Fisioterapeuta'))
+        : pv === 'fala' ? (tmpl.key === 'speech' ? tmpl : getTemplate('Fonoaudiólogo(a)'))
         : tmpl.key === 'generic' ? getTemplate('Psicólogo(a)') : tmpl}/>
   )
 

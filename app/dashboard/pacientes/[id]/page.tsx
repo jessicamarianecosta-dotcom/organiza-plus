@@ -4,7 +4,7 @@ import { useRouter, useParams } from 'next/navigation'
 import Link from 'next/link'
 import { supabase, getUserSafe, Patient, Appointment, FinancialTransaction, PatientDocument, Journey, ClinicalRecord, PrivateNote, Profile, AnthropometricEvaluation, BioimpedanceRecord, MealPlan, JourneyEntry, ParqResponse, PhysicalEvaluation, WorkoutPlan, WorkoutSessionLog, WorkoutSessionLogItem, FunctionalEvaluation, FunctionalTest, PainMapEntry, TreatmentPlan, TreatmentPlanStep, SpeechEvaluation, SpeechGoal, SpeechGoalUpdate, PerformanceLog, OccupationalEvaluation, SkillMatrixEntry, AdlRecord, SensoryProcessingRecord, OccupationalAdaptation, MedicalAnamnesisTemplate, MedicalAnamnesisResponse, MedicalConsultation, VitalSigns, MedicalCondition, Medication, PatientAllergy, Prescription, PrescriptionItem, MedicalExam, MedicalDocument, Referral, DentalProcedure, DentalToothRecord, DentalTreatmentPlan, DentalTreatmentItem, DentalBudget, DentalBudgetItem, DentalConsultation, DentalImage, VetTutor, VetAnimal, VetAnimalSex, VetProcedure, VetProcedureType, VetConsultation, VetClinicalEvaluation, VetPreventiveCare, VetPreventiveCategory } from '@/lib/supabase'
 import { T, GlobalStyles, Btn, Input, Select, Alert, Badge } from '@/lib/ds'
-import { panelForProfession, isNutrologist } from '@/lib/panels'
+import { panelForProfession, isNutrologist, isNursing } from '@/lib/panels'
 import { useDiscreteMode, maskName } from '@/lib/discreteMode'
 import { DOC_TEMPLATES, DOC_TEMPLATES_ODONTO, DocTemplateId, buildDocument, buildPrescriptionDocument, buildBudgetDocument } from '@/lib/documentTemplates'
 import { ACTIVITY_DEFS, JourneyActivityKey } from '@/lib/journeyTemplates'
@@ -66,6 +66,8 @@ export default function PatientDetail() {
   const [isFono, setIsFono] = useState(false)
   const [isTO, setIsTO] = useState(false)
   const [isMed, setIsMed] = useState(false)
+  // Enfermagem usa o painel de Medicina sem prescrição nem atestado médico.
+  const [isNurse, setIsNurse] = useState(false)
   const [isOdonto, setIsOdonto] = useState(false)
   const [isVet, setIsVet] = useState(false)
   const [discreet] = useDiscreteMode()
@@ -456,6 +458,7 @@ export default function PatientDetail() {
     setIsTO(to)
     const med = panel === 'medicina'
     setIsMed(med)
+    setIsNurse(med && isNursing(prof?.profession))
     const odonto = panel === 'odontologia'
     setIsOdonto(odonto)
     const vet = panel === 'veterinaria'
@@ -1429,7 +1432,7 @@ export default function PatientDetail() {
     if (!patient || !profile) return
     const lastAppt = appts.find(a => a.status === 'completed')?.appt_date || null
     setMedDocType(id)
-    setMedDocText(buildDocument(id, patient, profile, lastAppt, isOdonto))
+    setMedDocText(buildDocument(id, patient, profile, lastAppt, isOdonto || isNurse))
   }
 
   async function saveMedDocument(shared: boolean) {
@@ -1439,7 +1442,7 @@ export default function PatientDetail() {
       atestado_medico: 'atestado', relatorio_medico: 'relatorio', encaminhamento_medico: 'declaracao',
       orientacao_medica: 'orientacao', orientacao_pos_procedimento: 'orientacao_pos_procedimento',
     }
-    const label = (isOdonto ? DOC_TEMPLATES_ODONTO[medDocType] : null)?.label || DOC_TEMPLATES[medDocType].label
+    const label = ((isOdonto || isNurse) ? DOC_TEMPLATES_ODONTO[medDocType] : null)?.label || DOC_TEMPLATES[medDocType].label
     const { data } = await supabase.from('medical_documents').insert({
       patient_id: patient.id, professional_id: patient.professional_id,
       document_type: typeMap[medDocType] || 'personalizado',
@@ -3506,6 +3509,7 @@ export default function PatientDetail() {
           )}
         </section>
 
+        {!isNurse && (
         <section style={{ background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, padding:24 }}>
           <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:12 }}>
             <h2 style={{ fontFamily:T.fontSerif, fontSize:18, color:T.dark, margin:0 }}>Prescrições ({prescriptions.length})</h2>
@@ -3539,6 +3543,7 @@ export default function PatientDetail() {
             </div>
           )}
         </section>
+        )}
 
         {(isMed || isVet) && <>
         <section style={{ background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, padding:24 }}>
@@ -3584,14 +3589,15 @@ export default function PatientDetail() {
         </>}
 
         <section style={{ background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, padding:24 }}>
-          <h2 style={{ fontFamily:T.fontSerif, fontSize:18, color:T.dark, margin:'0 0 12px' }}>{isOdonto ? 'Documentos odontológicos' : isVet ? 'Documentos veterinários' : 'Documentos médicos'}</h2>
+          <h2 style={{ fontFamily:T.fontSerif, fontSize:18, color:T.dark, margin:'0 0 12px' }}>{isOdonto ? 'Documentos odontológicos' : isVet ? 'Documentos veterinários' : isNurse ? 'Documentos de enfermagem' : 'Documentos médicos'}</h2>
           <div style={{ display:'flex', flexWrap:'wrap', gap:8, marginBottom:16 }}>
             {(isOdonto
               ? ['atestado_medico','relatorio_medico','encaminhamento_medico','orientacao_medica','orientacao_pos_procedimento']
+              : isNurse ? ['relatorio_medico','encaminhamento_medico','orientacao_medica']
               : ['atestado_medico','relatorio_medico','encaminhamento_medico','orientacao_medica']
             ).map(id => (
               <button key={id} onClick={()=>openMedDocTemplate(id as DocTemplateId)} style={{ display:'flex', alignItems:'center', gap:6, padding:'8px 14px', borderRadius:T.r100, border:`1px solid ${T.nude}`, background:T.off, fontSize:12, cursor:'pointer' }}>
-                <FileText size={14} color={T.sage}/> {(isOdonto ? DOC_TEMPLATES_ODONTO[id as DocTemplateId] : null)?.label || DOC_TEMPLATES[id as DocTemplateId].label}
+                <FileText size={14} color={T.sage}/> {((isOdonto || isNurse) ? DOC_TEMPLATES_ODONTO[id as DocTemplateId] : null)?.label || DOC_TEMPLATES[id as DocTemplateId].label}
               </button>
             ))}
           </div>

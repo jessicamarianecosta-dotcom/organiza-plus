@@ -1630,6 +1630,8 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [fontStyle, setFontStyle] = useState('default')
   const [savingFont, setSavingFont] = useState(false)
+  const [pageKids, setPageKids] = useState(false)
+  const [savingKids, setSavingKids] = useState(false)
   const [hiddenSections, setHiddenSections] = useState<string[]>([])
   const [savingSections, setSavingSections] = useState(false)
   const [pixKey, setPixKey] = useState('')
@@ -1659,6 +1661,7 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
     setTestimonials(profile.testimonials||[])
     setThemeColor(profile.theme_color||'sage')
     setFontStyle(profile.font_style||'default')
+    setPageKids(!!profile.page_kids)
     setHiddenSections(profile.hidden_sections||[])
     setPixKey(profile.pix_key || '')
     setMod({
@@ -1766,6 +1769,16 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
     const { error } = await supabase.from('profiles').update({ font_style: id }).eq('id', profile.id)
     setSavingFont(false)
     if (error) { setMediaError('Não foi possível salvar a fonte.'); return }
+    onSave()
+  }
+
+  async function togglePageKids() {
+    if (!profile) return
+    const next = !pageKids
+    setPageKids(next); setSavingKids(true)
+    const { error } = await supabase.from('profiles').update({ page_kids: next }).eq('id', profile.id)
+    setSavingKids(false)
+    if (error) { setPageKids(!next); setMediaError('Não foi possível salvar a página infantil.'); return }
     onSave()
   }
 
@@ -2006,6 +2019,17 @@ function ProfileTab({ profile, onSave }: { profile: Profile|null, onSave:()=>voi
             </button>
           ))}
         </div>
+
+        <div style={{ height:1, background:T.nude, margin:'22px 0 18px' }}/>
+        <label style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:14, cursor:'pointer' }}>
+          <span>
+            <span style={{ display:'block', fontSize:14, fontWeight:700, color:T.dark }}>🧸 Página infantil</span>
+            <span style={{ display:'block', fontSize:12, color:T.muted, marginTop:2 }}>Para quem atende crianças: letras arredondadas e desenhos leves, com a cor do seu tema. O painel continua igual.</span>
+          </span>
+          <span onClick={togglePageKids} role="switch" aria-checked={pageKids} style={{ width:42, height:24, borderRadius:T.r100, background: pageKids ? T.sage : T.nude, position:'relative', transition:'background 0.2s', flexShrink:0, opacity: savingKids ? .6 : 1 }}>
+            <span style={{ position:'absolute', top:2, left: pageKids?20:2, width:20, height:20, borderRadius:'50%', background:'#fff', boxShadow:'0 1px 3px rgba(0,0,0,0.25)', transition:'left 0.2s' }}/>
+          </span>
+        </label>
       </div>
 
       {/* ── SEÇÕES VISÍVEIS ── */}
