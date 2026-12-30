@@ -160,8 +160,8 @@ export const PAIN_SPOTS = [
   { k: 'ombros', t: 'Ombros', x: 70, y: 70, x2: 130, txt: 'Ombro que dói ao levantar o braço pede um olhar de perto: amplitude, força e como você usa o braço.' },
   { k: 'costas', t: 'Costas', x: 100, y: 92, txt: 'Na parte de cima das costas, contam a postura, a respiração e a rotina de trabalho.' },
   { k: 'lombar', t: 'Lombar', x: 100, y: 128, txt: 'A lombar é uma das queixas mais comuns. Eu avalio o movimento, a força do tronco e o que piora ou alivia a dor.' },
-  { k: 'punhos', t: 'Punhos', x: 56, y: 150, x2: 144, txt: 'Punho e mão sentem o uso repetido do celular, do teclado e do trabalho manual.' },
-  { k: 'quadril', t: 'Quadril', x: 82, y: 150, x2: 118, txt: 'No quadril, olho como você anda, senta e levanta, e a força das pernas.' },
+  { k: 'punhos', t: 'Punhos', x: 52, y: 144, x2: 148, txt: 'Punho e mão sentem o uso repetido do celular, do teclado e do trabalho manual.' },
+  { k: 'quadril', t: 'Quadril', x: 84, y: 164, x2: 116, txt: 'No quadril, olho como você anda, senta e levanta, e a força das pernas.' },
   { k: 'joelhos', t: 'Joelhos', x: 86, y: 212, x2: 114, txt: 'No joelho, vejo como você agacha, sobe escada e apoia o peso.' },
   { k: 'pes', t: 'Tornozelos', x: 88, y: 266, x2: 112, txt: 'Tornozelo e pé mudam o jeito de pisar, e isso pode subir para o joelho e o quadril.' },
 ] as const
