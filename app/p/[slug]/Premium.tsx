@@ -13,7 +13,7 @@ import { getFont } from '@/lib/fonts'
 import { getTemplate } from '@/lib/templates'
 import { GlobalStyles } from '@/lib/ds'
 import { PREMIUM_CSS } from './premiumStyles'
-import { premiumVariant, VARIANT_COPY, PLATE, WEEK_GOAL, WEEK_DAYS, WEEK_MINS, PAIN_SPOTS, PAIN_LEVELS, SPEECH_AGES, pickPractices, TASKS, VISITS, BRUSH_TOTAL, BRUSH_PARTS, TEETH, PETS, humanYears, petStage, type PremiumVariant } from './premiumVariants'
+import { premiumVariant, VARIANT_COPY, PLATE, WEEK_GOAL, WEEK_DAYS, WEEK_MINS, PAIN_SPOTS, PAIN_LEVELS, SPEECH_AGES, pickPractices, TASKS, VISITS, BRUSH_TOTAL, BRUSH_PARTS, TEETH, PETS, humanYears, petStage, SKINS, ROUTINE, type PremiumVariant } from './premiumVariants'
 
 type Template = ReturnType<typeof getTemplate>
 
@@ -94,6 +94,8 @@ const PARADE = ['urso','coelho','raposa','elefante','girafa','coruja','baleia','
 const IcBolt = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg>
 const IcShield = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
 const IcArrow = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+const IcDrop = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3s6 6.4 6 11a6 6 0 0 1-12 0c0-4.6 6-11 6-11z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/></svg>
+const IcSun = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>
 const IcCheck = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
 const IcPrev = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="m15 18-6-6 6-6"/></svg>
 const IcNext = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="m9 18 6-6-6-6"/></svg>
@@ -422,6 +424,20 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
   const brushLeft = Math.ceil(BRUSH_TOTAL - brushT)
   function toggleVisit(i: number) { play('item'); setVisitDone(d => d.includes(i) ? d.filter(x => x !== i) : [...d, i]) }
 
+  // ── rotina de pele (Estética): tipo de pele, manhã ou noite, e cada passo marcado ──
+  const [skinK, setSkinK] = useState<typeof SKINS[number]['k']>('mista')
+  const [skinT, setSkinT] = useState<'manha' | 'noite'>('manha')
+  const [skinDone, setSkinDone] = useState<number[]>([])
+  const skinSteps = ROUTINE[skinT]
+  const skinAll = skinDone.length === skinSteps.length
+  function pickSkin(k: typeof SKINS[number]['k']) { if (k !== skinK) { play('item'); setSkinK(k); setSkinDone([]) } }
+  function pickSkinT(t: 'manha' | 'noite') { if (t !== skinT) { play('clique'); setSkinT(t); setSkinDone([]) } }
+  function toggleSkin(i: number) {
+    const next = skinDone.includes(i) ? skinDone.filter(x => x !== i) : [...skinDone, i]
+    play(next.length === skinSteps.length ? 'certo' : 'item')
+    setSkinDone(next)
+  }
+
   // ── prato colorido (Nutrição): cada toque coloca uma cor no prato ─────
   const [plate, setPlate] = useState<string[]>([])
   const [plateTxt, setPlateTxt] = useState('')
@@ -710,7 +726,7 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
               <div className="prof">{profLine}</div>
               <h1>{nameWords.map((w, i) => <span key={i}><span className="mask"><span style={{ transitionDelay: `${i * .12}s` }}>{w}</span></span>{i < nameWords.length - 1 ? ' ' : ''}</span>)}</h1>
               <p className="hl">{hlWords.slice(0, hlMarkFrom).join(' ')} <span className="mark">{hlWords.slice(hlMarkFrom).join(' ')}</span>.</p>
-              <p className="sub">{tmpl.hero.sub}</p>
+              <p className="sub">{patch.heroSub || tmpl.hero.sub}</p>
               <div className="ctas">
                 <button className="btn btn-p" onClick={goBook}><span>{tmpl.hero.cta || 'Agendar consulta'}</span><span className="arr"><IcArrow/></span></button>
                 {(wppLink || demo) && <a className="btn btn-l" href={wppLink || '#'} target="_blank" rel="noopener" onClick={openWpp}><span style={{ width: 18, height: 18, display: 'inline-flex' }}><IcWpp/></span>WhatsApp</a>}
@@ -731,7 +747,7 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
               {/* os selos ficam embaixo da foto, nunca em cima da pessoa */}
               <div className="floats">
               {nextDay && <div className="float f1"><span className="dot"/><div><b>{nextDay}</b><span>próximo dia com horários</span></div></div>}
-              <div className="float f2"><span className="ic">{variant === 'nutri' ? <IcLeaf/> : variant === 'treino' ? <IcBolt/> : variant === 'fisio' ? <IcSpine/> : variant === 'fala' ? <IcTalk/> : variant === 'zen' ? <IcMoon/> : variant === 'ocupa' ? <IcPuzzle/> : variant === 'clinica' ? <IcPulse/> : variant === 'sorriso' ? <IcTooth/> : variant === 'pet' ? <IcPaw/> : <IcShield/>}</span><div><b>{copy.badge.t}</b><span>{copy.badge.s}</span></div></div>
+              <div className="float f2"><span className="ic">{variant === 'nutri' ? <IcLeaf/> : variant === 'treino' ? <IcBolt/> : variant === 'fisio' ? <IcSpine/> : variant === 'fala' ? <IcTalk/> : variant === 'zen' ? <IcMoon/> : variant === 'ocupa' ? <IcPuzzle/> : variant === 'clinica' ? <IcPulse/> : variant === 'sorriso' ? <IcTooth/> : variant === 'pet' ? <IcPaw/> : variant === 'pele' ? <IcDrop/> : <IcShield/>}</span><div><b>{copy.badge.t}</b><span>{copy.badge.s}</span></div></div>
               {kids && <Pet n="urso" className="float f3 kd-bear"/>}
               </div>
             </div>
@@ -865,6 +881,44 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
                   <p className="pt-tip" key={'s' + stage.t}><b>{stage.t}.</b> {stage.tip}</p>
                 </div>
                 <p className="pl-msg">Se o seu pet parou de comer, está com dificuldade para respirar ou se machucou, procure atendimento na hora.</p>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* ROTINA DE PELE (Estética) */}
+        {variant === 'pele' && on('breathing') && (
+          <section className="pele-s pad" id="rotina">
+            <div className="wrap br-g">
+              <div className="rv">
+                <span className="eyebrow">Um minuto para você{kids && <Pet n="coelho" className="kp-ey"/>}</span>
+                <h2 className="title">Monte a sua <em>rotina de pele</em></h2>
+                <p className="lead">Escolha o seu tipo de pele e a hora do dia. Toque em cada passo quando terminar.</p>
+              </div>
+              <div className="rv">
+                <div className="sk">
+                  <div className="sk-tabs" role="tablist" aria-label="Tipo de pele">{SKINS.map(x => (
+                    <button key={x.k} type="button" role="tab" className="sk-tab" aria-selected={x.k === skinK} onClick={() => pickSkin(x.k)}>{x.t}</button>
+                  ))}</div>
+                  <div className={'sk-time' + (skinT === 'noite' ? ' night' : '')} role="group" aria-label="Hora do dia">
+                    <i aria-hidden="true"/>
+                    <button type="button" aria-pressed={skinT === 'manha'} onClick={() => pickSkinT('manha')}><IcSun/>Manhã</button>
+                    <button type="button" aria-pressed={skinT === 'noite'} onClick={() => pickSkinT('noite')}><IcMoon/>Noite</button>
+                  </div>
+                  <ol className="sk-steps" key={skinK + skinT}>{skinSteps.map((st, i) => (
+                    <li key={st.k} style={{ animationDelay: `${.06 + i * .08}s` }}>
+                      <button type="button" role="checkbox" aria-checked={skinDone.includes(i)} className={'sk-step' + (skinDone.includes(i) ? ' on' : '')} onClick={() => toggleSkin(i)}>
+                        <span className="sk-n">{skinDone.includes(i) ? <IcCheck/> : i + 1}</span>
+                        <span className="sk-tx"><b>{st.t}</b><small>{st.tip[skinK]}</small></span>
+                      </button>
+                    </li>
+                  ))}</ol>
+                  <div className="sk-bar" aria-hidden="true"><i style={{ transform: `scaleX(${skinDone.length / skinSteps.length})` }}/></div>
+                  <p className={'sk-msg' + (skinAll ? ' ok' : '')} key={'m' + skinAll + skinT} aria-live="polite">
+                    {skinAll ? (skinT === 'manha' ? 'Rotina da manhã completa. Se ficar no sol, reaplique o protetor.' : 'Rotina da noite completa. Constância vale mais que muitos produtos.') : `${skinDone.length} de ${skinSteps.length} passos feitos`}
+                  </p>
+                </div>
+                <p className="pl-msg">Coceira, ardência que não passa, ferida que não cicatriza ou pinta que mudou de cor pedem avaliação com dermatologista.</p>
               </div>
             </div>
           </section>
@@ -1108,7 +1162,7 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
                   <span className="eyebrow rv">Sobre mim{kids && <Pet n="tartaruga" className="kp-ey"/>}</span>
                   <h2 className="title rv">{tmpl.about.title || 'Sobre mim'}</h2>
                   <p className="bio rv">{P.bio}</p>
-                  <ul className="vals" id="vals">{(tmpl.about.values || []).map(v => <li key={v}><Check/><span>{v}</span></li>)}</ul>
+                  <ul className="vals" id="vals">{(patch.aboutValues || tmpl.about.values || []).map(v => <li key={v}><Check/><span>{v}</span></li>)}</ul>
                   <div className="facts rv" id="facts">
                     <div className="fact"><b data-count={specs.length}>0</b><span>áreas de atuação</span></div>
                     <div className="fact"><b data-count={slotMin}>0</b><span>{copy.unit}</span></div>
