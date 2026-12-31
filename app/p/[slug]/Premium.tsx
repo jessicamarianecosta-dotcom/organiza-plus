@@ -13,7 +13,7 @@ import { getFont } from '@/lib/fonts'
 import { getTemplate } from '@/lib/templates'
 import { GlobalStyles } from '@/lib/ds'
 import { PREMIUM_CSS } from './premiumStyles'
-import { premiumVariant, VARIANT_COPY, PLATE, WEEK_GOAL, WEEK_DAYS, WEEK_MINS, PAIN_SPOTS, PAIN_LEVELS, SPEECH_AGES, pickPractices, type PremiumVariant } from './premiumVariants'
+import { premiumVariant, VARIANT_COPY, PLATE, WEEK_GOAL, WEEK_DAYS, WEEK_MINS, PAIN_SPOTS, PAIN_LEVELS, SPEECH_AGES, pickPractices, TASKS, type PremiumVariant } from './premiumVariants'
 
 type Template = ReturnType<typeof getTemplate>
 
@@ -66,6 +66,7 @@ const IcLeaf = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 const IcSpine = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="8" y="2.5" width="8" height="4" rx="2"/><rect x="7.5" y="10" width="9" height="4" rx="2"/><rect x="8" y="17.5" width="8" height="4" rx="2"/><path d="M12 6.5V10M12 14v3.5"/></svg>
 const IcMoon = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
 const IcClock = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+const IcPuzzle = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 4a2 2 0 1 0-4 0v1H6a1 1 0 0 0-1 1v4h1a2 2 0 1 1 0 4H5v4a1 1 0 0 0 1 1h4v-1a2 2 0 1 1 4 0v1h4a1 1 0 0 0 1-1v-4h-1a2 2 0 1 1 0-4h1V6a1 1 0 0 0-1-1h-4z"/></svg>
 const IcTalk = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.3 9 9 0 0 1-3.8-.8L3 20.5l1.6-4.4A8 8 0 0 1 3 11.5 8.4 8.4 0 0 1 12 3.2a8.4 8.4 0 0 1 9 8.3z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/></svg>
 
 // Página infantil: fonte arredondada e desenhos próprios (nada de personagem com dono).
@@ -383,6 +384,11 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
   const [practiceK, setPracticeK] = useState<string>(practices[0]?.k || 'reiki')
   const practice = practices.find(x => x.k === practiceK) || practices[0]
   function pickPractice(k: string) { if (k !== practiceK) { play('item'); setPracticeK(k) } }
+  const [taskK, setTaskK] = useState<string>(TASKS[0].k)
+  const [taskStep, setTaskStep] = useState(0)
+  const task = TASKS.find(x => x.k === taskK) || TASKS[0]
+  function pickTask(k: string) { if (k !== taskK) { play('item'); setTaskK(k); setTaskStep(0) } }
+  function nextStep() { play('item'); setTaskStep(n => (n + 1) % (task.steps.length + 1)) }
 
   // ── prato colorido (Nutrição): cada toque coloca uma cor no prato ─────
   const [plate, setPlate] = useState<string[]>([])
@@ -693,7 +699,7 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
               {/* os selos ficam embaixo da foto, nunca em cima da pessoa */}
               <div className="floats">
               {nextDay && <div className="float f1"><span className="dot"/><div><b>{nextDay}</b><span>próximo dia com horários</span></div></div>}
-              <div className="float f2"><span className="ic">{variant === 'nutri' ? <IcLeaf/> : variant === 'treino' ? <IcBolt/> : variant === 'fisio' ? <IcSpine/> : variant === 'fala' ? <IcTalk/> : variant === 'zen' ? <IcMoon/> : <IcShield/>}</span><div><b>{copy.badge.t}</b><span>{copy.badge.s}</span></div></div>
+              <div className="float f2"><span className="ic">{variant === 'nutri' ? <IcLeaf/> : variant === 'treino' ? <IcBolt/> : variant === 'fisio' ? <IcSpine/> : variant === 'fala' ? <IcTalk/> : variant === 'zen' ? <IcMoon/> : variant === 'ocupa' ? <IcPuzzle/> : <IcShield/>}</span><div><b>{copy.badge.t}</b><span>{copy.badge.s}</span></div></div>
               {kids && <Pet n="urso" className="float f3 kd-bear"/>}
               </div>
             </div>
@@ -795,6 +801,38 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
                   ))}</ul>
                 </div>
                 <p className="pl-msg">Se algo disso ainda não aparece, ou se você ficou com dúvida, vale conversar com uma fonoaudióloga ou fonoaudiólogo.</p>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* CADA TAREFA TEM PEQUENOS PASSOS (Terapia Ocupacional) */}
+        {variant === 'ocupa' && on('breathing') && (
+          <section className="ocu-s pad" id="passos">
+            <div className="wrap br-g">
+              <div className="rv">
+                <span className="eyebrow">Um minuto para você{kids && <Pet n="coelho" className="kp-ey"/>}</span>
+                <h2 className="title">Cada tarefa tem <em>pequenos passos</em></h2>
+                <p className="lead">Escolha uma tarefa do dia a dia e toque para ver como ela pode ser dividida. É assim que a gente vai conquistando, um passo de cada vez.</p>
+              </div>
+              <div className="rv">
+                <div className="oc">
+                  <div className="oc-tabs" role="tablist" aria-label="Tarefa">{TASKS.map(x => (
+                    <button key={x.k} type="button" role="tab" className="oc-tab" aria-selected={x.k === task.k} onClick={() => pickTask(x.k)}>{x.t}</button>
+                  ))}</div>
+                  <ol className="oc-steps" key={task.k}>{task.steps.map((st, i) => (
+                    <li key={st} className={i < taskStep ? 'done' : i === taskStep ? 'now' : ''} style={{ animationDelay: `${.06 + i * .08}s` }}>
+                      <span className="oc-n">{i < taskStep ? <IcCheck/> : i + 1}</span><span>{st}</span>
+                    </li>
+                  ))}</ol>
+                  <button type="button" className="oc-next" onClick={nextStep}>
+                    {taskStep < task.steps.length ? (taskStep === task.steps.length - 1 ? 'Concluir a tarefa' : 'Próximo passo') : 'Começar de novo'}
+                  </button>
+                  <p className="oc-look" key={'l' + task.k + (taskStep >= task.steps.length ? 'ok' : '')}>
+                    {taskStep >= task.steps.length ? 'Tarefa concluída. Cada pessoa tem o seu ritmo, e cada passo conta.' : task.look}
+                  </p>
+                </div>
+                <p className="pl-msg">Se alguma dessas tarefas está difícil hoje, vale conversar com uma terapeuta ou um terapeuta ocupacional.</p>
               </div>
             </div>
           </section>
