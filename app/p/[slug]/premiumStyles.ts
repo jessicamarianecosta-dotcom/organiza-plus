@@ -919,6 +919,83 @@ h2.title em{font-style:italic;color:var(--p)}
 @keyframes mdbeat{0%,100%{opacity:1}50%{opacity:.45}}
 @media(prefers-reduced-motion:reduce){.md-fg{transition:none}.md-pulse.full .md-fg{animation:none}.v-clinica .photo::before,.v-clinica .photo::after{transition:none}}
 
+/* ===== Odontologia (sorriso): branco com coral e grafite, foto com a curva de um sorriso ===== */
+.v-sorriso #flyer .ring{stroke:var(--p)}.v-sorriso #flyer .leaf{fill:var(--p)}.v-sorriso #flyer .ini{fill:var(--dk)}
+.v-sorriso #intro{background:var(--glow)}
+.v-sorriso #intro .ring{stroke:var(--p)}
+.v-sorriso #intro .leaf{fill:var(--p)}
+.v-sorriso #intro .ini{fill:var(--dk)}
+.v-sorriso #intro .nm{color:var(--ink)}
+.v-sorriso #intro .nm small{color:var(--p)}
+.v-sorriso #intro .skip{color:color-mix(in srgb,var(--ink) 45%,transparent)}
+.v-sorriso .nav{color:var(--ink)}
+.v-sorriso .hero{background:linear-gradient(180deg,var(--glow),#fff);color:var(--ink)}
+.v-sorriso .hero::before{content:"";position:absolute;right:-20%;top:8%;width:80%;aspect-ratio:1;z-index:-1;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--pale) 80%,transparent),transparent 65%);animation:srfloat 14s ease-in-out infinite}
+.v-sorriso .aurora{opacity:.3}
+.v-sorriso .aurora i:nth-child(1){background:var(--pale)}
+.v-sorriso .aurora i:nth-child(2){background:#fff}
+.v-sorriso .aurora i:nth-child(3){background:color-mix(in srgb,var(--mid) 10%,#fff)}
+.v-sorriso .grain{opacity:.025}
+.v-sorriso .chip{background:#fff;border-color:var(--line);color:var(--ink)}
+.v-sorriso .prof{color:var(--p)}
+.v-sorriso .hero h1{color:var(--dk);font-family:var(--sans);font-weight:800;letter-spacing:-.04em}
+.v-sorriso .hl{color:var(--dk)}
+.v-sorriso .mark::after{background:color-mix(in srgb,var(--lt) 40%,transparent)}
+.v-sorriso .sub{color:var(--muted)}
+.v-sorriso h2.title{font-family:var(--sans);font-weight:800;letter-spacing:-.035em;color:var(--dk)}
+.v-sorriso h2.title em{font-family:var(--serif);color:var(--p)}
+.v-sorriso .btn-p{background:var(--p)}
+.v-sorriso .btn-p .arr{background:#fff;color:var(--p)}
+.v-sorriso .btn-l{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.v-sorriso .arch{border-radius:40px 40px 50% 50% / 40px 40px 24% 24%;clip-path:circle(0% at 50% 100%);transition:clip-path 1.4s var(--ease2) .2s;background:var(--pale)}
+.v-sorriso .hero.go .arch{clip-path:circle(120% at 50% 100%)}
+.v-sorriso .arch::after{background:linear-gradient(0deg,color-mix(in srgb,var(--dk) 22%,transparent),transparent 34%)}
+.v-sorriso .orbit{inset:-12px;border:2px solid color-mix(in srgb,var(--p) 30%,transparent);border-radius:48px 48px 50% 50% / 48px 48px 25% 25%;background:none}
+.v-sorriso .photo::before{content:"✦";position:absolute;z-index:2;top:-22px;right:-6px;font-size:40px;line-height:1;color:var(--p);opacity:0;transform:scale(.4) rotate(-40deg);transition:opacity .6s 1.2s,transform .9s cubic-bezier(.34,1.56,.64,1) 1.2s}
+.v-sorriso .photo::after{content:"✦";position:absolute;z-index:2;top:20px;right:-24px;font-size:20px;line-height:1;color:var(--lt);opacity:0;transform:scale(.4);transition:opacity .6s 1.4s,transform .9s cubic-bezier(.34,1.56,.64,1) 1.4s}
+.v-sorriso .hero.go .photo::before,.v-sorriso .hero.go .photo::after{opacity:1;transform:none}
+.v-sorriso .float{background:#fff;border-radius:18px;box-shadow:0 18px 40px -18px color-mix(in srgb,var(--dk) 40%,transparent)}
+.v-sorriso .float .ic{background:var(--p);color:#fff}
+.v-sorriso .cue span{border-color:color-mix(in srgb,var(--ink) 30%,transparent)}
+.v-sorriso .marquee{background:var(--dk)}
+.v-sorriso .marquee span{font-family:var(--sans);font-style:normal;font-weight:800;font-size:17px}
+.v-sorriso .marquee span::after{content:"✦";font-size:.8em;color:var(--lt);opacity:1}
+.v-sorriso .card{background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:26px;box-shadow:0 -14px 30px -24px color-mix(in srgb,var(--dk) 45%,transparent);filter:none!important}
+.v-sorriso .card:nth-child(even){background:var(--glow)}
+.v-sorriso .card .n{color:var(--p)}
+.v-sorriso .card .e{width:56px;height:56px;border-radius:50%;background:var(--glow);display:grid;place-items:center;font-size:28px}
+.v-sorriso .card:nth-child(even) .e{background:#fff}
+.v-sorriso .card p{color:var(--muted)}
+.v-sorriso .card .big{color:color-mix(in srgb,var(--p) 12%,transparent)}
+.v-sorriso .spec{border-radius:22px}
+.v-sorriso .quote p{font-family:var(--sans);font-weight:800;letter-spacing:-.03em}
+.v-sorriso .cta{background:linear-gradient(160deg,var(--dk),var(--mid))}
+.v-sorriso .cta .rings i{border-color:rgba(255,255,255,.18)}
+.v-sorriso .cta .btn-p{background:var(--p);color:#fff}
+.v-sorriso .cta .btn-p .arr{background:#fff;color:var(--p)}
+@keyframes srfloat{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-14px,10px) scale(1.06)}}
+
+/* seção "Escove junto comigo" */
+.sor-s{background:var(--cream)}
+.sr{max-width:520px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:28px;padding:20px 18px;box-shadow:0 30px 60px -40px color-mix(in srgb,var(--dk) 45%,transparent)}
+.sr-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.sr-time{font-size:40px;font-weight:800;letter-spacing:-.04em;color:var(--dk);font-variant-numeric:tabular-nums}
+.sr-part{font-size:14px;font-weight:700;color:var(--p);text-align:right}
+.sr-bars{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0 6px}
+.sr-bars i{height:8px;border-radius:99px;background:var(--glow);overflow:hidden}
+.sr-bars b{display:block;height:100%;background:var(--p);transform-origin:left;transition:transform .25s linear}
+.sr-mouth{display:block;width:100%;max-width:300px;height:auto;margin:4px auto 0}
+.sr-mouth .tt{fill:#fff;stroke:var(--pale);stroke-width:2;transition:fill .4s,stroke .4s,transform .4s cubic-bezier(.34,1.56,.64,1);transform-box:fill-box;transform-origin:center}
+.sr-mouth .tt.on{fill:var(--lt);stroke:var(--p);animation:srbrush .5s ease-in-out infinite alternate}
+.sr-mouth .tt.ok{fill:var(--p);stroke:var(--p)}
+.sr-mouth.done .tt{animation:srshine .6s ease-out}
+.sr-btn{display:block;width:100%;margin-top:14px;height:50px;border-radius:999px;background:var(--p);color:#fff;font-weight:800;font-size:15px;box-shadow:0 12px 24px -14px var(--p);transition:transform .25s var(--ease),filter .25s}
+.sr-btn:active{transform:scale(.97);filter:brightness(.95)}
+.sr-tip{margin-top:14px;background:var(--glow);border-radius:16px;padding:12px 14px;font-size:14px;line-height:1.5;color:var(--ink);animation:znin .5s var(--ease)}
+@keyframes srbrush{from{transform:translateY(-1.5px)}to{transform:translateY(1.5px)}}
+@keyframes srshine{0%{transform:scale(1)}50%{transform:scale(1.15)}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.v-sorriso .hero::before,.sr-mouth .tt.on,.sr-mouth.done .tt{animation:none}}
+
 /* ===== página infantil (interruptor em Meu perfil), por cima de qualquer profissão ===== */
 .pp.kids #flyer .ring{stroke:var(--p)}.pp.kids #flyer .leaf{fill:var(--p)}.pp.kids #flyer .ini{fill:var(--dk)}
 .pp.kids #intro{background:var(--glow)}
