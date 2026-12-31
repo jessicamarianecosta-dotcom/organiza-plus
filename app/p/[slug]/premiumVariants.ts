@@ -1,9 +1,9 @@
 // Textos e escolhas que mudam de uma profissão para outra na página premium.
 // O layout base é o mesmo (Premium.tsx); cada profissão ganha a sua seção
 // interativa, os seus selos e o seu acabamento (classe .pp.<variante>).
-import { panelForProfession } from '@/lib/panels'
+import { panelForProfession, isNursing } from '@/lib/panels'
 
-export type PremiumVariant = 'mente' | 'nutri' | 'treino' | 'fisio' | 'fala' | 'zen' | 'ocupa'
+export type PremiumVariant = 'mente' | 'nutri' | 'treino' | 'fisio' | 'fala' | 'zen' | 'ocupa' | 'clinica'
 
 /**
  * Quem usa a página premium e com qual acabamento.
@@ -15,6 +15,8 @@ export type PremiumVariant = 'mente' | 'nutri' | 'treino' | 'fisio' | 'fala' | '
  *   articulações e reabilitação), e Pilates, RPG e massoterapia.
  * - fala: Fonoaudiologia (o mesmo painel de Fonoaudiologia).
  * - ocupa: Terapia Ocupacional (o mesmo painel de Terapia Ocupacional).
+ * - clinica: Medicina (o mesmo painel de Medicina). Enfermagem, que usa o painel
+ *   de Medicina, fica na página clássica por enquanto: os textos aqui falam de médico.
  * - zen: Terapias Integrativas (reiki, acupuntura, aromaterapia, meditação e afins).
  * null: a profissão continua na página clássica.
  */
@@ -29,11 +31,14 @@ export function premiumVariant(profession: string | null | undefined, templateKe
   const p = (profession || '').toLowerCase()
   if (p.includes('quiropra') || p.includes('osteopat')) return 'fisio'
   if (panel === 'terapia_ocupacional') return 'ocupa'
+  if (panel === 'medicina') return isNursing(profession) ? null : 'clinica'
   if (templateKey === 'nutritionist') return 'nutri'
   if (templateKey === 'fitness') return 'treino'
   if (templateKey === 'physiotherapist') return 'fisio'
   if (templateKey === 'speech') return 'fala'
   if (templateKey === 'occupational') return 'ocupa'
+  // só sem painel próprio: "Médico(a) Veterinário(a)" também bate no modelo de médico
+  if (templateKey === 'medical' && panel === 'generic') return 'clinica'
   if (templateKey === 'therapist') return 'zen'
   if (templateKey === 'psychologist' || templateKey === 'psychiatrist') return 'mente'
   return null
@@ -56,6 +61,7 @@ type VariantCopy = {
     diffSub?: string
     diffItems?: { icon: string; title: string; desc: string }[]
     quote?: string
+    headline?: string
   }
 }
 
@@ -204,7 +210,48 @@ export const VARIANT_COPY: Record<PremiumVariant, VariantCopy> = {
       'TEA': 'rotina, brincar e autonomia no espectro', 'Reabilitação de Mão': 'força, movimento e destreza das mãos',
     },
   },
+  clinica: {
+    badge: { t: 'Consulta sem pressa', s: 'tempo para ouvir você' },
+    unit: 'minutos por consulta',
+    galleryTitle: ['Um consultório claro, ', 'para você ficar à vontade.'],
+    depTitle: ['O que dizem ', 'depois das consultas'],
+    ctaLine: 'Cuidar da saúde começa com uma boa conversa. Escolha o seu horário.',
+    specTxt: {
+      'Clínica Geral': 'o primeiro olhar para a sua saúde', 'Saúde Preventiva': 'cuidar antes que apareça', 'Check-up': 'exames de rotina em dia',
+      'Doenças Crônicas': 'acompanhamento de perto', 'Hipertensão e Diabetes': 'pressão e glicose sob controle', 'Saúde da Mulher': 'cuidado em cada fase da vida',
+      'Geriatria': 'mais qualidade de vida com a idade', 'Cardiologia': 'coração e pressão', 'Dermatologia': 'pele, cabelo e unhas',
+      'Endocrinologia': 'hormônios e metabolismo', 'Pediatria': 'a saúde da criança', 'Ginecologia': 'saúde da mulher', 'Teleconsulta': 'retorno e orientação por vídeo',
+      'Acompanhamento Clínico': 'retornos combinados com você', 'Bem-estar': 'sono, energia e rotina',
+    },
+    tmplPatch: {
+      headline: 'Uma consulta sem pressa, para cuidar de você por inteiro.',
+      specSub: 'Do check-up ao acompanhamento de quem convive com uma condição crônica.',
+      bookingSub: 'Escolha o dia e o horário. Na primeira consulta a gente conversa com calma sobre a sua história.',
+      diffSub: 'Atenção de verdade, do primeiro contato ao retorno.',
+      diffItems: [
+        { icon: '🩺', title: 'Consulta sem pressa', desc: 'Tempo para ouvir, examinar e explicar com calma.' },
+        { icon: '🗣️', title: 'Explicação clara', desc: 'Você sai sabendo o que tem, o que fazer e por quê.' },
+        { icon: '🧪', title: 'Exames com critério', desc: 'Peço só o que faz diferença para cuidar de você.' },
+        { icon: '📋', title: 'Histórico organizado', desc: 'Sua história e seus exames à mão em cada consulta.' },
+        { icon: '💻', title: 'Teleconsulta', desc: 'Retornos e orientações também por vídeo.' },
+        { icon: '🔁', title: 'Acompanhamento contínuo', desc: 'Retorno combinado para ver como você está.' },
+      ],
+      quote: 'Uma boa consulta começa quando a gente para e escuta.',
+    },
+  },
 }
+
+/** A seção interativa de Medicina ("Prepare a sua consulta"): o que separar para cada tipo de consulta. */
+export const VISITS = [
+  { k: 'primeira', t: 'Primeira consulta', items: ['Exames e laudos que você já tem', 'Lista dos remédios que usa, com a dose', 'O que você sente e desde quando', 'Documento e carteirinha do convênio'],
+    tip: 'Anotar antes ajuda muito: na hora é fácil esquecer um detalhe que faz diferença.' },
+  { k: 'retorno', t: 'Retorno', items: ['Os exames pedidos na última consulta', 'Como você ficou com o tratamento', 'Dúvidas que surgiram desde então', 'Remédios que mudaram ou pararam'],
+    tip: 'No retorno a gente vê junto os resultados e ajusta o que for preciso.' },
+  { k: 'checkup', t: 'Check-up', items: ['Data dos últimos exames de rotina', 'Carteira de vacinação', 'Doenças que existem na família', 'Como andam o sono e a rotina'],
+    tip: 'O check-up é o momento de olhar a saúde com calma, mesmo quando está tudo bem.' },
+  { k: 'tele', t: 'Teleconsulta', items: ['Um lugar calmo, com boa internet', 'Câmera e fone testados antes', 'Exames por perto, em foto ou PDF', 'Suas perguntas anotadas'],
+    tip: 'Na teleconsulta eu envio as orientações por escrito depois da chamada.' },
+] as const
 
 /** As tarefas da seção interativa de Terapia Ocupacional ("Cada tarefa tem pequenos passos"). */
 export const TASKS = [

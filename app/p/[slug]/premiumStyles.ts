@@ -836,6 +836,89 @@ h2.title em{font-style:italic;color:var(--p)}
 .oc-look{margin-top:14px;background:var(--glow);border-radius:16px;padding:12px 14px;font-size:14px;line-height:1.5;color:var(--ink);animation:znin .5s var(--ease)}
 @media(prefers-reduced-motion:reduce){.v-ocupa .hero::before{animation:none}}
 
+/* ===== Medicina (clinica): branco com azul-cobalto, linhas limpas e o traço do batimento ===== */
+.v-clinica #flyer .ring{stroke:var(--p)}.v-clinica #flyer .leaf{fill:var(--p)}.v-clinica #flyer .ini{fill:var(--dk)}
+.v-clinica #intro{background:#fff}
+.v-clinica #intro .ring{stroke:var(--p)}
+.v-clinica #intro .leaf{fill:var(--p)}
+.v-clinica #intro .ini{fill:var(--dk)}
+.v-clinica #intro .nm{color:var(--ink)}
+.v-clinica #intro .nm small{color:var(--p)}
+.v-clinica #intro .skip{color:color-mix(in srgb,var(--ink) 45%,transparent)}
+.v-clinica .nav{color:var(--ink)}
+.v-clinica .hero{background:linear-gradient(180deg,#fff,var(--glow));color:var(--ink)}
+.v-clinica .hero::before{content:"";position:absolute;inset:0;z-index:-1;opacity:.55;background-image:radial-gradient(circle,color-mix(in srgb,var(--p) 30%,transparent) 1.2px,transparent 1.4px);background-size:22px 22px;-webkit-mask-image:radial-gradient(ellipse 70% 60% at 70% 40%,#000,transparent 75%);mask-image:radial-gradient(ellipse 70% 60% at 70% 40%,#000,transparent 75%)}
+.v-clinica .aurora{opacity:.3}
+.v-clinica .aurora i:nth-child(1){background:var(--pale)}
+.v-clinica .aurora i:nth-child(2){background:#fff}
+.v-clinica .aurora i:nth-child(3){background:color-mix(in srgb,var(--p) 14%,#fff)}
+.v-clinica .grain{opacity:.025}
+.v-clinica .chip{background:#fff;border-color:var(--line);color:var(--ink)}
+.v-clinica .prof{color:var(--p)}
+.v-clinica .hero h1{color:var(--dk);font-family:var(--sans);font-weight:700;letter-spacing:-.04em}
+.v-clinica .hl{color:var(--dk)}
+.v-clinica .mark::after{background:color-mix(in srgb,var(--p) 16%,transparent)}
+.v-clinica .sub{color:var(--muted)}
+.v-clinica h2.title{font-family:var(--sans);font-weight:700;letter-spacing:-.035em;color:var(--dk)}
+.v-clinica h2.title em{font-family:var(--serif);color:var(--p)}
+.v-clinica .btn-p{background:var(--p)}
+.v-clinica .btn-p .arr{background:#fff;color:var(--p)}
+.v-clinica .btn-l{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.v-clinica .arch{border-radius:32px;clip-path:inset(0 50% 0 50% round 32px);transition:clip-path 1.3s var(--ease2) .2s;background:var(--pale)}
+.v-clinica .hero.go .arch{clip-path:inset(0 0 0 0 round 32px)}
+.v-clinica .arch::after{background:linear-gradient(0deg,color-mix(in srgb,var(--dk) 24%,transparent),transparent 34%)}
+.v-clinica .orbit{inset:auto;left:16px;right:-16px;top:16px;bottom:-16px;border:none;border-radius:32px;background:var(--pale);z-index:-1}
+.v-clinica .photo::before{content:"";position:absolute;z-index:2;top:-18px;right:-12px;width:46px;height:46px;border-radius:14px;background:var(--p) linear-gradient(#fff,#fff) center/22px 5px no-repeat;box-shadow:0 12px 26px -12px var(--p);opacity:0;transform:scale(.5) rotate(-20deg);transition:opacity .6s 1.2s,transform .8s cubic-bezier(.34,1.56,.64,1) 1.2s}
+.v-clinica .photo::after{content:"";position:absolute;z-index:3;top:-18px;right:-12px;width:46px;height:46px;background:linear-gradient(#fff,#fff) center/5px 22px no-repeat;opacity:0;transform:scale(.5) rotate(-20deg);transition:opacity .6s 1.2s,transform .8s cubic-bezier(.34,1.56,.64,1) 1.2s}
+.v-clinica .hero.go .photo::before,.v-clinica .hero.go .photo::after{opacity:1;transform:none}
+.v-clinica .float{background:#fff;border-radius:16px;box-shadow:0 18px 40px -18px color-mix(in srgb,var(--dk) 40%,transparent)}
+.v-clinica .float .ic{background:var(--glow);color:var(--p)}
+.v-clinica .cue span{border-color:color-mix(in srgb,var(--ink) 30%,transparent)}
+.v-clinica .marquee{background:var(--p)}
+.v-clinica .marquee span{font-family:var(--sans);font-style:normal;font-weight:700;font-size:17px}
+.v-clinica .marquee span::after{content:"+";font-size:1.1em;font-weight:800;color:#fff;opacity:.7}
+.v-clinica .card{background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:22px;box-shadow:0 -14px 30px -24px color-mix(in srgb,var(--dk) 45%,transparent);filter:none!important}
+.v-clinica .card:nth-child(even){background:var(--glow)}
+.v-clinica .card .n{color:var(--p)}
+.v-clinica .card .e{width:56px;height:56px;border-radius:16px;background:var(--glow);display:grid;place-items:center;font-size:28px}
+.v-clinica .card:nth-child(even) .e{background:#fff}
+.v-clinica .card p{color:var(--muted)}
+.v-clinica .card .big{color:color-mix(in srgb,var(--p) 10%,transparent)}
+.v-clinica .spec{border-radius:18px}
+.v-clinica .quote p{font-family:var(--sans);font-weight:700;letter-spacing:-.03em}
+.v-clinica .cta{background:linear-gradient(160deg,var(--p),var(--dk))}
+.v-clinica .cta .rings i{border-color:rgba(255,255,255,.2)}
+.v-clinica .cta .btn-p{background:#fff;color:var(--dk)}
+.v-clinica .cta .btn-p .arr{background:var(--p);color:#fff}
+
+/* seção "Prepare a sua consulta" */
+.med-s{background:var(--cream)}
+.md{max-width:520px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:28px;padding:18px 16px 20px;box-shadow:0 30px 60px -40px color-mix(in srgb,var(--dk) 45%,transparent)}
+.md-tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;margin-bottom:14px}
+.md-tabs::-webkit-scrollbar{display:none}
+.md-tab{flex:none;height:38px;padding:0 14px;border-radius:999px;background:var(--glow);color:var(--muted);font-weight:700;font-size:13px;transition:background .3s,color .3s,transform .3s var(--ease)}
+.md-tab[aria-selected="true"]{background:var(--p);color:#fff}
+.md-tab:active{transform:scale(.95)}
+.md-pulse{height:48px;border-radius:14px;background:var(--glow);padding:0 6px;overflow:hidden}
+.md-pulse svg{width:100%;height:100%;display:block}
+.md-pulse path{fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.md-bg{stroke:color-mix(in srgb,var(--p) 18%,transparent)}
+.md-fg{stroke:var(--p);stroke-dasharray:100;transition:stroke-dashoffset .7s var(--ease)}
+.md-pulse.full .md-fg{animation:mdbeat 1.4s ease-in-out 2}
+.md-count{margin:8px 2px 10px;font-size:13px;font-weight:700;color:var(--p)}
+.md-list{list-style:none;display:flex;flex-direction:column;gap:8px;padding:0}
+.md-list li{opacity:0;animation:tkin .5s var(--ease) forwards}
+.md-list button{width:100%;display:flex;align-items:center;gap:12px;text-align:left;padding:11px 12px;border-radius:14px;border:1px solid var(--line);background:#fff;color:var(--ink);font-size:15px;line-height:1.35;transition:background .3s,border-color .3s,transform .25s var(--ease)}
+.md-list button:active{transform:scale(.98)}
+.md-list button.on{background:var(--glow);border-color:color-mix(in srgb,var(--p) 35%,transparent)}
+.md-box{flex:none;width:26px;height:26px;border-radius:8px;border:2px solid var(--pale);display:grid;place-items:center;color:#fff;transition:background .3s,border-color .3s,transform .4s cubic-bezier(.34,1.56,.64,1)}
+.md-box svg{width:15px;height:15px}
+.md-list button.on .md-box{background:var(--p);border-color:var(--p);transform:scale(1.08)}
+.md-list button.on span:last-child{text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--p) 45%,transparent)}
+.md-look{margin-top:14px;background:var(--glow);border-radius:16px;padding:12px 14px;font-size:14px;line-height:1.5;color:var(--ink);animation:znin .5s var(--ease)}
+@keyframes mdbeat{0%,100%{opacity:1}50%{opacity:.45}}
+@media(prefers-reduced-motion:reduce){.md-fg{transition:none}.md-pulse.full .md-fg{animation:none}.v-clinica .photo::before,.v-clinica .photo::after{transition:none}}
+
 /* ===== página infantil (interruptor em Meu perfil), por cima de qualquer profissão ===== */
 .pp.kids #flyer .ring{stroke:var(--p)}.pp.kids #flyer .leaf{fill:var(--p)}.pp.kids #flyer .ini{fill:var(--dk)}
 .pp.kids #intro{background:var(--glow)}
