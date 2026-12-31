@@ -13,7 +13,7 @@ import { getFont } from '@/lib/fonts'
 import { getTemplate } from '@/lib/templates'
 import { GlobalStyles } from '@/lib/ds'
 import { PREMIUM_CSS } from './premiumStyles'
-import { premiumVariant, VARIANT_COPY, PLATE, WEEK_GOAL, WEEK_DAYS, WEEK_MINS, PAIN_SPOTS, PAIN_LEVELS, SPEECH_AGES, pickPractices, TASKS, VISITS, type PremiumVariant } from './premiumVariants'
+import { premiumVariant, VARIANT_COPY, PLATE, WEEK_GOAL, WEEK_DAYS, WEEK_MINS, PAIN_SPOTS, PAIN_LEVELS, SPEECH_AGES, pickPractices, TASKS, VISITS, BRUSH_TOTAL, BRUSH_PARTS, TEETH, type PremiumVariant } from './premiumVariants'
 
 type Template = ReturnType<typeof getTemplate>
 
@@ -68,6 +68,7 @@ const IcMoon = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 const IcClock = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
 const IcPuzzle = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 4a2 2 0 1 0-4 0v1H6a1 1 0 0 0-1 1v4h1a2 2 0 1 1 0 4H5v4a1 1 0 0 0 1 1h4v-1a2 2 0 1 1 4 0v1h4a1 1 0 0 0 1-1v-4h-1a2 2 0 1 1 0-4h1V6a1 1 0 0 0-1-1h-4z"/></svg>
 const IcPulse = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg>
+const IcTooth = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M7.5 3C5 3 3.5 5 3.5 7.5c0 2 .8 3.4 1.4 5 .6 1.8.8 3.6 1.3 5.4.4 1.5 1 3.1 2.1 3.1 1.6 0 1.4-5.5 3.7-5.5s2.1 5.5 3.7 5.5c1.1 0 1.7-1.6 2.1-3.1.5-1.8.7-3.6 1.3-5.4.6-1.6 1.4-3 1.4-5C20.5 5 19 3 16.5 3c-2 0-2.8 1.2-4.5 1.2S9.5 3 7.5 3z"/></svg>
 const IcTalk = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.3 9 9 0 0 1-3.8-.8L3 20.5l1.6-4.4A8 8 0 0 1 3 11.5 8.4 8.4 0 0 1 12 3.2a8.4 8.4 0 0 1 9 8.3z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/></svg>
 
 // Página infantil: fonte arredondada e desenhos próprios (nada de personagem com dono).
@@ -394,6 +395,23 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
   const [visitDone, setVisitDone] = useState<number[]>([])
   const visit = VISITS.find(x => x.k === visitK) || VISITS[0]
   function pickVisit(k: string) { if (k !== visitK) { play('item'); setVisitK(k); setVisitDone([]) } }
+  const [brushT, setBrushT] = useState(0)
+  const [brushOn, setBrushOn] = useState(false)
+  const brushDone = brushT >= BRUSH_TOTAL
+  const brushQ = Math.min(BRUSH_PARTS.length - 1, Math.floor(brushT / (BRUSH_TOTAL / BRUSH_PARTS.length)))
+  useEffect(() => {
+    if (!brushOn) return
+    let last = performance.now()
+    const id = setInterval(() => {
+      const now = performance.now(); const dt = (now - last) / 1000; last = now
+      setBrushT(t => Math.min(BRUSH_TOTAL, t + dt))
+    }, 200)
+    return () => clearInterval(id)
+  }, [brushOn])
+  useEffect(() => { if (brushOn && brushDone) setBrushOn(false) }, [brushOn, brushDone])
+  useEffect(() => { if (brushT > 0) playRef.current('item') }, [brushQ, brushDone]) // eslint-disable-line react-hooks/exhaustive-deps
+  function brushToggle() { if (brushDone) { setBrushT(0); setBrushOn(true) } else setBrushOn(o => !o) }
+  const brushLeft = Math.ceil(BRUSH_TOTAL - brushT)
   function toggleVisit(i: number) { play('item'); setVisitDone(d => d.includes(i) ? d.filter(x => x !== i) : [...d, i]) }
 
   // ── prato colorido (Nutrição): cada toque coloca uma cor no prato ─────
@@ -705,7 +723,7 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
               {/* os selos ficam embaixo da foto, nunca em cima da pessoa */}
               <div className="floats">
               {nextDay && <div className="float f1"><span className="dot"/><div><b>{nextDay}</b><span>próximo dia com horários</span></div></div>}
-              <div className="float f2"><span className="ic">{variant === 'nutri' ? <IcLeaf/> : variant === 'treino' ? <IcBolt/> : variant === 'fisio' ? <IcSpine/> : variant === 'fala' ? <IcTalk/> : variant === 'zen' ? <IcMoon/> : variant === 'ocupa' ? <IcPuzzle/> : variant === 'clinica' ? <IcPulse/> : <IcShield/>}</span><div><b>{copy.badge.t}</b><span>{copy.badge.s}</span></div></div>
+              <div className="float f2"><span className="ic">{variant === 'nutri' ? <IcLeaf/> : variant === 'treino' ? <IcBolt/> : variant === 'fisio' ? <IcSpine/> : variant === 'fala' ? <IcTalk/> : variant === 'zen' ? <IcMoon/> : variant === 'ocupa' ? <IcPuzzle/> : variant === 'clinica' ? <IcPulse/> : variant === 'sorriso' ? <IcTooth/> : <IcShield/>}</span><div><b>{copy.badge.t}</b><span>{copy.badge.s}</span></div></div>
               {kids && <Pet n="urso" className="float f3 kd-bear"/>}
               </div>
             </div>
@@ -807,6 +825,43 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
                   ))}</ul>
                 </div>
                 <p className="pl-msg">Se algo disso ainda não aparece, ou se você ficou com dúvida, vale conversar com uma fonoaudióloga ou fonoaudiólogo.</p>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* ESCOVE JUNTO COMIGO (Odontologia) */}
+        {variant === 'sorriso' && on('breathing') && (
+          <section className="sor-s pad" id="escovar">
+            <div className="wrap br-g">
+              <div className="rv">
+                <span className="eyebrow">Um minuto para você{kids && <Pet n="coelho" className="kp-ey"/>}</span>
+                <h2 className="title">Escove junto <em>comigo</em></h2>
+                <p className="lead">São 2 minutos, 30 segundos em cada parte da boca. Aperte o botão, pegue a escova e siga o desenho.</p>
+              </div>
+              <div className="rv">
+                <div className="sr">
+                  <div className="sr-top">
+                    <b className="sr-time" aria-live="off">{Math.floor(brushLeft / 60)}:{String(brushLeft % 60).padStart(2, '0')}</b>
+                    <span className="sr-part">{brushDone ? 'Tudo escovado' : brushT > 0 ? BRUSH_PARTS[brushQ].t : 'Pronto para começar'}</span>
+                  </div>
+                  <div className="sr-bars" aria-hidden="true">{BRUSH_PARTS.map((_, i) => {
+                    const seg = BRUSH_TOTAL / BRUSH_PARTS.length
+                    const fill = Math.max(0, Math.min(1, (brushT - i * seg) / seg))
+                    return <i key={i}><b style={{ transform: `scaleX(${fill})` }}/></i>
+                  })}</div>
+                  <svg className={'sr-mouth' + (brushDone ? ' done' : '')} viewBox="0 0 200 160" aria-hidden="true">{TEETH.map((d, i) => (
+                    <rect key={i} x={d.x - 6.5} y={d.y - 8} width="13" height="16" rx="5"
+                      className={'tt' + (brushDone || (brushT > 0 && d.q < brushQ) ? ' ok' : brushT > 0 && d.q === brushQ ? ' on' : '')}/>
+                  ))}</svg>
+                  <button type="button" className="sr-btn" onClick={brushToggle}>
+                    {brushDone ? 'Escovar de novo' : brushOn ? 'Pausar' : brushT > 0 ? 'Continuar' : 'Começar os 2 minutos'}
+                  </button>
+                  <p className="sr-tip" key={brushDone ? 'ok' : brushT > 0 ? 'q' + brushQ : 'x'}>
+                    {brushDone ? 'Pronto, 2 minutos. Agora é a vez do fio dental.' : brushT > 0 ? BRUSH_PARTS[brushQ].tip : 'Use uma escova macia e escove com calma, sem fazer força.'}
+                  </p>
+                </div>
+                <p className="pl-msg">Dor, gengiva sangrando ou um dente quebrado? Não espere a próxima revisão: marque uma avaliação.</p>
               </div>
             </div>
           </section>

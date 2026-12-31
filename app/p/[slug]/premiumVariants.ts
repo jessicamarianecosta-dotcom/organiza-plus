@@ -3,7 +3,7 @@
 // interativa, os seus selos e o seu acabamento (classe .pp.<variante>).
 import { panelForProfession, isNursing } from '@/lib/panels'
 
-export type PremiumVariant = 'mente' | 'nutri' | 'treino' | 'fisio' | 'fala' | 'zen' | 'ocupa' | 'clinica'
+export type PremiumVariant = 'mente' | 'nutri' | 'treino' | 'fisio' | 'fala' | 'zen' | 'ocupa' | 'clinica' | 'sorriso'
 
 /**
  * Quem usa a página premium e com qual acabamento.
@@ -17,6 +17,7 @@ export type PremiumVariant = 'mente' | 'nutri' | 'treino' | 'fisio' | 'fala' | '
  * - ocupa: Terapia Ocupacional (o mesmo painel de Terapia Ocupacional).
  * - clinica: Medicina (o mesmo painel de Medicina). Enfermagem, que usa o painel
  *   de Medicina, fica na página clássica por enquanto: os textos aqui falam de médico.
+ * - sorriso: Odontologia (o mesmo painel de Odontologia).
  * - zen: Terapias Integrativas (reiki, acupuntura, aromaterapia, meditação e afins).
  * null: a profissão continua na página clássica.
  */
@@ -32,6 +33,7 @@ export function premiumVariant(profession: string | null | undefined, templateKe
   if (p.includes('quiropra') || p.includes('osteopat')) return 'fisio'
   if (panel === 'terapia_ocupacional') return 'ocupa'
   // Biomédico(a) bate em "médico" no painel, mas não é médico: fica na página clássica.
+  if (panel === 'odontologia') return 'sorriso'
   if (panel === 'medicina') return isNursing(profession) || p.includes('biomédic') || p.includes('biomedic') ? null : 'clinica'
   if (templateKey === 'nutritionist') return 'nutri'
   if (templateKey === 'fitness') return 'treino'
@@ -40,6 +42,7 @@ export function premiumVariant(profession: string | null | undefined, templateKe
   if (templateKey === 'occupational') return 'ocupa'
   // só sem painel próprio: "Médico(a) Veterinário(a)" também bate no modelo de médico
   if (templateKey === 'medical' && panel === 'generic' && !p.includes('biomédic') && !p.includes('biomedic')) return 'clinica'
+  if (templateKey === 'dentist' && panel === 'generic') return 'sorriso'
   if (templateKey === 'therapist') return 'zen'
   if (templateKey === 'psychologist' || templateKey === 'psychiatrist') return 'mente'
   return null
@@ -240,7 +243,45 @@ export const VARIANT_COPY: Record<PremiumVariant, VariantCopy> = {
       quote: 'Uma boa consulta começa quando a gente para e escuta.',
     },
   },
+  sorriso: {
+    badge: { t: 'Conforto em cada etapa', s: 'tratamento explicado antes' },
+    unit: 'minutos por consulta',
+    galleryTitle: ['Um consultório leve, ', 'para você chegar tranquilo.'],
+    depTitle: ['O que dizem ', 'depois das consultas'],
+    ctaLine: 'Cuidar do sorriso começa com uma avaliação. Escolha o seu horário.',
+    specTxt: {
+      'Clínica Geral': 'limpeza, restauração e revisão', 'Prevenção': 'evitar a cárie antes que apareça', 'Estética': 'cor e forma dos dentes',
+      'Clareamento': 'dentes mais claros, com acompanhamento', 'Ortodontia': 'aparelho e alinhadores', 'Implante': 'repor o dente que falta',
+      'Endodontia': 'tratamento de canal', 'Periodontia': 'saúde da gengiva', 'Odontopediatria': 'o dentista das crianças',
+      'Prótese': 'coroas e próteses', 'Harmonização Facial': 'equilíbrio do rosto', 'Bruxismo': 'dentes rangendo à noite',
+      'Saúde Bucal': 'boca saudável no dia a dia', 'Estética Dental': 'cor e forma dos dentes',
+    },
+    tmplPatch: {
+      headline: 'Seu sorriso cuidado com calma, e tudo explicado antes.',
+      specSub: 'Da limpeza ao implante, sempre começando pela avaliação.',
+      bookingSub: 'Escolha o dia e o horário. Na primeira consulta eu faço a avaliação e te explico o plano.',
+      diffSub: 'Conforto e clareza em cada etapa.',
+      diffItems: [
+        { icon: '🦷', title: 'Avaliação completa', desc: 'Olho o sorriso inteiro antes de propor qualquer tratamento.' },
+        { icon: '📋', title: 'Plano explicado', desc: 'Você vê as etapas e o orçamento antes de começar.' },
+        { icon: '😌', title: 'Conforto na cadeira', desc: 'A gente pode parar sempre que você precisar.' },
+        { icon: '🛡️', title: 'Prevenção primeiro', desc: 'Limpeza e revisão para evitar tratamentos maiores.' },
+        { icon: '📸', title: 'Evolução registrada', desc: 'Fotos e radiografias para acompanhar cada etapa.' },
+        { icon: '👨‍👩‍👧', title: 'Para a família toda', desc: 'Atendo crianças, adultos e idosos.' },
+      ],
+      quote: 'Um sorriso cuidado começa com uma boa conversa e uma escova na mão.',
+    },
+  },
 }
+
+/** A seção interativa de Odontologia ("Escove junto comigo"): 2 minutos, 30 segundos em cada parte da boca. */
+export const BRUSH_TOTAL = 120
+export const BRUSH_PARTS = [
+  { t: 'Em cima, lado esquerdo', tip: 'Escova inclinada na direção da gengiva, com movimentos curtinhos.' },
+  { t: 'Em cima, lado direito', tip: 'Agora o outro lado de cima. Não esqueça a parte de dentro dos dentes.' },
+  { t: 'Embaixo, lado direito', tip: 'Embaixo a parte de mastigar também conta, bem devagar.' },
+  { t: 'Embaixo, lado esquerdo', tip: 'Último lado. Depois, escove a língua de leve.' },
+] as const
 
 /** A seção interativa de Medicina ("Prepare a sua consulta"): o que separar para cada tipo de consulta. */
 export const VISITS = [
@@ -360,3 +401,35 @@ export const SPEECH_AGES = [
   { k: '4', t: '4 anos', say: 'ontem eu fui no parque', items: ['Conta o que aconteceu', 'Pessoas de fora entendem quase tudo', 'Usa frases mais longas'] },
   { k: '5', t: '5 anos', say: 'quando eu crescer eu vou ser…', items: ['Conversa com frases completas', 'Conta histórias com começo, meio e fim', 'Ainda pode trocar alguns sons, como o R'] },
 ] as const
+
+/** Dentes do desenho da escovação: posição e a parte da boca (0 a 3, na ordem de BRUSH_PARTS). */
+export const TEETH: { x: number; y: number; q: number }[] = [
+  { x: 22.7, y: 72.5, q: 0 },
+  { x: 28.4, y: 61.2, q: 0 },
+  { x: 37.0, y: 51.0, q: 0 },
+  { x: 48.2, y: 42.3, q: 0 },
+  { x: 61.4, y: 35.4, q: 0 },
+  { x: 76.2, y: 30.7, q: 0 },
+  { x: 92.0, y: 28.3, q: 0 },
+  { x: 108.0, y: 28.3, q: 1 },
+  { x: 123.8, y: 30.7, q: 1 },
+  { x: 138.6, y: 35.4, q: 1 },
+  { x: 151.8, y: 42.3, q: 1 },
+  { x: 163.0, y: 51.0, q: 1 },
+  { x: 171.6, y: 61.2, q: 1 },
+  { x: 177.3, y: 72.5, q: 1 },
+  { x: 177.3, y: 87.5, q: 2 },
+  { x: 171.6, y: 98.8, q: 2 },
+  { x: 163.0, y: 109.0, q: 2 },
+  { x: 151.8, y: 117.7, q: 2 },
+  { x: 138.6, y: 124.6, q: 2 },
+  { x: 123.8, y: 129.3, q: 2 },
+  { x: 108.0, y: 131.7, q: 2 },
+  { x: 92.0, y: 131.7, q: 3 },
+  { x: 76.2, y: 129.3, q: 3 },
+  { x: 61.4, y: 124.6, q: 3 },
+  { x: 48.2, y: 117.7, q: 3 },
+  { x: 37.0, y: 109.0, q: 3 },
+  { x: 28.4, y: 98.8, q: 3 },
+  { x: 22.7, y: 87.5, q: 3 },
+]
