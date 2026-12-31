@@ -246,6 +246,56 @@ const TEMPLATES: ProfessionTemplate[] = [
     icons: { about:'💪', specs:'🏃', diff:'⚕️', book:'📅' },
   },
 
+  // ── TERAPEUTA OCUPACIONAL ────────────────────────────────────────────────
+  // Antes de 'therapist' (que tem a palavra "terapeuta"): a TO tem área própria.
+  {
+    key: 'occupational',
+    keywords: ['terapeuta ocupacional','terapia ocupacional','terapeutas ocupacionais'],
+    hero: {
+      headline: 'Mais autonomia nas tarefas de todo dia, no ritmo de cada um.',
+      sub: 'Atendimento para crianças, adultos e idosos: rotina, brincar, escola, trabalho e casa.',
+      cta: 'Agendar avaliação',
+      badge: 'Terapia Ocupacional',
+      emoji: '🧩',
+    },
+    about: {
+      title: 'O dia a dia como ponto de partida',
+      intro: 'Eu olho para as tarefas que importam para você ou para a sua criança e para o que hoje fica difícil.',
+      values: [
+        'Avaliação das tarefas do dia a dia antes do plano',
+        'Atividades com propósito, ligadas à rotina',
+        'Orientação para a família, a escola e quem cuida',
+        'Adaptações simples para casa e para a escola',
+      ],
+    },
+    specialties: {
+      title: 'Áreas de atuação',
+      sub: 'Da integração sensorial à reabilitação da mão: cada caso tem um plano.',
+      extras: ['AVDs e Autonomia','Integração Sensorial','Inclusão Escolar','Reabilitação de Mão'],
+    },
+    booking: {
+      title: 'Agende sua avaliação',
+      sub: 'O primeiro passo é entender a rotina e o que você quer conseguir fazer.',
+      confirmMsg: 'Se tiver relatórios da escola, do médico ou de outros profissionais, traga para a primeira consulta.',
+    },
+    differentials: {
+      title: 'Por que me escolher',
+      sub: 'Tarefas reais, passos pequenos e a família junto.',
+      items: [
+        { icon:'📋', title:'Avaliação da rotina', desc:'Entendo como é o dia de quem eu atendo antes de montar o plano.' },
+        { icon:'🧩', title:'Atividade com propósito', desc:'Cada brincadeira ou exercício tem a ver com uma tarefa real.' },
+        { icon:'🏠', title:'Adaptações para casa', desc:'Ideias simples para a casa, a escola e o trabalho.' },
+        { icon:'👨‍👩‍👧', title:'Família junto', desc:'Orientações para continuar o trabalho fora da sessão.' },
+        { icon:'🏫', title:'Conversa com a escola', desc:'Quando faz sentido, alinho com professores e cuidadores.' },
+        { icon:'📈', title:'Evolução registrada', desc:'Metas por tarefa, acompanhadas a cada sessão.' },
+      ],
+    },
+    quote: 'Autonomia se constrói em passos pequenos. Meu trabalho é encontrar o próximo passo com você.',
+    profLabel: 'Terapeuta Ocupacional',
+    defaultSpecs: ['AVDs e Autonomia','Integração Sensorial','Inclusão Escolar','TEA','Reabilitação de Mão','Geriatria'],
+    icons: { about:'🧩', specs:'🖐️', diff:'✨', book:'📅' },
+  },
+
   // ── FONOAUDIÓLOGO ─────────────────────────────────────────────────────────
   {
     key: 'speech',

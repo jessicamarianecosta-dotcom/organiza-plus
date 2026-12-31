@@ -17,6 +17,7 @@ import { DEMO_PERSONAL_SLUG, DEMO_PERSONAL_PROFILE, DEMO_PERSONAL_THEME, DEMO_PE
 import { DEMO_FISIO_SLUG, DEMO_FISIO_PROFILE, DEMO_FISIO_THEME, DEMO_FISIO_AVAIL, DEMO_FISIO_BREAKS } from './demoFisio'
 import { DEMO_FONO_SLUG, DEMO_FONO_PROFILE, DEMO_FONO_THEME, DEMO_FONO_AVAIL, DEMO_FONO_BREAKS } from './demoFono'
 import { DEMO_INTEG_SLUG, DEMO_INTEG_PROFILE, DEMO_INTEG_THEME, DEMO_INTEG_AVAIL, DEMO_INTEG_BREAKS } from './demoIntegrativas'
+import { DEMO_TO_SLUG, DEMO_TO_PROFILE, DEMO_TO_THEME, DEMO_TO_AVAIL, DEMO_TO_BREAKS } from './demoTO'
 
 // Páginas de exemplo (só nas prévias): dados fictícios, sem banco.
 const DEMOS: Record<string, { profile: typeof DEMO_PROFILE; theme: typeof DEMO_THEME; avail: typeof DEMO_AVAIL; breaks: typeof DEMO_BREAKS }> = {
@@ -26,6 +27,7 @@ const DEMOS: Record<string, { profile: typeof DEMO_PROFILE; theme: typeof DEMO_T
   [DEMO_FISIO_SLUG]: { profile: DEMO_FISIO_PROFILE, theme: DEMO_FISIO_THEME, avail: DEMO_FISIO_AVAIL, breaks: DEMO_FISIO_BREAKS },
   [DEMO_FONO_SLUG]: { profile: DEMO_FONO_PROFILE, theme: DEMO_FONO_THEME, avail: DEMO_FONO_AVAIL, breaks: DEMO_FONO_BREAKS },
   [DEMO_INTEG_SLUG]: { profile: DEMO_INTEG_PROFILE, theme: DEMO_INTEG_THEME, avail: DEMO_INTEG_AVAIL, breaks: DEMO_INTEG_BREAKS },
+  [DEMO_TO_SLUG]: { profile: DEMO_TO_PROFILE, theme: DEMO_TO_THEME, avail: DEMO_TO_AVAIL, breaks: DEMO_TO_BREAKS },
 }
 
 // ── WhatsApp SVG icon ──────────────────────────────────────────────────────
@@ -163,6 +165,7 @@ async function track(pid:string, type:string) {
 
 // ── Specialty icons ────────────────────────────────────────────────────────
 const SPEC_ICONS: Record<string,string> = {
+  'Integração Sensorial':'🌈','Reabilitação Física':'🦾','Neurologia Infantil':'🧠','AVDs e Autonomia':'👕','Órteses e Adaptações':'🛠️','Inclusão Escolar':'🏫','TEA':'🧩','Reabilitação de Mão':'🖐️',
   'Auriculoterapia':'👂','Florais':'🌼','Reflexologia':'🦶','Acupuntura Sistêmica':'📍','Eletroacupuntura':'⚡','Ventosaterapia':'🫙','Moxabustão':'🔥','Acupuntura Estética':'✨',
   'Ansiedade':'🌿','Depressão':'💙','TCC':'🧠','Psicanálise':'📖',
   'Relacionamentos':'💑','Autoconhecimento':'🔍','TDAH':'✨','Trauma':'🌱',
@@ -432,6 +435,7 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
         : pv === 'fisio' ? (tmpl.key === 'physiotherapist' ? tmpl : getTemplate('Fisioterapeuta'))
         : pv === 'fala' ? (tmpl.key === 'speech' ? tmpl : getTemplate('Fonoaudiólogo(a)'))
         : pv === 'zen' ? (tmpl.key === 'therapist' ? tmpl : getTemplate('Terapeuta'))
+        : pv === 'ocupa' ? (tmpl.key === 'occupational' ? tmpl : getTemplate('Terapeuta Ocupacional'))
         : tmpl.key === 'generic' ? getTemplate('Psicólogo(a)') : tmpl}/>
   )
 

@@ -752,6 +752,90 @@ h2.title em{font-style:italic;color:var(--p)}
 @keyframes znripple{0%{transform:scale(.3);opacity:.9}100%{transform:scale(1.25);opacity:0}}
 @media(prefers-reduced-motion:reduce){.v-zen .hero::before,.v-zen .orbit,.zn-orb i{animation:none}}
 
+/* ===== Terapia Ocupacional (ocupa): base clara, mostarda com azul-marinho, peças de encaixe ===== */
+.v-ocupa #flyer .ring{stroke:var(--p)}.v-ocupa #flyer .leaf{fill:var(--p)}.v-ocupa #flyer .ini{fill:var(--dk)}
+.v-ocupa #intro{background:var(--glow)}
+.v-ocupa #intro .ring{stroke:var(--p)}
+.v-ocupa #intro .leaf{fill:var(--p)}
+.v-ocupa #intro .ini{fill:var(--dk)}
+.v-ocupa #intro .nm{color:var(--ink)}
+.v-ocupa #intro .nm small{color:var(--p)}
+.v-ocupa #intro .skip{color:color-mix(in srgb,var(--ink) 45%,transparent)}
+.v-ocupa .nav{color:var(--ink)}
+.v-ocupa .hero{background:linear-gradient(180deg,var(--glow),var(--cream));color:var(--ink)}
+.v-ocupa .aurora{opacity:.5}
+.v-ocupa .grain{opacity:.035}
+.v-ocupa .chip{background:rgba(255,255,255,.75);border-color:var(--line);color:var(--ink)}
+.v-ocupa .prof{color:var(--p)}
+.v-ocupa .hl{color:color-mix(in srgb,var(--dk) 80%,var(--p))}
+.v-ocupa .mark::after{background:color-mix(in srgb,var(--lt) 55%,transparent)}
+.v-ocupa .sub{color:var(--muted)}
+.v-ocupa .btn-l{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.v-ocupa .float{background:#fff;box-shadow:0 18px 40px -18px color-mix(in srgb,var(--dk) 40%,transparent)}
+.v-ocupa .cue span{border-color:color-mix(in srgb,var(--ink) 30%,transparent)}
+.v-ocupa .card{background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:0 -14px 30px -24px color-mix(in srgb,var(--dk) 45%,transparent)}
+.v-ocupa .card{filter:none!important}
+.v-ocupa .card:nth-child(even){background:var(--glow)}
+.v-ocupa .card .n{color:var(--p)}
+.v-ocupa .card .e{width:56px;height:56px;border-radius:18px;background:var(--glow);display:grid;place-items:center;font-size:28px}
+.v-ocupa .card:nth-child(even) .e{background:#fff}
+.v-ocupa .card p{color:var(--muted)}
+.v-ocupa .card .big{color:color-mix(in srgb,var(--p) 12%,transparent)}
+.v-ocupa .cta{background:linear-gradient(160deg,var(--p),var(--md))}
+.v-ocupa .cta .rings i{border-color:rgba(255,255,255,.22)}
+.v-ocupa .cta .btn-p{background:#fff;color:var(--dk)}
+.v-ocupa .cta .btn-p .arr{background:var(--p);color:#fff}
+.v-ocupa .hero::before{content:"";position:absolute;right:-8%;top:16%;width:62%;aspect-ratio:1;z-index:-1;opacity:.5;background:radial-gradient(circle at 25% 25%,var(--pale) 0 22%,transparent 23%),radial-gradient(circle at 75% 30%,color-mix(in srgb,var(--mid) 14%,transparent) 0 16%,transparent 17%),radial-gradient(circle at 40% 78%,color-mix(in srgb,var(--lt) 35%,transparent) 0 18%,transparent 19%);animation:ocfloat 12s ease-in-out infinite}
+.v-ocupa .aurora{opacity:.35}
+.v-ocupa .aurora i:nth-child(1){background:var(--pale)}
+.v-ocupa .aurora i:nth-child(2){background:var(--glow)}
+.v-ocupa .aurora i:nth-child(3){background:color-mix(in srgb,var(--mid) 12%,#fff)}
+.v-ocupa .hero h1{color:var(--dk);font-family:var(--sans);font-weight:800;letter-spacing:-.035em}
+.v-ocupa h2.title{font-family:var(--sans);font-weight:800;letter-spacing:-.03em;color:var(--dk)}
+.v-ocupa h2.title em{font-family:var(--serif);color:var(--p)}
+.v-ocupa .prof{color:var(--mid)}
+.v-ocupa .btn-p{background:var(--dk)}
+.v-ocupa .btn-p .arr{background:var(--lt);color:var(--dk)}
+.v-ocupa .arch{border-radius:36px 110px 36px 36px;clip-path:inset(18% 18% 18% 18% round 36px);transition:clip-path 1.2s cubic-bezier(.34,1.3,.64,1) .2s;background:var(--pale)}
+.v-ocupa .hero.go .arch{clip-path:inset(0 0 0 0 round 36px 110px 36px 36px)}
+.v-ocupa .arch::after{background:linear-gradient(0deg,color-mix(in srgb,var(--dk) 26%,transparent),transparent 36%)}
+.v-ocupa .orbit{inset:-12px;border:2px dashed color-mix(in srgb,var(--mid) 30%,transparent);border-radius:44px 120px 44px 44px;background:none}
+.v-ocupa .float{border-radius:18px}
+.v-ocupa .float .ic{background:var(--dk);color:var(--lt)}
+.v-ocupa .marquee{background:var(--dk);transform:rotate(-1deg) scale(1.03)}
+.v-ocupa .marquee span{font-family:var(--sans);font-style:normal;font-weight:800;font-size:17px}
+.v-ocupa .marquee span::after{content:"■";font-size:.55em;color:var(--lt);opacity:1}
+.v-ocupa .card{border-radius:24px}
+.v-ocupa .card:nth-child(even){background:color-mix(in srgb,var(--mid) 6%,#fff)}
+.v-ocupa .spec{border-radius:20px}
+.v-ocupa .quote p{font-family:var(--sans);font-weight:800;letter-spacing:-.03em}
+.v-ocupa .cta{background:linear-gradient(160deg,var(--dk),var(--mid))}
+.v-ocupa .cta .btn-p{background:var(--lt);color:var(--dk)}
+.v-ocupa .cta .btn-p .arr{background:var(--dk);color:#fff}
+@keyframes ocfloat{0%,100%{transform:translate(0,0) rotate(0)}50%{transform:translate(-10px,8px) rotate(6deg)}}
+
+/* seção "Cada tarefa tem pequenos passos" */
+.ocu-s{background:var(--cream)}
+.oc{max-width:520px;margin:0 auto;background:#fff;border:1px solid var(--line);border-radius:28px;padding:18px 16px 20px;box-shadow:0 30px 60px -40px color-mix(in srgb,var(--dk) 45%,transparent)}
+.oc-tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;margin-bottom:16px}
+.oc-tabs::-webkit-scrollbar{display:none}
+.oc-tab{flex:none;height:38px;padding:0 14px;border-radius:12px;background:var(--glow);color:var(--muted);font-weight:800;font-size:13px;transition:background .3s,color .3s,transform .3s var(--ease)}
+.oc-tab[aria-selected="true"]{background:var(--dk);color:#fff}
+.oc-tab:active{transform:scale(.95)}
+.oc-steps{list-style:none;position:relative;display:flex;flex-direction:column;gap:10px;padding-left:0}
+.oc-steps::before{content:"";position:absolute;left:19px;top:18px;bottom:18px;width:2px;background:repeating-linear-gradient(180deg,var(--pale) 0 6px,transparent 6px 11px)}
+.oc-steps li{position:relative;display:flex;align-items:center;gap:12px;padding:10px 12px 10px 0;font-size:15px;color:var(--muted);opacity:0;animation:tkin .5s var(--ease) forwards;transition:color .3s}
+.oc-n{flex:none;position:relative;z-index:1;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-weight:800;background:#fff;border:2px solid var(--pale);color:var(--muted);transition:background .35s,border-color .35s,color .35s,transform .45s cubic-bezier(.34,1.56,.64,1)}
+.oc-n svg{width:18px;height:18px}
+.oc-steps li.now{color:var(--ink);font-weight:700}
+.oc-steps li.now .oc-n{border-color:var(--p);color:var(--p);transform:scale(1.08)}
+.oc-steps li.done{color:var(--ink)}
+.oc-steps li.done .oc-n{background:var(--p);border-color:var(--p);color:#fff}
+.oc-next{display:block;width:100%;margin-top:14px;height:48px;border-radius:14px;background:var(--p);color:#fff;font-weight:800;font-size:15px;box-shadow:0 12px 24px -14px var(--p);transition:transform .25s var(--ease),filter .25s}
+.oc-next:active{transform:scale(.97);filter:brightness(.95)}
+.oc-look{margin-top:14px;background:var(--glow);border-radius:16px;padding:12px 14px;font-size:14px;line-height:1.5;color:var(--ink);animation:znin .5s var(--ease)}
+@media(prefers-reduced-motion:reduce){.v-ocupa .hero::before{animation:none}}
+
 /* ===== página infantil (interruptor em Meu perfil), por cima de qualquer profissão ===== */
 .pp.kids #flyer .ring{stroke:var(--p)}.pp.kids #flyer .leaf{fill:var(--p)}.pp.kids #flyer .ini{fill:var(--dk)}
 .pp.kids #intro{background:var(--glow)}

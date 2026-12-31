@@ -3,18 +3,18 @@
 // interativa, os seus selos e o seu acabamento (classe .pp.<variante>).
 import { panelForProfession } from '@/lib/panels'
 
-export type PremiumVariant = 'mente' | 'nutri' | 'treino' | 'fisio' | 'fala' | 'zen'
+export type PremiumVariant = 'mente' | 'nutri' | 'treino' | 'fisio' | 'fala' | 'zen' | 'ocupa'
 
 /**
  * Quem usa a página premium e com qual acabamento.
  * - mente: toda a área de saúde mental (Psicologia, psicoterapia, psicanálise,
- *   psicopedagogia e psiquiatria). Terapia Ocupacional fica de fora: tem área
- *   própria. Terapeutas de reiki, acupuntura e afins ficam em zen.
+ *   psicopedagogia e psiquiatria). Terapia Ocupacional tem área própria (ocupa). Terapeutas de reiki, acupuntura e afins ficam em zen.
  * - nutri: Nutrição (nutricionistas e nutrólogos, o mesmo painel de Nutrição).
  * - treino: Personal Trainer e Educação Física (o mesmo painel de Personal).
  * - fisio: Fisioterapia, com quiropraxia e osteopatia junto (mesmo ramo: coluna,
  *   articulações e reabilitação), e Pilates, RPG e massoterapia.
  * - fala: Fonoaudiologia (o mesmo painel de Fonoaudiologia).
+ * - ocupa: Terapia Ocupacional (o mesmo painel de Terapia Ocupacional).
  * - zen: Terapias Integrativas (reiki, acupuntura, aromaterapia, meditação e afins).
  * null: a profissão continua na página clássica.
  */
@@ -28,11 +28,12 @@ export function premiumVariant(profession: string | null | undefined, templateKe
   if (panel === 'integrativas') return 'zen'
   const p = (profession || '').toLowerCase()
   if (p.includes('quiropra') || p.includes('osteopat')) return 'fisio'
-  if (panel === 'terapia_ocupacional') return null
+  if (panel === 'terapia_ocupacional') return 'ocupa'
   if (templateKey === 'nutritionist') return 'nutri'
   if (templateKey === 'fitness') return 'treino'
   if (templateKey === 'physiotherapist') return 'fisio'
   if (templateKey === 'speech') return 'fala'
+  if (templateKey === 'occupational') return 'ocupa'
   if (templateKey === 'therapist') return 'zen'
   if (templateKey === 'psychologist' || templateKey === 'psychiatrist') return 'mente'
   return null
@@ -189,7 +190,35 @@ export const VARIANT_COPY: Record<PremiumVariant, VariantCopy> = {
       quote: 'Cuidar de você também é parar. Eu cuido do espaço; você só precisa chegar.',
     },
   },
+  ocupa: {
+    badge: { t: 'Autonomia no dia a dia', s: 'para crianças, adultos e idosos' },
+    unit: 'minutos por sessão',
+    galleryTitle: ['Um espaço feito para ', 'brincar, treinar e conquistar.'],
+    depTitle: ['O que dizem ', 'as famílias e os pacientes'],
+    ctaLine: 'Cada tarefa conquistada muda o resto do dia. O primeiro passo é uma avaliação.',
+    specTxt: {
+      'Integração Sensorial': 'como o corpo lida com sons, toques e movimento', 'Reabilitação Física': 'voltar a fazer as tarefas depois de uma lesão',
+      'Saúde Mental': 'rotina e atividades que fazem sentido', 'Neurologia Infantil': 'desenvolvimento com apoio desde cedo',
+      'Geriatria': 'mais segurança e independência em casa', 'AVDs e Autonomia': 'vestir, comer, tomar banho, se organizar',
+      'Órteses e Adaptações': 'peças e ajustes que facilitam a tarefa', 'Inclusão Escolar': 'participar das aulas e das brincadeiras',
+      'TEA': 'rotina, brincar e autonomia no espectro', 'Reabilitação de Mão': 'força, movimento e destreza das mãos',
+    },
+  },
 }
+
+/** As tarefas da seção interativa de Terapia Ocupacional ("Cada tarefa tem pequenos passos"). */
+export const TASKS = [
+  { k: 'vestir', t: 'Vestir-se', steps: ['Separar as roupas na ordem de vestir', 'Achar a frente e o lado de dentro', 'Abotoar ou fechar o zíper'],
+    look: 'Na sessão eu olho a força e a coordenação das mãos, o equilíbrio e como a pessoa planeja a sequência.' },
+  { k: 'comer', t: 'Comer', steps: ['Sentar com os pés apoiados', 'Segurar a colher ou o garfo', 'Levar até a boca sem derrubar'],
+    look: 'Na sessão eu olho a postura, o jeito de segurar e como a pessoa reage a cheiros, texturas e sons.' },
+  { k: 'escrever', t: 'Escrever', steps: ['Segurar o lápis com conforto', 'Controlar a força no papel', 'Recortar seguindo a linha'],
+    look: 'Na sessão eu olho a coordenação fina, a postura na mesa e a atenção.' },
+  { k: 'dentes', t: 'Escovar os dentes', steps: ['Colocar a pasta na escova', 'Escovar cada lado da boca', 'Enxaguar e guardar tudo'],
+    look: 'Na sessão eu olho a sequência da tarefa, a sensibilidade na boca e quanto de ajuda ainda é preciso.' },
+  { k: 'dormir', t: 'Hora de dormir', steps: ['Repetir a mesma rotina toda noite', 'Baixar a luz e o barulho', 'Ter algo que ajude a acalmar'],
+    look: 'Na sessão eu olho como o corpo reage aos estímulos e o que ajuda a desacelerar.' },
+] as const
 
 /** As práticas da seção interativa de Terapias Integrativas ("Como é cada prática"). */
 export const PRACTICES = [
