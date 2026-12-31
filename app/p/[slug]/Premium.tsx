@@ -13,7 +13,7 @@ import { getFont } from '@/lib/fonts'
 import { getTemplate } from '@/lib/templates'
 import { GlobalStyles } from '@/lib/ds'
 import { PREMIUM_CSS } from './premiumStyles'
-import { premiumVariant, VARIANT_COPY, PLATE, WEEK_GOAL, WEEK_DAYS, WEEK_MINS, PAIN_SPOTS, PAIN_LEVELS, SPEECH_AGES, pickPractices, TASKS, type PremiumVariant } from './premiumVariants'
+import { premiumVariant, VARIANT_COPY, PLATE, WEEK_GOAL, WEEK_DAYS, WEEK_MINS, PAIN_SPOTS, PAIN_LEVELS, SPEECH_AGES, pickPractices, TASKS, VISITS, type PremiumVariant } from './premiumVariants'
 
 type Template = ReturnType<typeof getTemplate>
 
@@ -67,6 +67,7 @@ const IcSpine = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
 const IcMoon = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
 const IcClock = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
 const IcPuzzle = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 4a2 2 0 1 0-4 0v1H6a1 1 0 0 0-1 1v4h1a2 2 0 1 1 0 4H5v4a1 1 0 0 0 1 1h4v-1a2 2 0 1 1 4 0v1h4a1 1 0 0 0 1-1v-4h-1a2 2 0 1 1 0-4h1V6a1 1 0 0 0-1-1h-4z"/></svg>
+const IcPulse = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg>
 const IcTalk = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.3 9 9 0 0 1-3.8-.8L3 20.5l1.6-4.4A8 8 0 0 1 3 11.5 8.4 8.4 0 0 1 12 3.2a8.4 8.4 0 0 1 9 8.3z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/></svg>
 
 // Página infantil: fonte arredondada e desenhos próprios (nada de personagem com dono).
@@ -389,6 +390,11 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
   const task = TASKS.find(x => x.k === taskK) || TASKS[0]
   function pickTask(k: string) { if (k !== taskK) { play('item'); setTaskK(k); setTaskStep(0) } }
   function nextStep() { play('item'); setTaskStep(n => (n + 1) % (task.steps.length + 1)) }
+  const [visitK, setVisitK] = useState<string>(VISITS[0].k)
+  const [visitDone, setVisitDone] = useState<number[]>([])
+  const visit = VISITS.find(x => x.k === visitK) || VISITS[0]
+  function pickVisit(k: string) { if (k !== visitK) { play('item'); setVisitK(k); setVisitDone([]) } }
+  function toggleVisit(i: number) { play('item'); setVisitDone(d => d.includes(i) ? d.filter(x => x !== i) : [...d, i]) }
 
   // ── prato colorido (Nutrição): cada toque coloca uma cor no prato ─────
   const [plate, setPlate] = useState<string[]>([])
@@ -624,7 +630,7 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
   const diffItems = patch.diffItems || tmpl.differentials?.items || []
   const marquee = diffItems.map(d => d.title)
   const nameWords = P.name.trim().split(/\s+/)
-  const headline = tmpl.hero.headline || 'Um atendimento profissional pensado para você.'
+  const headline = patch.headline || tmpl.hero.headline || 'Um atendimento profissional pensado para você.'
   const hlWords = headline.replace(/\.$/, '').split(' ')
   const hlMarkFrom = Math.max(0, hlWords.length - 2)
 
@@ -699,7 +705,7 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
               {/* os selos ficam embaixo da foto, nunca em cima da pessoa */}
               <div className="floats">
               {nextDay && <div className="float f1"><span className="dot"/><div><b>{nextDay}</b><span>próximo dia com horários</span></div></div>}
-              <div className="float f2"><span className="ic">{variant === 'nutri' ? <IcLeaf/> : variant === 'treino' ? <IcBolt/> : variant === 'fisio' ? <IcSpine/> : variant === 'fala' ? <IcTalk/> : variant === 'zen' ? <IcMoon/> : variant === 'ocupa' ? <IcPuzzle/> : <IcShield/>}</span><div><b>{copy.badge.t}</b><span>{copy.badge.s}</span></div></div>
+              <div className="float f2"><span className="ic">{variant === 'nutri' ? <IcLeaf/> : variant === 'treino' ? <IcBolt/> : variant === 'fisio' ? <IcSpine/> : variant === 'fala' ? <IcTalk/> : variant === 'zen' ? <IcMoon/> : variant === 'ocupa' ? <IcPuzzle/> : variant === 'clinica' ? <IcPulse/> : <IcShield/>}</span><div><b>{copy.badge.t}</b><span>{copy.badge.s}</span></div></div>
               {kids && <Pet n="urso" className="float f3 kd-bear"/>}
               </div>
             </div>
@@ -801,6 +807,44 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
                   ))}</ul>
                 </div>
                 <p className="pl-msg">Se algo disso ainda não aparece, ou se você ficou com dúvida, vale conversar com uma fonoaudióloga ou fonoaudiólogo.</p>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* PREPARE A SUA CONSULTA (Medicina) */}
+        {variant === 'clinica' && on('breathing') && (
+          <section className="med-s pad" id="consulta">
+            <div className="wrap br-g">
+              <div className="rv">
+                <span className="eyebrow">Um minuto para você{kids && <Pet n="coelho" className="kp-ey"/>}</span>
+                <h2 className="title">Prepare a sua <em>consulta</em></h2>
+                <p className="lead">Escolha o tipo de consulta e marque o que você já separou. Assim nada fica para trás no dia.</p>
+              </div>
+              <div className="rv">
+                <div className="md">
+                  <div className="md-tabs" role="tablist" aria-label="Tipo de consulta">{VISITS.map(x => (
+                    <button key={x.k} type="button" role="tab" className="md-tab" aria-selected={x.k === visit.k} onClick={() => pickVisit(x.k)}>{x.t}</button>
+                  ))}</div>
+                  <div className={'md-pulse' + (visitDone.length === visit.items.length ? ' full' : '')} aria-hidden="true">
+                    <svg viewBox="0 0 300 48" preserveAspectRatio="none">
+                      <path className="md-bg" d="M0 26H96l10-14 12 30 12-38 10 30 8-8h152" pathLength={100}/>
+                      <path className="md-fg" d="M0 26H96l10-14 12 30 12-38 10 30 8-8h152" pathLength={100} style={{ strokeDashoffset: 100 - (100 * visitDone.length) / visit.items.length }}/>
+                    </svg>
+                  </div>
+                  <p className="md-count">{visitDone.length} de {visit.items.length} separados</p>
+                  <ul className="md-list" key={visit.k}>{visit.items.map((it, i) => (
+                    <li key={it} style={{ animationDelay: `${.06 + i * .08}s` }}>
+                      <button type="button" role="checkbox" aria-checked={visitDone.includes(i)} className={visitDone.includes(i) ? 'on' : ''} onClick={() => toggleVisit(i)}>
+                        <span className="md-box">{visitDone.includes(i) && <IcCheck/>}</span><span>{it}</span>
+                      </button>
+                    </li>
+                  ))}</ul>
+                  <p className="md-look" key={'l' + visit.k + (visitDone.length === visit.items.length ? 'ok' : '')}>
+                    {visitDone.length === visit.items.length ? 'Tudo pronto. Deixe a lista no celular e mostre na consulta.' : visit.tip}
+                  </p>
+                </div>
+                <p className="pl-msg">Em caso de urgência, não espere a consulta: procure um pronto-atendimento ou ligue 192.</p>
               </div>
             </div>
           </section>
