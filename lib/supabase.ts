@@ -268,6 +268,15 @@ export type Patient = {
   physio_treatment_objectives: string | null
   physio_manual_cautions: string[] | null
   physio_manual_cautions_notes: string | null
+  // Terapias Integrativas: anamnese e cuidados antes da prática
+  integrative_reason?: string | null
+  integrative_medical_treatment?: string | null
+  integrative_medications?: string | null
+  integrative_health_notes?: string | null
+  integrative_previous_practices?: string | null
+  integrative_expectations?: string | null
+  integrative_cautions?: string[] | null
+  integrative_cautions_notes?: string | null
   // Responsável/representante legal — genérico, usado por qualquer painel pediátrico
   guardian_name: string | null
   guardian_phone: string | null
@@ -1093,6 +1102,22 @@ export type ManualIntervention = {
   technique: string
   side: 'direito' | 'esquerdo' | 'bilateral' | 'central' | null
   patient_response: string | null
+  notes: string | null
+  created_at: string
+}
+
+export type IntegrativeSession = {
+  id: string
+  patient_id: string
+  professional_id: string
+  session_date: string
+  practice: string
+  points_areas: string | null
+  duration_min: number | null
+  wellbeing_before: number | null
+  wellbeing_after: number | null
+  patient_response: string | null
+  home_guidance: string | null
   notes: string | null
   created_at: string
 }

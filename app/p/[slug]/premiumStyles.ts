@@ -676,6 +676,82 @@ h2.title em{font-style:italic;color:var(--p)}
 .v-fala .spec{border-radius:22px 22px 22px 6px}
 .v-fala .quote p{font-family:var(--sans);font-weight:800;letter-spacing:-.03em}
 
+/* ===== Terapias Integrativas (zen): base clara em lavanda, foto em forma de seixo, ondas de respiração ===== */
+.v-zen #flyer .ring{stroke:var(--p)}.v-zen #flyer .leaf{fill:var(--p)}.v-zen #flyer .ini{fill:var(--dk)}
+.v-zen #intro{background:var(--glow)}
+.v-zen #intro .ring{stroke:var(--p)}
+.v-zen #intro .leaf{fill:var(--p)}
+.v-zen #intro .ini{fill:var(--dk)}
+.v-zen #intro .nm{color:var(--ink)}
+.v-zen #intro .nm small{color:var(--p)}
+.v-zen #intro .skip{color:color-mix(in srgb,var(--ink) 45%,transparent)}
+.v-zen .nav{color:var(--ink)}
+.v-zen .hero{background:linear-gradient(180deg,var(--glow),var(--cream));color:var(--ink)}
+.v-zen .aurora{opacity:.5}
+.v-zen .grain{opacity:.035}
+.v-zen .chip{background:rgba(255,255,255,.75);border-color:var(--line);color:var(--ink)}
+.v-zen .prof{color:var(--p)}
+.v-zen .hl{color:color-mix(in srgb,var(--dk) 80%,var(--p))}
+.v-zen .mark::after{background:color-mix(in srgb,var(--lt) 55%,transparent)}
+.v-zen .sub{color:var(--muted)}
+.v-zen .btn-l{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.v-zen .float{background:#fff;box-shadow:0 18px 40px -18px color-mix(in srgb,var(--dk) 40%,transparent)}
+.v-zen .cue span{border-color:color-mix(in srgb,var(--ink) 30%,transparent)}
+.v-zen .card{background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:0 -14px 30px -24px color-mix(in srgb,var(--dk) 45%,transparent)}
+.v-zen .card{filter:none!important}
+.v-zen .card:nth-child(even){background:var(--glow)}
+.v-zen .card .n{color:var(--p)}
+.v-zen .card .e{width:56px;height:56px;border-radius:18px;background:var(--glow);display:grid;place-items:center;font-size:28px}
+.v-zen .card:nth-child(even) .e{background:#fff}
+.v-zen .card p{color:var(--muted)}
+.v-zen .card .big{color:color-mix(in srgb,var(--p) 12%,transparent)}
+.v-zen .cta{background:linear-gradient(160deg,var(--p),var(--md))}
+.v-zen .cta .rings i{border-color:rgba(255,255,255,.22)}
+.v-zen .cta .btn-p{background:#fff;color:var(--dk)}
+.v-zen .cta .btn-p .arr{background:var(--p);color:#fff}
+.v-zen .hero::before{content:"";position:absolute;right:-28%;top:20%;width:110%;aspect-ratio:1;z-index:-1;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--lt) 30%,transparent) 0 18%,transparent 19% 28%,color-mix(in srgb,var(--lt) 20%,transparent) 29% 30%,transparent 31% 42%,color-mix(in srgb,var(--lt) 14%,transparent) 43% 44%,transparent 45%);animation:znbreath 9s ease-in-out infinite}
+.v-zen .aurora{opacity:.4}
+.v-zen .aurora i:nth-child(1){background:var(--pale)}
+.v-zen .aurora i:nth-child(2){background:var(--glow)}
+.v-zen .aurora i:nth-child(3){background:color-mix(in srgb,var(--lt) 40%,#fff)}
+.v-zen .hero h1{color:var(--dk);font-family:var(--serif);font-weight:500;letter-spacing:-.02em}
+.v-zen h2.title{font-family:var(--serif);font-weight:500}
+.v-zen .arch{border-radius:48% 52% 46% 54% / 40% 42% 58% 60%;clip-path:circle(0% at 50% 55%);transition:clip-path 1.6s cubic-bezier(.22,1,.36,1) .2s;background:var(--pale)}
+.v-zen .hero.go .arch{clip-path:circle(75% at 50% 55%)}
+.v-zen .arch::after{background:linear-gradient(0deg,color-mix(in srgb,var(--p) 22%,transparent),transparent 38%)}
+.v-zen .orbit{inset:-16px;border:0;border-radius:48% 52% 46% 54% / 40% 42% 58% 60%;background:none;box-shadow:0 0 0 1.5px color-mix(in srgb,var(--p) 25%,transparent),0 0 0 18px color-mix(in srgb,var(--p) 6%,transparent);animation:znbreath 9s ease-in-out infinite}
+.v-zen .float{border-radius:999px}
+.v-zen .marquee{background:var(--dk);transform:rotate(-.6deg) scale(1.03)}
+.v-zen .marquee span{font-family:var(--serif);font-style:italic;font-weight:500}
+.v-zen .marquee span::after{content:"✦";font-style:normal;font-size:.7em;opacity:.6}
+.v-zen .card{border-radius:30px}
+.v-zen .spec{border-radius:24px}
+.v-zen .quote p{font-family:var(--serif);font-weight:500;font-style:italic}
+@keyframes znbreath{0%,100%{transform:scale(.96);opacity:.85}50%{transform:scale(1.04);opacity:1}}
+
+/* seção "Como é cada prática" */
+.zen-s{background:var(--cream)}
+.zn{max-width:520px;margin:0 auto}
+.zn-tabs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:16px}
+.zn-tab{height:40px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--muted);font-weight:700;font-size:14px;transition:background .35s,color .35s,border-color .35s,transform .3s var(--ease)}
+.zn-tab[aria-selected="true"]{background:var(--p);border-color:var(--p);color:#fff;box-shadow:0 10px 22px -12px var(--p)}
+.zn-tab:active{transform:scale(.95)}
+.zn-card{position:relative;overflow:hidden;background:#fff;border:1px solid var(--line);border-radius:30px;padding:24px 22px 22px;box-shadow:0 30px 60px -40px color-mix(in srgb,var(--dk) 45%,transparent);animation:znin .6s var(--ease)}
+.zn-orb{position:absolute;right:-40px;top:-40px;width:150px;height:150px;pointer-events:none}
+.zn-orb i{position:absolute;inset:0;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--p) 22%,transparent);animation:znripple 6s ease-out infinite}
+.zn-orb i:nth-child(2){animation-delay:2s}.zn-orb i:nth-child(3){animation-delay:4s}
+.zn-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;position:relative}
+.zn-head b{font-family:var(--serif);font-weight:500;font-size:clamp(24px,7vw,32px);color:var(--dk)}
+.zn-min{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--p);background:var(--glow);padding:6px 12px;border-radius:999px}
+.zn-min svg{width:15px;height:15px}
+.zn-what{font-size:15.5px;line-height:1.6;color:var(--ink);position:relative}
+.zn-list{list-style:none;display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.zn-list li{background:var(--glow);border-radius:18px;padding:12px 14px;font-size:14.5px;line-height:1.5;color:var(--ink);opacity:0;animation:tkin .5s var(--ease) forwards}
+.zn-k{display:block;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--p);margin-bottom:4px}
+@keyframes znin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes znripple{0%{transform:scale(.3);opacity:.9}100%{transform:scale(1.25);opacity:0}}
+@media(prefers-reduced-motion:reduce){.v-zen .hero::before,.v-zen .orbit,.zn-orb i{animation:none}}
+
 /* ===== página infantil (interruptor em Meu perfil), por cima de qualquer profissão ===== */
 .pp.kids #flyer .ring{stroke:var(--p)}.pp.kids #flyer .leaf{fill:var(--p)}.pp.kids #flyer .ini{fill:var(--dk)}
 .pp.kids #intro{background:var(--glow)}

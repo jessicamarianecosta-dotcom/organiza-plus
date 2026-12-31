@@ -3,19 +3,19 @@
 // interativa, os seus selos e o seu acabamento (classe .pp.<variante>).
 import { panelForProfession } from '@/lib/panels'
 
-export type PremiumVariant = 'mente' | 'nutri' | 'treino' | 'fisio' | 'fala'
+export type PremiumVariant = 'mente' | 'nutri' | 'treino' | 'fisio' | 'fala' | 'zen'
 
 /**
  * Quem usa a página premium e com qual acabamento.
  * - mente: toda a área de saúde mental (Psicologia, psicoterapia, psicanálise,
  *   psicopedagogia e psiquiatria). Terapia Ocupacional fica de fora: tem área
- *   própria. Terapeutas de reiki, acupuntura e afins também: vão ganhar a
- *   página de Terapias Integrativas.
+ *   própria. Terapeutas de reiki, acupuntura e afins ficam em zen.
  * - nutri: Nutrição (nutricionistas e nutrólogos, o mesmo painel de Nutrição).
  * - treino: Personal Trainer e Educação Física (o mesmo painel de Personal).
  * - fisio: Fisioterapia, com quiropraxia e osteopatia junto (mesmo ramo: coluna,
  *   articulações e reabilitação), e Pilates, RPG e massoterapia.
  * - fala: Fonoaudiologia (o mesmo painel de Fonoaudiologia).
+ * - zen: Terapias Integrativas (reiki, acupuntura, aromaterapia, meditação e afins).
  * null: a profissão continua na página clássica.
  */
 export function premiumVariant(profession: string | null | undefined, templateKey: string): PremiumVariant | null {
@@ -25,6 +25,7 @@ export function premiumVariant(profession: string | null | undefined, templateKe
   if (panel === 'personal') return 'treino'
   if (panel === 'fisioterapia') return 'fisio'
   if (panel === 'fonoaudiologia') return 'fala'
+  if (panel === 'integrativas') return 'zen'
   const p = (profession || '').toLowerCase()
   if (p.includes('quiropra') || p.includes('osteopat')) return 'fisio'
   if (panel === 'terapia_ocupacional') return null
@@ -32,6 +33,7 @@ export function premiumVariant(profession: string | null | undefined, templateKe
   if (templateKey === 'fitness') return 'treino'
   if (templateKey === 'physiotherapist') return 'fisio'
   if (templateKey === 'speech') return 'fala'
+  if (templateKey === 'therapist') return 'zen'
   if (templateKey === 'psychologist' || templateKey === 'psychiatrist') return 'mente'
   return null
 }
@@ -158,6 +160,83 @@ export const VARIANT_COPY: Record<PremiumVariant, VariantCopy> = {
       'Terceira Idade': 'comunicação e deglutição com o passar dos anos',
     },
   },
+  zen: {
+    badge: { t: 'Práticas integrativas', s: 'junto com o seu tratamento, nunca no lugar' },
+    unit: 'minutos por sessão',
+    galleryTitle: ['Um lugar para ', 'desacelerar e respirar.'],
+    depTitle: ['O que dizem ', 'depois das sessões'],
+    ctaLine: 'Uma pausa por semana já muda o resto dela. Que tal começar pela primeira?',
+    specTxt: {
+      'Reiki': 'imposição de mãos para relaxar', 'Acupuntura': 'agulhas finas em pontos do corpo',
+      'Auriculoterapia': 'pontos da orelha', 'Aromaterapia': 'óleos essenciais escolhidos com você',
+      'Meditação': 'atenção e respiração guiadas', 'Constelação Familiar': 'relações e história da família',
+      'Hipnoterapia': 'relaxamento e atenção concentrada', 'Florais': 'essências escolhidas na conversa',
+      'Reflexologia': 'pressão nos pontos dos pés', 'Barras de Access': 'toque leve na cabeça',
+      'Thetahealing': 'conversa e meditação guiada', 'Terapia Holística': 'várias práticas combinadas',
+    },
+    tmplPatch: {
+      specSub: 'Cada prática tem o seu jeito. A gente escolhe junto o que faz sentido para você.',
+      bookingSub: 'Na primeira sessão a gente conversa sobre você, sua saúde e o que você procura.',
+      diffSub: 'Cuidado de verdade, com os pés no chão.',
+      diffItems: [
+        { icon: '🗒️', title: 'Conversa antes de tudo', desc: 'Pergunto sobre a sua saúde e os tratamentos que você já faz.' },
+        { icon: '🤝', title: 'Junto do seu tratamento', desc: 'As práticas complementam o cuidado médico e psicológico, nunca substituem.' },
+        { icon: '🌿', title: 'Prática escolhida com você', desc: 'Explico como é cada uma antes, e você decide.' },
+        { icon: '🏡', title: 'Um pouco para casa', desc: 'Respiração, meditação ou o que combinarmos para os outros dias.' },
+        { icon: '💻', title: 'Online e presencial', desc: 'Meditação e orientação também por vídeo.' },
+        { icon: '📈', title: 'Como você está', desc: 'Anoto o seu bem-estar antes e depois de cada sessão.' },
+      ],
+      quote: 'Cuidar de você também é parar. Eu cuido do espaço; você só precisa chegar.',
+    },
+  },
+}
+
+/** As práticas da seção interativa de Terapias Integrativas ("Como é cada prática"). */
+export const PRACTICES = [
+  { k: 'reiki', match: ['reiki'], t: 'Reiki', min: '40 a 60 min',
+    what: 'Você fica deitado(a), vestido(a), e as mãos passam de leve sobre o corpo ou bem perto dele.',
+    feel: 'Muita gente conta que relaxa e dorme melhor depois.',
+    care: 'Não substitui tratamento médico nem psicológico.' },
+  { k: 'acupuntura', match: ['acupunt'], t: 'Acupuntura', min: '30 a 50 min',
+    what: 'Agulhas finas e descartáveis são colocadas em pontos do corpo e ficam alguns minutos enquanto você descansa.',
+    feel: 'Uma picada leve, peso ou formigamento no ponto, e depois relaxamento.',
+    care: 'Avise se usa anticoagulante, se está grávida ou se tem medo de agulha.' },
+  { k: 'auriculo', match: ['auriculo'], t: 'Auriculoterapia', min: '20 a 30 min',
+    what: 'Pontos da orelha são estimulados com sementes, cristais ou agulhas bem pequenas.',
+    feel: 'Uma pressão leve. Em casa, você aperta as sementes como combinamos.',
+    care: 'Avise se a pele da orelha está machucada ou sensível.' },
+  { k: 'aroma', match: ['aroma'], t: 'Aromaterapia', min: '30 a 50 min',
+    what: 'Óleos essenciais escolhidos com você, para cheirar ou diluídos em óleo para a pele.',
+    feel: 'Cheiros que acalmam ou que despertam, de acordo com o que você procura.',
+    care: 'Óleo essencial não se engole e não vai puro na pele. Avise se tem alergia, asma ou está grávida.' },
+  { k: 'meditacao', match: ['medita'], t: 'Meditação', min: '20 a 40 min',
+    what: 'Exercícios de respiração e de atenção, conduzidos pela minha voz, sentado(a) ou deitado(a).',
+    feel: 'Mais calma e mais atenção ao que você sente. O efeito cresce com a prática.',
+    care: 'Se algo desconfortável aparecer, você pode parar e conversar comigo.' },
+  { k: 'florais', match: ['floral', 'florais'], t: 'Florais', min: '40 a 60 min',
+    what: 'Depois de uma conversa, eu preparo uma fórmula de essências florais para você tomar em gotas.',
+    feel: 'É um acompanhamento de algumas semanas, com retorno para conversar.',
+    care: 'A base costuma ter álcool. Avise se você evita álcool.' },
+  { k: 'reflexo', match: ['reflexo'], t: 'Reflexologia', min: '40 a 50 min',
+    what: 'Pressão com os dedos em pontos dos pés, com você deitado(a) e confortável.',
+    feel: 'Relaxamento e pés mais leves.',
+    care: 'Avise se tem feridas, micose ou dor forte nos pés.' },
+  { k: 'constelacao', match: ['constela'], t: 'Constelação', min: '60 a 120 min',
+    what: 'Uma conversa e uma dinâmica sobre as suas relações e a história da sua família, em grupo ou individual.',
+    feel: 'Pode mexer com emoções. A gente vai no seu ritmo.',
+    care: 'Não substitui psicoterapia.' },
+  { k: 'hipno', match: ['hipno'], t: 'Hipnoterapia', min: '50 a 60 min',
+    what: 'Um estado de relaxamento e atenção concentrada, conduzido pela minha voz. Você fica consciente o tempo todo.',
+    feel: 'Relaxamento profundo e foco no que combinamos trabalhar.',
+    care: 'Avise se tem epilepsia ou algum diagnóstico psiquiátrico.' },
+] as const
+
+/** Até 4 práticas: as que a profissional atende primeiro; sem nenhuma, as mais procuradas. */
+export function pickPractices(specs: string[] | null | undefined) {
+  const s = (specs || []).map(x => x.toLowerCase())
+  const mine = PRACTICES.filter(p => s.some(x => p.match.some(m => x.includes(m))))
+  const list = mine.length >= 2 ? mine : PRACTICES.filter(p => ['reiki', 'acupuntura', 'aroma', 'meditacao'].includes(p.k))
+  return list.slice(0, 4)
 }
 
 /** Recomendação da OMS (2020) para adultos: 150 a 300 minutos de atividade moderada por semana. */

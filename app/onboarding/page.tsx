@@ -20,7 +20,7 @@ const PROFESSIONS = [
   { label:'Terapeuta Ocupacional', icon:'🧩' },
   { label:'Médico(a)',     icon:'⚕️' }, { label:'Enfermeiro(a)', icon:'🩺' }, { label:'Dentista',       icon:'🦷' },
   { label:'Médico(a) Veterinário(a)', icon:'🐾' },
-  { label:'Esteticista',  icon:'🌸' }, { label:'Terapeuta',      icon:'🧘' },
+  { label:'Esteticista',  icon:'🌸' }, { label:'Terapeuta',      icon:'🧘' }, { label:'Terapeuta Integrativo(a)', icon:'🌙' }, { label:'Acupunturista', icon:'🪡' },
   { label:'Coach',        icon:'🎯' }, { label:'Educador Físico',icon:'🏃' },
   { label:'Personal Trainer', icon:'🏋️' },
   { label:'Outro',        icon:'✦'  },

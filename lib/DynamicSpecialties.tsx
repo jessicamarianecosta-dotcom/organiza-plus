@@ -24,6 +24,8 @@ export const SPECS_BY_PROFESSION: Record<string, string[]> = {
   'Educador Físico': ['Personal Trainer','Musculação','Emagrecimento','Hipertrofia','Funcional','Cardio','Pilates','CrossFit','Esportes','Natação'],
   'Personal Trainer': ['Musculação','Emagrecimento','Hipertrofia','Treinamento Funcional','Condicionamento Físico','Reabilitação Esportiva','Terceira Idade','Treino em Casa','Avaliação Física'],
   'Fonoaudiólogo(a)': ['Linguagem Infantil','Atraso de Fala','Gagueira/Fluência','Voz','Motricidade Orofacial','Disfagia','Audiologia','Alfabetização','Transtornos de Aprendizagem','TEA/Comunicação Alternativa','Terceira Idade'],
+  'Terapeuta Integrativo(a)': ['Reiki','Acupuntura','Auriculoterapia','Aromaterapia','Constelação Familiar','Hipnoterapia','Meditação','Florais','Reflexologia'],
+  'Acupunturista':   ['Acupuntura Sistêmica','Auriculoterapia','Eletroacupuntura','Ventosaterapia','Moxabustão','Acupuntura Estética'],
   'Terapeuta Ocupacional': ['Integração Sensorial','Reabilitação Física','Saúde Mental','Neurologia Infantil','Geriatria','AVDs e Autonomia','Órteses e Adaptações','Inclusão Escolar','TEA','Reabilitação de Mão'],
   'Médico(a) Veterinário(a)': ['Clínica Geral','Dermatologia','Cardiologia','Ortopedia','Oncologia','Oftalmologia','Exóticos/Silvestres','Cirurgia','Nutrição Animal','Comportamento Animal'],
 }
