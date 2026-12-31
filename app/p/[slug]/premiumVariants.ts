@@ -3,7 +3,7 @@
 // interativa, os seus selos e o seu acabamento (classe .pp.<variante>).
 import { panelForProfession, isNursing } from '@/lib/panels'
 
-export type PremiumVariant = 'mente' | 'nutri' | 'treino' | 'fisio' | 'fala' | 'zen' | 'ocupa' | 'clinica' | 'sorriso'
+export type PremiumVariant = 'mente' | 'nutri' | 'treino' | 'fisio' | 'fala' | 'zen' | 'ocupa' | 'clinica' | 'sorriso' | 'pet'
 
 /**
  * Quem usa a página premium e com qual acabamento.
@@ -18,6 +18,7 @@ export type PremiumVariant = 'mente' | 'nutri' | 'treino' | 'fisio' | 'fala' | '
  * - clinica: Medicina (o mesmo painel de Medicina). Enfermagem, que usa o painel
  *   de Medicina, fica na página clássica por enquanto: os textos aqui falam de médico.
  * - sorriso: Odontologia (o mesmo painel de Odontologia).
+ * - pet: Veterinária (o mesmo painel de Veterinária).
  * - zen: Terapias Integrativas (reiki, acupuntura, aromaterapia, meditação e afins).
  * null: a profissão continua na página clássica.
  */
@@ -34,6 +35,7 @@ export function premiumVariant(profession: string | null | undefined, templateKe
   if (panel === 'terapia_ocupacional') return 'ocupa'
   // Biomédico(a) bate em "médico" no painel, mas não é médico: fica na página clássica.
   if (panel === 'odontologia') return 'sorriso'
+  if (panel === 'veterinaria') return 'pet'
   if (panel === 'medicina') return isNursing(profession) || p.includes('biomédic') || p.includes('biomedic') ? null : 'clinica'
   if (templateKey === 'nutritionist') return 'nutri'
   if (templateKey === 'fitness') return 'treino'
@@ -43,6 +45,7 @@ export function premiumVariant(profession: string | null | undefined, templateKe
   // só sem painel próprio: "Médico(a) Veterinário(a)" também bate no modelo de médico
   if (templateKey === 'medical' && panel === 'generic' && !p.includes('biomédic') && !p.includes('biomedic')) return 'clinica'
   if (templateKey === 'dentist' && panel === 'generic') return 'sorriso'
+  if (templateKey === 'vet' && panel === 'generic') return 'pet'
   if (templateKey === 'therapist') return 'zen'
   if (templateKey === 'psychologist' || templateKey === 'psychiatrist') return 'mente'
   return null
@@ -272,6 +275,38 @@ export const VARIANT_COPY: Record<PremiumVariant, VariantCopy> = {
       quote: 'Um sorriso cuidado começa com uma boa conversa e uma escova na mão.',
     },
   },
+  pet: {
+    badge: { t: 'Manejo gentil', s: 'cada pet no seu tempo' },
+    unit: 'minutos por consulta',
+    galleryTitle: ['Um espaço tranquilo, ', 'para o pet e para você.'],
+    depTitle: ['O que dizem ', 'os tutores'],
+    ctaLine: 'Seu pet merece um check-up com calma. Escolha o seu horário.',
+    specTxt: {
+      'Clínica Geral': 'consulta, vacina e check-up', 'Vacinação': 'calendário em dia', 'Check-up': 'exames de rotina',
+      'Dermatologia': 'pele, pelo e coceira', 'Cardiologia': 'coração do seu pet', 'Ortopedia': 'ossos e articulações',
+      'Oncologia': 'acompanhamento de tumores', 'Oftalmologia': 'cuidado com os olhos', 'Exóticos/Silvestres': 'aves, coelhos e outros',
+      'Cirurgia': 'procedimentos com segurança', 'Nutrição Animal': 'alimentação para cada fase', 'Comportamento Animal': 'medo, ansiedade e convivência',
+      'Felinos': 'atendimento pensado para gatos', 'Geriatria': 'cuidado na fase idosa',
+    },
+  },
+}
+
+/** A seção interativa de Veterinária ("Quantos anos ele tem em anos de gente?"): conta aproximada. */
+export const PETS = [
+  { k: 'cao-p', t: 'Cão pequeno', step: 4 },
+  { k: 'cao-m', t: 'Cão médio', step: 5 },
+  { k: 'cao-g', t: 'Cão grande', step: 6 },
+  { k: 'gato', t: 'Gato', step: 4 },
+] as const
+export function humanYears(step: number, age: number) {
+  if (age <= 1) return 15
+  if (age === 2) return 24
+  return 24 + (age - 2) * step
+}
+export function petStage(human: number) {
+  if (human < 20) return { t: 'Fase jovem', tip: 'Fase de aprender: vacinas, vermífugo e convivência, no ritmo que o veterinário indicar.' }
+  if (human < 56) return { t: 'Fase adulta', tip: 'Uma consulta de rotina por ano ajuda a manter tudo em dia.' }
+  return { t: 'Fase idosa', tip: 'Na fase idosa, check-ups mais frequentes ajudam a perceber mudanças cedo.' }
 }
 
 /** A seção interativa de Odontologia ("Escove junto comigo"): 2 minutos, 30 segundos em cada parte da boca. */
