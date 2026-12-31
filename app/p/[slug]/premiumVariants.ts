@@ -3,7 +3,7 @@
 // interativa, os seus selos e o seu acabamento (classe .pp.<variante>).
 import { panelForProfession, isNursing } from '@/lib/panels'
 
-export type PremiumVariant = 'mente' | 'nutri' | 'treino' | 'fisio' | 'fala' | 'zen' | 'ocupa' | 'clinica' | 'sorriso' | 'pet'
+export type PremiumVariant = 'mente' | 'nutri' | 'treino' | 'fisio' | 'fala' | 'zen' | 'ocupa' | 'clinica' | 'sorriso' | 'pet' | 'pele'
 
 /**
  * Quem usa a página premium e com qual acabamento.
@@ -19,6 +19,7 @@ export type PremiumVariant = 'mente' | 'nutri' | 'treino' | 'fisio' | 'fala' | '
  *   de Medicina, fica na página clássica por enquanto: os textos aqui falam de médico.
  * - sorriso: Odontologia (o mesmo painel de Odontologia).
  * - pet: Veterinária (o mesmo painel de Veterinária).
+ * - pele: Estética (esteticistas e cosmetólogas; ainda no painel genérico).
  * - zen: Terapias Integrativas (reiki, acupuntura, aromaterapia, meditação e afins).
  * null: a profissão continua na página clássica.
  */
@@ -46,6 +47,8 @@ export function premiumVariant(profession: string | null | undefined, templateKe
   if (templateKey === 'medical' && panel === 'generic' && !p.includes('biomédic') && !p.includes('biomedic')) return 'clinica'
   if (templateKey === 'dentist' && panel === 'generic') return 'sorriso'
   if (templateKey === 'vet' && panel === 'generic') return 'pet'
+  // o modelo de estética também pega "beleza" (salão, cabelo): só esteticista e cosmetóloga
+  if (templateKey === 'aesthetic' && panel === 'generic' && /est[eé]tic|cosmet/.test(p)) return 'pele'
   if (templateKey === 'therapist') return 'zen'
   if (templateKey === 'psychologist' || templateKey === 'psychiatrist') return 'mente'
   return null
@@ -69,6 +72,8 @@ type VariantCopy = {
     diffItems?: { icon: string; title: string; desc: string }[]
     quote?: string
     headline?: string
+    heroSub?: string
+    aboutValues?: string[]
   }
 }
 
@@ -289,6 +294,87 @@ export const VARIANT_COPY: Record<PremiumVariant, VariantCopy> = {
       'Felinos': 'atendimento pensado para gatos', 'Geriatria': 'cuidado na fase idosa',
     },
   },
+  pele: {
+    badge: { t: 'Protocolo sob medida', s: 'feito para a sua pele' },
+    unit: 'minutos por sessão',
+    galleryTitle: ['Um espaço calmo, ', 'feito para você relaxar.'],
+    depTitle: ['O que dizem ', 'depois das sessões'],
+    ctaLine: 'Toda pele começa com uma boa avaliação. Escolha o seu horário.',
+    specTxt: {
+      'Limpeza de Pele': 'limpeza profunda e extração', 'Facial': 'cuidado e hidratação do rosto', 'Corporal': 'cuidado com a pele do corpo',
+      'Drenagem': 'massagem leve e relaxante', 'Massagem': 'soltar a tensão do dia', 'Microagulhamento': 'só depois da avaliação',
+      'Peeling': 'renovação da pele', 'Revitalização Facial': 'viço e hidratação', 'Acne': 'cuidado com espinhas e marcas',
+      'Manchas': 'cuidado com manchas, com protetor diário', 'Design de Sobrancelhas': 'no formato do seu rosto', 'Depilação': 'com cuidado e higiene',
+      'Skincare': 'rotina para usar em casa', 'Hidratação': 'pele confortável e macia',
+    },
+    // O modelo de estética promete "resultados visíveis e duradouros"; aqui o texto
+    // fica no que a esteticista faz: avaliação, ficha, higiene e rotina para casa.
+    tmplPatch: {
+      headline: 'Sua pele cuidada com calma, do jeito que ela precisa.',
+      heroSub: 'Avaliação da pele, protocolo pensado para você e uma rotina simples para continuar em casa.',
+      aboutValues: [
+        'Avaliação da pele antes de qualquer tratamento',
+        'Ficha com alergias e o que você já usa',
+        'Material descartável ou esterilizado',
+        'Rotina para casa explicada passo a passo',
+      ],
+      specSub: 'Cada tratamento começa por uma avaliação da sua pele.',
+      bookingSub: 'Na primeira sessão eu avalio a sua pele e monto o seu protocolo.',
+      diffSub: 'Técnica, higiene e atenção em cada detalhe.',
+      diffItems: [
+        { icon: '🔍', title: 'Avaliação da pele', desc: 'Olho a sua pele de perto antes de indicar qualquer tratamento.' },
+        { icon: '📋', title: 'Ficha completa', desc: 'Anamnese, alergias e os produtos que você já usa, tudo registrado.' },
+        { icon: '🧤', title: 'Higiene rigorosa', desc: 'Material descartável ou esterilizado em cada atendimento.' },
+        { icon: '📸', title: 'Antes e depois', desc: 'Fotos só com a sua autorização, para acompanhar a evolução.' },
+        { icon: '🌿', title: 'Rotina para casa', desc: 'Você sai sabendo o que usar entre uma sessão e outra.' },
+        { icon: '🤍', title: 'Sem pressa', desc: 'Tempo para explicar cada etapa e tirar as suas dúvidas.' },
+      ],
+      quote: 'Pele bem cuidada é constância: um pouco todo dia e a sessão no tempo certo.',
+    },
+  },
+}
+
+/** A seção interativa de Estética ("Monte a sua rotina de pele"): orientação geral, não substitui a avaliação. */
+export const SKINS = [
+  { k: 'oleosa', t: 'Oleosa' },
+  { k: 'seca', t: 'Seca' },
+  { k: 'mista', t: 'Mista' },
+  { k: 'sensivel', t: 'Sensível' },
+] as const
+type SkinK = typeof SKINS[number]['k']
+type RoutineStep = { k: string; t: string; tip: Record<SkinK, string> }
+const CLEAN: RoutineStep = { k: 'limpar', t: 'Limpar', tip: {
+  oleosa: 'Gel de limpeza suave, sem esfregar. Lavar demais deixa a pele mais oleosa.',
+  seca: 'Limpeza cremosa e água morna, nunca quente.',
+  mista: 'Gel suave no rosto todo, com mais atenção na testa, no nariz e no queixo.',
+  sensivel: 'Limpeza bem suave, sem perfume, e seque com toalha limpa, sem esfregar.' } }
+const MOIST: RoutineStep = { k: 'hidratar', t: 'Hidratar', tip: {
+  oleosa: 'Pele oleosa também precisa de hidratante: escolha um leve, em gel.',
+  seca: 'Hidratante mais encorpado, aplicado com a pele ainda um pouco úmida.',
+  mista: 'Hidratante leve no rosto todo e um pouco mais nas bochechas.',
+  sensivel: 'Fórmula simples, sem perfume. Teste antes numa parte pequena da pele.' } }
+export const ROUTINE: Record<'manha' | 'noite', RoutineStep[]> = {
+  manha: [CLEAN, MOIST,
+    { k: 'proteger', t: 'Proteger', tip: {
+      oleosa: 'Protetor solar todo dia, de toque seco, mesmo nublado.',
+      seca: 'Protetor solar todo dia, mesmo nublado ou dentro de casa perto da janela.',
+      mista: 'Protetor solar todo dia, e reaplique se passar muito tempo no sol.',
+      sensivel: 'Protetor solar todo dia, de preferência um indicado para pele sensível.' } },
+  ],
+  noite: [
+    { k: 'remover', t: 'Remover', tip: {
+      oleosa: 'Tire a maquiagem e o protetor antes de lavar o rosto.',
+      seca: 'Tire a maquiagem com um demaquilante suave, sem puxar a pele.',
+      mista: 'Tire a maquiagem e o protetor antes de lavar o rosto.',
+      sensivel: 'Demaquilante suave e algodão sem esfregar, principalmente nos olhos.' } },
+    CLEAN,
+    { k: 'tratar', t: 'Tratar', tip: {
+      oleosa: 'Use só o ativo que a esteticista indicar na avaliação, na quantidade certa.',
+      seca: 'Use só o ativo que a esteticista indicar na avaliação, sem misturar vários.',
+      mista: 'Use só o ativo que a esteticista indicar na avaliação, onde ela indicar.',
+      sensivel: 'Na pele sensível, ativo novo só com indicação e um de cada vez.' } },
+    MOIST,
+  ],
 }
 
 /** A seção interativa de Veterinária ("Quantos anos ele tem em anos de gente?"): conta aproximada. */

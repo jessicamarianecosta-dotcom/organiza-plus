@@ -21,6 +21,7 @@ import { DEMO_TO_SLUG, DEMO_TO_PROFILE, DEMO_TO_THEME, DEMO_TO_AVAIL, DEMO_TO_BR
 import { DEMO_VET_SLUG, DEMO_VET_PROFILE, DEMO_VET_THEME, DEMO_VET_AVAIL, DEMO_VET_BREAKS } from './demoVet'
 import { DEMO_ODONTO_SLUG, DEMO_ODONTO_PROFILE, DEMO_ODONTO_THEME, DEMO_ODONTO_AVAIL, DEMO_ODONTO_BREAKS } from './demoOdonto'
 import { DEMO_MED_SLUG, DEMO_MED_PROFILE, DEMO_MED_THEME, DEMO_MED_AVAIL, DEMO_MED_BREAKS } from './demoMedicina'
+import { DEMO_EST_SLUG, DEMO_EST_PROFILE, DEMO_EST_THEME, DEMO_EST_AVAIL, DEMO_EST_BREAKS } from './demoEstetica'
 
 // Páginas de exemplo (só nas prévias): dados fictícios, sem banco.
 const DEMOS: Record<string, { profile: typeof DEMO_PROFILE; theme: typeof DEMO_THEME; avail: typeof DEMO_AVAIL; breaks: typeof DEMO_BREAKS }> = {
@@ -34,6 +35,7 @@ const DEMOS: Record<string, { profile: typeof DEMO_PROFILE; theme: typeof DEMO_T
   [DEMO_VET_SLUG]: { profile: DEMO_VET_PROFILE, theme: DEMO_VET_THEME, avail: DEMO_VET_AVAIL, breaks: DEMO_VET_BREAKS },
   [DEMO_ODONTO_SLUG]: { profile: DEMO_ODONTO_PROFILE, theme: DEMO_ODONTO_THEME, avail: DEMO_ODONTO_AVAIL, breaks: DEMO_ODONTO_BREAKS },
   [DEMO_MED_SLUG]: { profile: DEMO_MED_PROFILE, theme: DEMO_MED_THEME, avail: DEMO_MED_AVAIL, breaks: DEMO_MED_BREAKS },
+  [DEMO_EST_SLUG]: { profile: DEMO_EST_PROFILE, theme: DEMO_EST_THEME, avail: DEMO_EST_AVAIL, breaks: DEMO_EST_BREAKS },
 }
 
 // ── WhatsApp SVG icon ──────────────────────────────────────────────────────
@@ -172,6 +174,7 @@ async function track(pid:string, type:string) {
 // ── Specialty icons ────────────────────────────────────────────────────────
 const SPEC_ICONS: Record<string,string> = {
   'Clareamento':'✨','Bruxismo':'🌙',
+  'Revitalização Facial':'💧','Acne':'🫧','Manchas':'☀️','Design de Sobrancelhas':'🪞','Skincare':'🧴','Hidratação':'💧',
   'Vacinação':'💉','Felinos':'🐱','Comportamento Animal':'🐕','Cirurgia':'🩹','Exóticos/Silvestres':'🦜','Nutrição Animal':'🥣', 'Oncologia':'🎗️','Oftalmologia':'👁️',
   'Hipertensão e Diabetes':'🩸','Saúde da Mulher':'🌷','Teleconsulta':'💻','Acompanhamento Clínico':'🩺',
   'Integração Sensorial':'🌈','Reabilitação Física':'🦾','Neurologia Infantil':'🧠','AVDs e Autonomia':'👕','Órteses e Adaptações':'🛠️','Inclusão Escolar':'🏫','TEA':'🧩','Reabilitação de Mão':'🖐️',
@@ -446,6 +449,7 @@ export default function PublicProfile({ params }: { params: Promise<{slug:string
         : pv === 'zen' ? (tmpl.key === 'therapist' ? tmpl : getTemplate('Terapeuta'))
         : pv === 'ocupa' ? (tmpl.key === 'occupational' ? tmpl : getTemplate('Terapeuta Ocupacional'))
         : pv === 'pet' ? (tmpl.key === 'vet' ? tmpl : getTemplate('Médico(a) Veterinário(a)'))
+        : pv === 'pele' ? (tmpl.key === 'aesthetic' ? tmpl : getTemplate('Esteticista'))
         : pv === 'sorriso' ? (tmpl.key === 'dentist' ? tmpl : getTemplate('Dentista'))
         : pv === 'clinica' ? (tmpl.key === 'medical' ? tmpl : getTemplate('Médico(a)'))
         : tmpl.key === 'generic' ? getTemplate('Psicólogo(a)') : tmpl}/>
