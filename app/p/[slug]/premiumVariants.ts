@@ -31,14 +31,15 @@ export function premiumVariant(profession: string | null | undefined, templateKe
   const p = (profession || '').toLowerCase()
   if (p.includes('quiropra') || p.includes('osteopat')) return 'fisio'
   if (panel === 'terapia_ocupacional') return 'ocupa'
-  if (panel === 'medicina') return isNursing(profession) ? null : 'clinica'
+  // Biomédico(a) bate em "médico" no painel, mas não é médico: fica na página clássica.
+  if (panel === 'medicina') return isNursing(profession) || p.includes('biomédic') || p.includes('biomedic') ? null : 'clinica'
   if (templateKey === 'nutritionist') return 'nutri'
   if (templateKey === 'fitness') return 'treino'
   if (templateKey === 'physiotherapist') return 'fisio'
   if (templateKey === 'speech') return 'fala'
   if (templateKey === 'occupational') return 'ocupa'
   // só sem painel próprio: "Médico(a) Veterinário(a)" também bate no modelo de médico
-  if (templateKey === 'medical' && panel === 'generic') return 'clinica'
+  if (templateKey === 'medical' && panel === 'generic' && !p.includes('biomédic') && !p.includes('biomedic')) return 'clinica'
   if (templateKey === 'therapist') return 'zen'
   if (templateKey === 'psychologist' || templateKey === 'psychiatrist') return 'mente'
   return null
