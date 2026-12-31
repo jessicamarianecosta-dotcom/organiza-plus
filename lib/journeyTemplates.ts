@@ -7,7 +7,7 @@ export type JourneyActivityKey =
   | 'reflection' | 'practice_log' | 'task_log' | 'photo_log' | 'weight_log'
   | 'pain_checkin' | 'performance_checkin' | 'audio_log' | 'video_log'
   | 'file_log' | 'symptom_log' | 'question_log' | 'health_checkin' | 'behavior_log'
-  | 'post_session_checkin'
+  | 'post_session_checkin' | 'wellbeing_checkin' | 'home_practice'
 
 export type JourneyActivityDef = {
   key: JourneyActivityKey
@@ -100,6 +100,24 @@ export const ACTIVITY_DEFS: Record<JourneyActivityKey, JourneyActivityDef> = {
       { key: 'note', label: 'Mais alguma coisa que você notou? (opcional)', type: 'textarea' },
     ],
   },
+  wellbeing_checkin: {
+    key: 'wellbeing_checkin', label: 'Como estou hoje', icon: '🌙',
+    fields: [
+      { key: 'wellbeing', label: 'Como está o seu bem-estar hoje? (0 a 10)', type: 'number' },
+      { key: 'sleep', label: 'Como foi o seu sono?', type: 'text' },
+      { key: 'tension', label: 'Sentiu tensão ou cansaço em algum lugar? (opcional)', type: 'textarea' },
+      { key: 'note', label: 'Quer contar mais alguma coisa? (opcional)', type: 'textarea' },
+    ],
+  },
+  home_practice: {
+    key: 'home_practice', label: 'Prática em casa', icon: '🕯️',
+    fields: [
+      { key: 'done', label: 'Fez a prática combinada?', type: 'boolean' },
+      { key: 'practice', label: 'Qual prática? (respiração, meditação, óleo, chá...)', type: 'text' },
+      { key: 'minutes', label: 'Quanto tempo?', type: 'number', unit: 'min' },
+      { key: 'felt', label: 'Como você se sentiu depois?', type: 'textarea' },
+    ],
+  },
   performance_checkin: {
     key: 'performance_checkin', label: 'Desempenho em atividade', icon: '🎯',
     fields: [
@@ -170,6 +188,7 @@ export const PROFESSION_TEMPLATES: Record<string, { label: string; activities: J
   psicopedagogia:      { label: 'Psicopedagogia',       activities: ['task_log', 'homework'] },
   terapia_ocupacional: { label: 'Terapia ocupacional',  activities: ['task_log', 'photo_log', 'video_log', 'practice_log', 'performance_checkin'] },
   medicina:            { label: 'Medicina',             activities: ['file_log', 'photo_log', 'symptom_log', 'question_log', 'health_checkin'] },
+  integrativas:        { label: 'Terapias integrativas', activities: ['wellbeing_checkin', 'home_practice', 'reflection', 'question_log'] },
   veterinaria:         { label: 'Medicina Veterinária',  activities: ['symptom_log', 'behavior_log', 'meal_log', 'photo_log', 'video_log', 'file_log', 'question_log', 'health_checkin'] },
   generic:             { label: 'Acompanhamento geral',  activities: ['task_log', 'reflection'] },
 }
@@ -179,7 +198,7 @@ export const PROFESSION_TEMPLATES: Record<string, { label: string; activities: J
 export function professionToTemplateKey(profession: string | null | undefined): string {
   const p = (profession || '').toLowerCase()
   if (p.includes('nutri') || p.includes('nutrólog') || p.includes('nutrolog')) return 'nutricao'
-  if (p.includes('psicólog') || p.includes('psicolog')) return 'psicologia'
+  if (p.includes('psicólog') || p.includes('psicolog') || p.includes('psicoterap') || p.includes('psicanal')) return 'psicologia'
   if (['fisioterap', 'quiropra', 'osteopat', 'pilates', 'rpg', 'reeducação postural', 'massoterap'].some(k => p.includes(k))) return 'fisioterapia'
   if (['educador físico', 'educador fisico', 'educadora física', 'personal', 'educação física', 'educacao fisica'].some(k => p.includes(k))) return 'personal'
   if (p.includes('fono')) return 'fonoaudiologia'
@@ -190,6 +209,7 @@ export function professionToTemplateKey(profession: string | null | undefined): 
   // primeiro, senão cairia incorretamente no template de Medicina.
   if (p.includes('veterinár') || p.includes('veterinar')) return 'veterinaria'
   if (p.includes('médic') || p.includes('medic') || p.includes('enfermeir') || p.includes('enfermag')) return 'medicina'
+  if (['integrativ', 'holístic', 'holistic', 'reiki', 'acupunt', 'auriculoterap', 'aromaterap', 'constela', 'hipnoterap', 'hipnólog', 'hipnolog', 'meditação', 'meditacao', 'florais', 'floralterap', 'ayurved', 'reflexolog', 'terapeuta'].some(k => p.includes(k))) return 'integrativas'
   return 'generic'
 }
 

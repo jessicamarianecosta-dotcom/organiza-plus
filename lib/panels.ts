@@ -4,7 +4,7 @@
 // genérico atual. Adicionar um novo painel no futuro é só adicionar uma
 // chave aqui, sem reconstruir o dashboard central.
 
-export type PanelKey = 'psicologia' | 'nutricao' | 'personal' | 'fisioterapia' | 'fonoaudiologia' | 'terapia_ocupacional' | 'medicina' | 'odontologia' | 'veterinaria' | 'generic'
+export type PanelKey = 'psicologia' | 'nutricao' | 'personal' | 'fisioterapia' | 'fonoaudiologia' | 'terapia_ocupacional' | 'medicina' | 'odontologia' | 'veterinaria' | 'integrativas' | 'generic'
 
 const PSICOLOGIA_PROFESSIONS = [
   'psicologia', 'psicólogo', 'psicologa', 'psicóloga',
@@ -97,6 +97,20 @@ const ODONTOLOGIA_PROFESSIONS = ['dentista', 'odontolog', 'cirurgião-dentista',
 // entrega.
 const VETERINARIA_PROFESSIONS = ['veterinár', 'veterinar']
 
+// Terapias Integrativas (reiki, acupuntura, auriculoterapia, aromaterapia,
+// constelação, hipnoterapia, meditação, florais, terapeuta holístico) têm
+// painel próprio: anamnese integrativa (com o tratamento médico em
+// andamento), cuidados antes da prática, registro de prática por sessão
+// (pontos/locais, duração, bem-estar antes e depois) e plano de sessões
+// (lib/IntegrativePanel.tsx). "terapeuta" sozinho também cai aqui; é
+// checado depois de Psicologia (psicoterapeuta) e Terapia Ocupacional.
+const INTEGRATIVAS_PROFESSIONS = [
+  'integrativ', 'holístic', 'holistic', 'reiki', 'acupunt', 'auriculoterap',
+  'aromaterap', 'constelação', 'constelacao', 'consteladora', 'constelador',
+  'hipnoterap', 'hipnólog', 'hipnolog', 'meditação', 'meditacao', 'florais', 'floralterap',
+  'ayurved', 'reflexolog', 'terapeuta',
+]
+
 export function panelForProfession(profession: string | null | undefined): PanelKey {
   const p = (profession || '').toLowerCase().trim()
   if (!p) return 'generic'
@@ -112,6 +126,8 @@ export function panelForProfession(profession: string | null | undefined): Panel
   if (VETERINARIA_PROFESSIONS.some(k => p.includes(k))) return 'veterinaria'
   if (MEDICINA_PROFESSIONS.some(k => p.includes(k))) return 'medicina'
   if (ODONTOLOGIA_PROFESSIONS.some(k => p.includes(k))) return 'odontologia'
+  // Depois de Medicina: "Médico(a) acupunturista" continua no painel médico.
+  if (INTEGRATIVAS_PROFESSIONS.some(k => p.includes(k))) return 'integrativas'
   return 'generic'
 }
 

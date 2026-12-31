@@ -7,7 +7,7 @@ import { T, GlobalStyles } from '@/lib/ds'
 
 const PROFESSIONS = [
   'Psicólogo(a)','Psicopedagogo(a)','Psiquiatra','Nutricionista','Médico(a) Nutrólogo(a)','Fisioterapeuta','Quiropraxista','Osteopata','Instrutor(a) de Pilates','Massoterapeuta','Fonoaudiólogo(a)','Terapeuta Ocupacional','Médico(a)','Enfermeiro(a)',
-  'Dentista','Médico(a) Veterinário(a)','Esteticista','Terapeuta','Coach','Educador Físico','Personal Trainer','Outro',
+  'Dentista','Médico(a) Veterinário(a)','Esteticista','Terapeuta','Terapeuta Integrativo(a)','Acupunturista','Coach','Educador Físico','Personal Trainer','Outro',
 ]
 
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!

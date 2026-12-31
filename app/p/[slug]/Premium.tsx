@@ -13,7 +13,7 @@ import { getFont } from '@/lib/fonts'
 import { getTemplate } from '@/lib/templates'
 import { GlobalStyles } from '@/lib/ds'
 import { PREMIUM_CSS } from './premiumStyles'
-import { premiumVariant, VARIANT_COPY, PLATE, WEEK_GOAL, WEEK_DAYS, WEEK_MINS, PAIN_SPOTS, PAIN_LEVELS, SPEECH_AGES, type PremiumVariant } from './premiumVariants'
+import { premiumVariant, VARIANT_COPY, PLATE, WEEK_GOAL, WEEK_DAYS, WEEK_MINS, PAIN_SPOTS, PAIN_LEVELS, SPEECH_AGES, pickPractices, type PremiumVariant } from './premiumVariants'
 
 type Template = ReturnType<typeof getTemplate>
 
@@ -64,6 +64,8 @@ const IcMon = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" s
 const IcHeart = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></svg>
 const IcLeaf = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>
 const IcSpine = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="8" y="2.5" width="8" height="4" rx="2"/><rect x="7.5" y="10" width="9" height="4" rx="2"/><rect x="8" y="17.5" width="8" height="4" rx="2"/><path d="M12 6.5V10M12 14v3.5"/></svg>
+const IcMoon = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+const IcClock = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
 const IcTalk = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.3 9 9 0 0 1-3.8-.8L3 20.5l1.6-4.4A8 8 0 0 1 3 11.5 8.4 8.4 0 0 1 12 3.2a8.4 8.4 0 0 1 9 8.3z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/></svg>
 
 // Página infantil: fonte arredondada e desenhos próprios (nada de personagem com dono).
@@ -377,6 +379,10 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
   const [speechAge, setSpeechAge] = useState<string>('2')
   const speech = SPEECH_AGES.find(a => a.k === speechAge) || SPEECH_AGES[1]
   function pickAge(k: string) { if (k !== speechAge) { play('item'); setSpeechAge(k) } }
+  const practices = pickPractices(P.specialties)
+  const [practiceK, setPracticeK] = useState<string>(practices[0]?.k || 'reiki')
+  const practice = practices.find(x => x.k === practiceK) || practices[0]
+  function pickPractice(k: string) { if (k !== practiceK) { play('item'); setPracticeK(k) } }
 
   // ── prato colorido (Nutrição): cada toque coloca uma cor no prato ─────
   const [plate, setPlate] = useState<string[]>([])
@@ -687,7 +693,7 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
               {/* os selos ficam embaixo da foto, nunca em cima da pessoa */}
               <div className="floats">
               {nextDay && <div className="float f1"><span className="dot"/><div><b>{nextDay}</b><span>próximo dia com horários</span></div></div>}
-              <div className="float f2"><span className="ic">{variant === 'nutri' ? <IcLeaf/> : variant === 'treino' ? <IcBolt/> : variant === 'fisio' ? <IcSpine/> : variant === 'fala' ? <IcTalk/> : <IcShield/>}</span><div><b>{copy.badge.t}</b><span>{copy.badge.s}</span></div></div>
+              <div className="float f2"><span className="ic">{variant === 'nutri' ? <IcLeaf/> : variant === 'treino' ? <IcBolt/> : variant === 'fisio' ? <IcSpine/> : variant === 'fala' ? <IcTalk/> : variant === 'zen' ? <IcMoon/> : <IcShield/>}</span><div><b>{copy.badge.t}</b><span>{copy.badge.s}</span></div></div>
               {kids && <Pet n="urso" className="float f3 kd-bear"/>}
               </div>
             </div>
@@ -789,6 +795,36 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
                   ))}</ul>
                 </div>
                 <p className="pl-msg">Se algo disso ainda não aparece, ou se você ficou com dúvida, vale conversar com uma fonoaudióloga ou fonoaudiólogo.</p>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* COMO É CADA PRÁTICA (Terapias Integrativas) */}
+        {variant === 'zen' && on('breathing') && practice && (
+          <section className="zen-s pad" id="praticas">
+            <div className="wrap br-g">
+              <div className="rv">
+                <span className="eyebrow">Um minuto para você{kids && <Pet n="coelho" className="kp-ey"/>}</span>
+                <h2 className="title">Como é <em>cada prática</em></h2>
+                <p className="lead">Toque numa prática e veja como é a sessão, o que você pode sentir e o que é bom me contar antes.</p>
+              </div>
+              <div className="rv">
+                <div className="zn">
+                  <div className="zn-tabs" role="tablist" aria-label="Prática">{practices.map(x => (
+                    <button key={x.k} type="button" role="tab" className="zn-tab" aria-selected={x.k === practice.k} onClick={() => pickPractice(x.k)}>{x.t}</button>
+                  ))}</div>
+                  <div className="zn-card" key={practice.k}>
+                    <span className="zn-orb" aria-hidden="true"><i/><i/><i/></span>
+                    <div className="zn-head"><b>{practice.t}</b><span className="zn-min"><IcClock/>{practice.min}</span></div>
+                    <p className="zn-what">{practice.what}</p>
+                    <ul className="zn-list">
+                      <li style={{ animationDelay: '.1s' }}><span className="zn-k">O que você pode sentir</span>{practice.feel}</li>
+                      <li style={{ animationDelay: '.2s' }}><span className="zn-k">Bom me contar antes</span>{practice.care}</li>
+                    </ul>
+                  </div>
+                </div>
+                <p className="pl-msg">As práticas integrativas complementam o cuidado e não substituem tratamento médico. Se você usa algum remédio, continue usando como o seu médico orientou.</p>
               </div>
             </div>
           </section>

@@ -10,6 +10,7 @@ import { DOC_TEMPLATES, DOC_TEMPLATES_ODONTO, DocTemplateId, buildDocument, buil
 import { ACTIVITY_DEFS, JourneyActivityKey } from '@/lib/journeyTemplates'
 import { BodyMap, BODY_REGION_LABELS, BodyRegionKey } from '@/lib/BodyMap'
 import FisioManualPanel from '@/lib/FisioManualPanel'
+import IntegrativePanel from '@/lib/IntegrativePanel'
 import DentalChart from '@/lib/DentalOdontogram'
 import VetEvolutionChart from '@/lib/VetEvolutionChart'
 import { Denticao, FACE_OPTIONS, SUGGESTED_CONDITIONS, ToothRecordStatus, STATUS_LABELS } from '@/lib/dentalChart'
@@ -70,6 +71,7 @@ export default function PatientDetail() {
   const [isNurse, setIsNurse] = useState(false)
   const [isOdonto, setIsOdonto] = useState(false)
   const [isVet, setIsVet] = useState(false)
+  const [isInteg, setIsInteg] = useState(false)
   const [discreet] = useDiscreteMode()
   const [notes, setNotes] = useState('')
   const [savingNotes, setSavingNotes] = useState(false)
@@ -463,6 +465,7 @@ export default function PatientDetail() {
     setIsOdonto(odonto)
     const vet = panel === 'veterinaria'
     setIsVet(vet)
+    setIsInteg(panel === 'integrativas')
     setMedForm({
       medical_family_history: p.medical_family_history || '', medical_surgical_history: p.medical_surgical_history || '',
       medical_relevant_habits: p.medical_relevant_habits || '', medical_anamnesis_notes: p.medical_anamnesis_notes || '',
@@ -1988,6 +1991,13 @@ export default function PatientDetail() {
         recordTitle: 'Notas rápidas', themesLabel: 'Observações rápidas', themesHint: 'Anotação rápida fora de uma consulta formal — o prontuário completo fica na seção "Prontuário médico" abaixo.',
         notesLabel: 'Observações', notesHint: 'Observações adicionais.',
       }
+    : isInteg
+    ? {
+        sectionTitle: 'Contato e acompanhamento', followUpTitle: 'Situação do acompanhamento',
+        objectivesLabel: 'O que estamos cuidando', objectivesHint: 'Visão geral do que a pessoa busca nas sessões (ex.: dormir melhor, lidar com a ansiedade junto com o tratamento dela).',
+        recordTitle: 'Evolução por sessão', themesLabel: 'Como foi a sessão', themesHint: 'O que a pessoa trouxe e como ela saiu. A prática, os pontos e o bem-estar ficam no "Registro de prática por sessão".',
+        notesLabel: 'Próximos passos', notesHint: 'O que retomar na próxima sessão.',
+      }
     : isVet
     ? {
         sectionTitle: 'Contato e acompanhamento', followUpTitle: 'Situação do acompanhamento',
@@ -2025,7 +2035,7 @@ export default function PatientDetail() {
             <p style={{ fontSize:13, color:T.muted, margin:0 }}>{patient.phone}{patient.email ? ` · ${patient.email}` : ''}{patient.birth_date ? ` · nasc. ${format(new Date(patient.birth_date+'T12:00'),'dd/MM/yyyy')}` : ''}</p>
           </div>
           {patient.status === 'archived' && <Badge color="amber">Arquivado</Badge>}
-          {(isPsych || isNutri || isPersonal || isFisio || isFono || isTO || isMed || isOdonto || isVet) && <Badge color={FOLLOW_UP_LABELS[followUp].color}>{FOLLOW_UP_LABELS[followUp].label}</Badge>}
+          {(isPsych || isNutri || isPersonal || isFisio || isFono || isTO || isMed || isOdonto || isVet || isInteg) && <Badge color={FOLLOW_UP_LABELS[followUp].color}>{FOLLOW_UP_LABELS[followUp].label}</Badge>}
         </div>
 
         <section style={{ background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, padding:24 }}>
@@ -2039,7 +2049,7 @@ export default function PatientDetail() {
         </section>
 
         {/* Seções clínicas — painéis de Psicologia, Nutrição/Nutrologia, Personal, Fisioterapia, Fonoaudiologia, Terapia Ocupacional e Medicina */}
-        {(isPsych || isNutri || isPersonal || isFisio || isFono || isTO || isMed || isOdonto || isVet) && <>
+        {(isPsych || isNutri || isPersonal || isFisio || isFono || isTO || isMed || isOdonto || isVet || isInteg) && <>
         <section style={{ background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, padding:24 }}>
           <h2 style={{ fontFamily:T.fontSerif, fontSize:18, color:T.dark, margin:'0 0 12px', display:'flex', alignItems:'center', gap:8 }}>
             <Phone size={17} color={T.sage}/> {recordLabels.sectionTitle}
@@ -2397,6 +2407,9 @@ export default function PatientDetail() {
           )}
         </section>
         </>}
+
+        {/* Terapias Integrativas: anamnese, cuidados, prática por sessão, plano de sessões e Jornada */}
+        {isInteg && patient && <IntegrativePanel patient={patient}/>}
 
         {isFisio && <>
         <section style={{ background:T.white, borderRadius:T.r20, boxShadow:T.shadowCard, padding:24 }}>
