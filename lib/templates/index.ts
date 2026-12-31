@@ -345,6 +345,56 @@ const TEMPLATES: ProfessionTemplate[] = [
     icons: { about:'🗣️', specs:'🧩', diff:'✨', book:'📅' },
   },
 
+  // ── VETERINÁRIO ───────────────────────────────────────────────────────────
+  // Antes do modelo de médico: "Médico(a) Veterinário(a)" também tem a palavra "médico".
+  {
+    key: 'vet',
+    keywords: ['veterinário','veterinária','veterinario','veterinaria'],
+    hero: {
+      headline: 'Cuidado de verdade para quem é da família.',
+      sub: 'Atendimento para cães e gatos com calma, explicação clara e o tutor junto em cada etapa.',
+      cta: 'Agendar consulta',
+      badge: 'Cães e gatos',
+      emoji: '🐾',
+    },
+    about: {
+      title: 'Seu pet em boas mãos',
+      intro: 'Cuido do seu pet como cuidaria do meu: sem pressa, com carinho e explicando tudo para você.',
+      values: [
+        'Consulta com tempo para examinar com calma',
+        'Manejo gentil, para o pet ficar mais tranquilo',
+        'Tutor informado sobre cada passo do cuidado',
+        'Acompanhamento em todas as fases da vida',
+      ],
+    },
+    specialties: {
+      title: 'Áreas de atendimento',
+      sub: 'Da primeira vacina ao cuidado na fase idosa.',
+      extras: ['Clínica Geral','Vacinação','Check-up','Comportamento Animal'],
+    },
+    booking: {
+      title: 'Agende a consulta do seu pet',
+      sub: 'Escolha o dia e o horário que ficam bons para vocês.',
+      confirmMsg: 'Traga a carteira de vacinação e exames anteriores do seu pet, se tiver.',
+    },
+    differentials: {
+      title: 'Por que me escolher',
+      sub: 'Carinho com o pet e clareza com o tutor.',
+      items: [
+        { icon:'🐾', title:'Manejo gentil', desc:'Cada pet no seu tempo, com calma e sem pressa.' },
+        { icon:'🗣️', title:'Tutor por dentro', desc:'Explico o que vi e o que vamos fazer.' },
+        { icon:'💉', title:'Vacinas em dia', desc:'Lembretes para o calendário do seu pet.' },
+        { icon:'📋', title:'Histórico organizado', desc:'Consultas, vacinas e exames num lugar só.' },
+        { icon:'🐱', title:'Cães e gatos', desc:'Atendimento pensado para cada espécie.' },
+        { icon:'🧓', title:'Todas as fases', desc:'Do filhote ao pet idoso.' },
+      ],
+    },
+    quote: 'Eles não falam, mas mostram tudo. Meu trabalho é saber ouvir.',
+    profLabel: 'Médico(a) Veterinário(a)',
+    defaultSpecs: ['Clínica Geral','Vacinação','Check-up','Dermatologia'],
+    icons: { about:'🐾', specs:'🩺', diff:'✨', book:'📅' },
+  },
+
   // ── MÉDICO ────────────────────────────────────────────────────────────────
   {
     key: 'medical',

@@ -13,7 +13,7 @@ import { getFont } from '@/lib/fonts'
 import { getTemplate } from '@/lib/templates'
 import { GlobalStyles } from '@/lib/ds'
 import { PREMIUM_CSS } from './premiumStyles'
-import { premiumVariant, VARIANT_COPY, PLATE, WEEK_GOAL, WEEK_DAYS, WEEK_MINS, PAIN_SPOTS, PAIN_LEVELS, SPEECH_AGES, pickPractices, TASKS, VISITS, BRUSH_TOTAL, BRUSH_PARTS, TEETH, type PremiumVariant } from './premiumVariants'
+import { premiumVariant, VARIANT_COPY, PLATE, WEEK_GOAL, WEEK_DAYS, WEEK_MINS, PAIN_SPOTS, PAIN_LEVELS, SPEECH_AGES, pickPractices, TASKS, VISITS, BRUSH_TOTAL, BRUSH_PARTS, TEETH, PETS, humanYears, petStage, type PremiumVariant } from './premiumVariants'
 
 type Template = ReturnType<typeof getTemplate>
 
@@ -69,6 +69,7 @@ const IcClock = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
 const IcPuzzle = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 4a2 2 0 1 0-4 0v1H6a1 1 0 0 0-1 1v4h1a2 2 0 1 1 0 4H5v4a1 1 0 0 0 1 1h4v-1a2 2 0 1 1 4 0v1h4a1 1 0 0 0 1-1v-4h-1a2 2 0 1 1 0-4h1V6a1 1 0 0 0-1-1h-4z"/></svg>
 const IcPulse = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg>
 const IcTooth = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M7.5 3C5 3 3.5 5 3.5 7.5c0 2 .8 3.4 1.4 5 .6 1.8.8 3.6 1.3 5.4.4 1.5 1 3.1 2.1 3.1 1.6 0 1.4-5.5 3.7-5.5s2.1 5.5 3.7 5.5c1.1 0 1.7-1.6 2.1-3.1.5-1.8.7-3.6 1.3-5.4.6-1.6 1.4-3 1.4-5C20.5 5 19 3 16.5 3c-2 0-2.8 1.2-4.5 1.2S9.5 3 7.5 3z"/></svg>
+const IcPaw = () => <svg viewBox="0 0 24 24" fill="currentColor"><ellipse cx="7" cy="9" rx="2" ry="2.6"/><ellipse cx="12" cy="6.5" rx="2" ry="2.6"/><ellipse cx="17" cy="9" rx="2" ry="2.6"/><path d="M12 11.5c-3 0-6 3.6-6 6.2 0 1.7 1.4 2.3 3 2.3 1.2 0 2-.6 3-.6s1.8.6 3 .6c1.6 0 3-.6 3-2.3 0-2.6-3-6.2-6-6.2z"/></svg>
 const IcTalk = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.3 9 9 0 0 1-3.8-.8L3 20.5l1.6-4.4A8 8 0 0 1 3 11.5 8.4 8.4 0 0 1 12 3.2a8.4 8.4 0 0 1 9 8.3z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/></svg>
 
 // Página infantil: fonte arredondada e desenhos próprios (nada de personagem com dono).
@@ -395,6 +396,13 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
   const [visitDone, setVisitDone] = useState<number[]>([])
   const visit = VISITS.find(x => x.k === visitK) || VISITS[0]
   function pickVisit(k: string) { if (k !== visitK) { play('item'); setVisitK(k); setVisitDone([]) } }
+  const [petK, setPetK] = useState<string>(PETS[0].k)
+  const [petAge, setPetAge] = useState(5)
+  const pet = PETS.find(x => x.k === petK) || PETS[0]
+  const petHuman = humanYears(pet.step, petAge)
+  const stage = petStage(petHuman)
+  function pickPet(k: string) { if (k !== petK) { play('item'); setPetK(k) } }
+  function petStep(d: number) { const n = Math.max(1, Math.min(20, petAge + d)); if (n !== petAge) { play('item'); setPetAge(n) } }
   const [brushT, setBrushT] = useState(0)
   const [brushOn, setBrushOn] = useState(false)
   const brushDone = brushT >= BRUSH_TOTAL
@@ -723,7 +731,7 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
               {/* os selos ficam embaixo da foto, nunca em cima da pessoa */}
               <div className="floats">
               {nextDay && <div className="float f1"><span className="dot"/><div><b>{nextDay}</b><span>próximo dia com horários</span></div></div>}
-              <div className="float f2"><span className="ic">{variant === 'nutri' ? <IcLeaf/> : variant === 'treino' ? <IcBolt/> : variant === 'fisio' ? <IcSpine/> : variant === 'fala' ? <IcTalk/> : variant === 'zen' ? <IcMoon/> : variant === 'ocupa' ? <IcPuzzle/> : variant === 'clinica' ? <IcPulse/> : variant === 'sorriso' ? <IcTooth/> : <IcShield/>}</span><div><b>{copy.badge.t}</b><span>{copy.badge.s}</span></div></div>
+              <div className="float f2"><span className="ic">{variant === 'nutri' ? <IcLeaf/> : variant === 'treino' ? <IcBolt/> : variant === 'fisio' ? <IcSpine/> : variant === 'fala' ? <IcTalk/> : variant === 'zen' ? <IcMoon/> : variant === 'ocupa' ? <IcPuzzle/> : variant === 'clinica' ? <IcPulse/> : variant === 'sorriso' ? <IcTooth/> : variant === 'pet' ? <IcPaw/> : <IcShield/>}</span><div><b>{copy.badge.t}</b><span>{copy.badge.s}</span></div></div>
               {kids && <Pet n="urso" className="float f3 kd-bear"/>}
               </div>
             </div>
@@ -825,6 +833,38 @@ export default function PremiumProfile({ profile: P, avail, agendaBlocks, schedB
                   ))}</ul>
                 </div>
                 <p className="pl-msg">Se algo disso ainda não aparece, ou se você ficou com dúvida, vale conversar com uma fonoaudióloga ou fonoaudiólogo.</p>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* ANOS DE GENTE (Veterinária) */}
+        {variant === 'pet' && on('breathing') && (
+          <section className="pet-s pad" id="idade">
+            <div className="wrap br-g">
+              <div className="rv">
+                <span className="eyebrow">Um minuto para você{kids && <Pet n="coelho" className="kp-ey"/>}</span>
+                <h2 className="title">Quantos anos ele tem <em>em anos de gente?</em></h2>
+                <p className="lead">Escolha o tipo de pet e a idade dele. É uma conta aproximada, feita para brincar.</p>
+              </div>
+              <div className="rv">
+                <div className="pt">
+                  <div className="pt-tabs" role="tablist" aria-label="Tipo de pet">{PETS.map(x => (
+                    <button key={x.k} type="button" role="tab" className="pt-tab" aria-selected={x.k === pet.k} onClick={() => pickPet(x.k)}>{x.t}</button>
+                  ))}</div>
+                  <div className="pt-age">
+                    <button type="button" className="pt-step" aria-label="Menos um ano" onClick={() => petStep(-1)} disabled={petAge <= 1}>−</button>
+                    <div><b>{petAge}</b><span>{petAge === 1 ? 'ano de idade' : 'anos de idade'}</span></div>
+                    <button type="button" className="pt-step" aria-label="Mais um ano" onClick={() => petStep(1)} disabled={petAge >= 20}>+</button>
+                  </div>
+                  <div className="pt-res" key={pet.k + petAge}>
+                    <span className="pt-paw" aria-hidden="true"><IcPaw/></span>
+                    <b>≈ {petHuman}</b>
+                    <span>anos de gente</span>
+                  </div>
+                  <p className="pt-tip" key={'s' + stage.t}><b>{stage.t}.</b> {stage.tip}</p>
+                </div>
+                <p className="pl-msg">Se o seu pet parou de comer, está com dificuldade para respirar ou se machucou, procure atendimento na hora.</p>
               </div>
             </div>
           </section>
